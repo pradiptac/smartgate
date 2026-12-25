@@ -49,9 +49,11 @@ export async function newestMessage(request: APIRequestContext, to: string, afte
 }
 
 export async function expectAccessible(page: Page) {
-  // The mobile apps have no landmarks, which only web pages know.
+  // These rules are about web pages. Mobile apps have no landmarks, and the phone itself
+  // scrolls their lists, so a list needs no keyboard focus. In a screen reader for Android it
+  // would add a stop that does nothing.
   const rules = [employeeApp, securityApp].some((app) => page.url().startsWith(app))
-    ? ["region"]
+    ? ["region", "scrollable-region-focusable"]
     : [];
   const { violations } = await new AxeBuilder({ page }).disableRules(rules).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(", ")}`)).toEqual([]);
