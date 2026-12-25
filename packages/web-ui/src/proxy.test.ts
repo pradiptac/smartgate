@@ -18,6 +18,17 @@ test("sends only API calls to the backend", () => {
   }
 });
 
+test("allows files from the storage only where they are used", () => {
+  vi.stubEnv("GATEPASS_STORAGE_ORIGIN", "https://files.example");
+  const policy = (files: boolean) =>
+    gatepassProxy(new NextRequest("https://reception.example/"), { files }).headers.get(
+      "Content-Security-Policy",
+    );
+  expect(policy(true)).toContain("img-src 'self' data: blob: https://files.example;");
+  expect(policy(true)).toContain("connect-src 'self' https://files.example;");
+  expect(policy(false)).not.toContain("files.example");
+});
+
 test("allows only scripts with this request's nonce", () => {
   const policies = [1, 2].map(() =>
     run("https://admin.example/").headers.get("Content-Security-Policy"),

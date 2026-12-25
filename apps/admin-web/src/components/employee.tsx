@@ -7,12 +7,12 @@ import { useState, type ReactNode } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Dialog, Problem, useAction, useMe } from "@gatepass/web-ui";
+import { Button, Dialog, Problem, useAction, useCan, useMe } from "@gatepass/web-ui";
 
 import { EmployeeForm } from "./employee-form";
 import { standing } from "./employees";
 import { Roles } from "./roles";
-import { useCan, useUnits } from "./units";
+import { useUnits } from "./units";
 
 export function NewEmployee() {
   const { session } = useSession();

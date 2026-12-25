@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { ApiError } from "@gatepass/api-client";
 
@@ -8,6 +8,12 @@ const button = {
   primary: "bg-green text-card hover:bg-green-dark",
   quiet: "border border-line bg-card text-ink hover:border-ink",
 };
+
+const shape = "min-h-11 rounded-lg px-5 font-semibold";
+
+/** The look of a button, for links. */
+export const buttonLook = (look: keyof typeof button = "primary") =>
+  `inline-flex items-center ${shape} ${button[look]}`;
 
 export function Button({
   look = "primary",
@@ -22,7 +28,7 @@ export function Button({
       // Not `disabled`, which would drop the keyboard focus.
       aria-disabled={busy || undefined}
       onClick={busy ? (event) => event.preventDefault() : props.onClick}
-      className={`min-h-11 rounded-lg px-5 font-semibold aria-disabled:opacity-60 ${button[look]} ${className}`}
+      className={`${shape} aria-disabled:opacity-60 ${button[look]} ${className}`}
     />
   );
 }
@@ -59,6 +65,32 @@ export function Field({
         </p>
       )}
     </div>
+  );
+}
+
+/** A search field that waits for a pause in the typing. */
+export function SearchField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [text, setText] = useState(value);
+  useEffect(() => {
+    if (text.trim() === value) return;
+    const timer = setTimeout(() => onChange(text.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [text, value, onChange]);
+  return (
+    <Field
+      label={label}
+      type="search"
+      value={text}
+      onChange={(event) => setText(event.target.value)}
+    />
   );
 }
 
@@ -127,10 +159,12 @@ export function Checkbox({
 /** A window over the page. Mount it to open it; Escape closes it. */
 export function Dialog({
   title,
+  wide = false,
   onClose,
   children,
 }: {
   title: string;
+  wide?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -150,7 +184,7 @@ export function Dialog({
         event.preventDefault();
         onClose();
       }}
-      className="m-auto w-full max-w-lg rounded-2xl border border-line bg-card p-6 text-ink backdrop:bg-ink/60 sm:p-8"
+      className={`m-auto w-full ${wide ? "max-w-4xl" : "max-w-lg"} rounded-2xl border border-line bg-card p-6 text-ink backdrop:bg-ink/60 sm:p-8`}
     >
       <h2 id={id} className="text-2xl">
         {title}

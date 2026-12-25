@@ -2,9 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 
 /**
  * Runs before every page. Sends API calls to the backend, so that the browser sees one
- * origin and the session cookie stays first-party, and adds the security headers.
+ * origin and the session cookie stays first-party, and adds the security headers. Apps
+ * that show or upload files say so, because files go straight to and from the storage.
  */
-export function gatepassProxy(request: NextRequest): NextResponse {
+export function gatepassProxy(
+  request: NextRequest,
+  { files = false }: { files?: boolean } = {},
+): NextResponse {
   const { pathname, search } = request.nextUrl;
   if (pathname.startsWith("/api/v1/")) {
     return NextResponse.rewrite(new URL(pathname + search, apiOrigin()));
@@ -12,13 +16,15 @@ export function gatepassProxy(request: NextRequest): NextResponse {
 
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const development = process.env.NODE_ENV === "development";
+  const storage = files ? ` ${storageOrigin()}` : "";
   const policy = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' ${development ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     // Style attributes carry the organization's colour. They cannot run code.
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    `img-src 'self' data: blob:${storage}`,
+    `connect-src 'self'${storage}`,
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
@@ -37,6 +43,11 @@ export function gatepassProxy(request: NextRequest): NextResponse {
     response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }
   return response;
+}
+
+/** Where browsers reach the file storage, without the path of a bucket. */
+function storageOrigin(): string {
+  return process.env.GATEPASS_STORAGE_ORIGIN ?? "http://localhost:9000";
 }
 
 /** The address of the backend, read when the server runs and not when it is built. */

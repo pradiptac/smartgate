@@ -2,16 +2,18 @@
 
 import { useState, type ReactNode } from "react";
 
-import { Button, Problem } from "@gatepass/web-ui";
+import { Button, Problem, useCan } from "@gatepass/web-ui";
 
 import { UnitDialog, type Draft } from "./unit-dialog";
-import { useCan, useUnits, type Building, type Location, type Units } from "./units";
+import { useUnits, type Building, type Location, type Units } from "./units";
+import { VisitorRules } from "./visitor-rules";
 
 type Edit = (draft: Draft) => void;
 
 export function Organization() {
   const units = useUnits();
-  const canManage = useCan()("organization.manage");
+  const can = useCan();
+  const canManage = can("organization.manage");
   const [draft, setDraft] = useState<Draft | null>(null);
   const edit = canManage ? setDraft : undefined;
   return (
@@ -47,6 +49,7 @@ export function Organization() {
           </div>
         </section>
       ))}
+      {can("settings.manage") && <VisitorRules />}
       {draft && <UnitDialog draft={draft} onClose={() => setDraft(null)} />}
     </>
   );

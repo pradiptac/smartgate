@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { useMe } from "@gatepass/web-ui";
 
 export type Company = Schemas["Company"];
 export type Location = Schemas["Location"];
@@ -37,9 +36,3 @@ export function useUnits() {
 }
 
 export type Units = NonNullable<ReturnType<typeof useUnits>["data"]>;
-
-/** Whether to offer an action. The server decides again when it is used. */
-export function useCan() {
-  const me = useMe();
-  return (permission: string) => me.data?.permissions.includes(permission) ?? false;
-}

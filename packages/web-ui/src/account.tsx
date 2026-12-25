@@ -16,6 +16,12 @@ export function useMe() {
   return useQuery({ queryKey: ["me"], queryFn: () => unwrap(session.api.GET("/auth/me")) });
 }
 
+/** Whether to offer an action. The server decides again when it is used. */
+export function useCan() {
+  const me = useMe();
+  return (permission: string) => me.data?.permissions.includes(permission) ?? false;
+}
+
 const devices = {
   web: "Browser",
   employee_mobile: "Employee app",

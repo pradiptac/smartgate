@@ -2,31 +2,20 @@
 
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Field, Problem, Select } from "@gatepass/web-ui";
+import {
+  Button,
+  buttonLook,
+  Problem,
+  SearchField,
+  Select,
+  useCan,
+  useFilters,
+} from "@gatepass/web-ui";
 
-import { useCan, useUnits } from "./units";
-
-const linkButton =
-  "inline-flex min-h-11 items-center rounded-lg px-5 font-semibold bg-green text-card hover:bg-green-dark";
-const quietLink =
-  "inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-5 font-semibold hover:border-ink";
-
-/** The filters are in the address, so going back from a person returns to the same list. */
-function useFilters() {
-  const params = useSearchParams();
-  const set = (name: string, value: string) => {
-    const next = new URLSearchParams(window.location.search);
-    if (value) next.set(name, value);
-    else next.delete(name);
-    window.history.replaceState(null, "", `?${next}`);
-  };
-  return { get: (name: string) => params.get(name) ?? "", set };
-}
+import { useUnits } from "./units";
 
 export function Employees() {
   const { session } = useSession();
@@ -57,17 +46,21 @@ export function Employees() {
         <h1 className="text-4xl">Employees</h1>
         {can("employee.create") && (
           <div className="flex flex-wrap gap-3">
-            <Link href="/employees/import" className={quietLink}>
+            <Link href="/employees/import" className={buttonLook("quiet")}>
               Import from a file
             </Link>
-            <Link href="/employees/new" className={linkButton}>
+            <Link href="/employees/new" className={buttonLook()}>
               Add employee
             </Link>
           </div>
         )}
       </div>
       <search className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
-        <Search value={filters.get("search")} onChange={(value) => filters.set("search", value)} />
+        <SearchField
+          label="Name, email, mobile or code"
+          value={filters.get("search")}
+          onChange={(value) => filters.set("search", value)}
+        />
         <Select
           label="Location"
           value={filters.get("location")}
@@ -133,23 +126,6 @@ export function Employees() {
         </div>
       )}
     </>
-  );
-}
-
-function Search({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const [text, setText] = useState(value);
-  useEffect(() => {
-    if (text.trim() === value) return;
-    const timer = setTimeout(() => onChange(text.trim()), 250);
-    return () => clearTimeout(timer);
-  }, [text, value, onChange]);
-  return (
-    <Field
-      label="Name, email, mobile or code"
-      type="search"
-      value={text}
-      onChange={(event) => setText(event.target.value)}
-    />
   );
 }
 
