@@ -1,4 +1,4 @@
-// Command worker sends notifications from the outbox.
+// Command worker does the work in the outbox: it sends messages, and checks and deletes files.
 package main
 
 import (
@@ -6,14 +6,18 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/pradiptac/smartgate/backend/internal/config"
 	"github.com/pradiptac/smartgate/backend/internal/database"
+	"github.com/pradiptac/smartgate/backend/internal/document"
+	"github.com/pradiptac/smartgate/backend/internal/malware"
 	"github.com/pradiptac/smartgate/backend/internal/notification"
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
+	"github.com/pradiptac/smartgate/backend/internal/storage"
 )
 
 func main() {
@@ -53,8 +57,22 @@ func run(log *slog.Logger) error {
 	} else {
 		log.Warn("no SMS provider is configured; text messages will not be sent")
 	}
-	worker := &outbox.Worker{DB: db, Box: box, Handlers: service.Handlers(), Log: log, Now: time.Now}
+	files := &document.Worker{DB: db, Box: box, Store: storage.Open(cfg.Storage), Log: log, Now: time.Now}
+	if cfg.ClamAVAddress != "" {
+		files.Scanner = &malware.ClamAV{Address: cfg.ClamAVAddress}
+	} else {
+		files.Scanner = malware.Development{}
+		log.Warn("no malware scanner is configured; only the EICAR test file will be found")
+	}
+	// Two loops, so that a sign-in code never waits for a scan.
+	var loops sync.WaitGroup
+	for _, worker := range []*outbox.Worker{
+		{DB: db, Box: box, Handlers: service.Handlers(), Log: log, Now: time.Now},
+		{DB: db, Box: box, Handlers: files.Handlers(), Log: log, Now: time.Now, Timeout: document.HandlerTimeout},
+	} {
+		loops.Go(func() { worker.Run(ctx) })
+	}
 	log.Info("worker started", "environment", cfg.Environment)
-	worker.Run(ctx)
+	loops.Wait()
 	return nil
 }

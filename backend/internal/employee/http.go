@@ -260,11 +260,12 @@ type meetingPerson struct {
 
 // directory lets a visitor find the person they came to meet, once they know the name.
 func (s *Service) directory(w http.ResponseWriter, r *http.Request) error {
-	t, err := s.Tenants.Public(r)
-	if err != nil {
+	// First of all, so that no answer comes without limit.
+	if err := s.Limiter.Check(r.Context(), directoryIP, audit.RequestFrom(r.Context()).IP.String()); err != nil {
 		return err
 	}
-	if err := s.Limiter.Check(r.Context(), directoryIP, audit.RequestFrom(r.Context()).IP.String()); err != nil {
+	t, err := s.Tenants.Bookable(r)
+	if err != nil {
 		return err
 	}
 	search := strings.Join(strings.Fields(r.URL.Query().Get("search")), " ")
@@ -281,13 +282,6 @@ func (s *Service) directory(w http.ResponseWriter, r *http.Request) error {
 	}
 	body.Items = []meetingPerson{}
 	err = s.DB.InTenant(r.Context(), t.ID, func(q *db.Queries) error {
-		config, err := q.GetPublicTenantConfig(r.Context(), t.ID)
-		if err != nil {
-			return fmt.Errorf("read config: %w", err)
-		}
-		if !config.PublicBookingEnabled {
-			return apperr.New(http.StatusForbidden, "BOOKING_DISABLED", "This organization does not take bookings online. Ask at reception.")
-		}
 		rows, err := q.SearchMeetingPersons(r.Context(), db.SearchMeetingPersonsParams{
 			TenantID: t.ID, Search: search, LocationID: locationID, PageSize: directorySize + 1,
 		})

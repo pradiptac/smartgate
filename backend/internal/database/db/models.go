@@ -725,6 +725,7 @@ type Visitor struct {
 	RetentionUntil *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	LocationID     *uuid.UUID
 }
 
 type VisitorBooking struct {
@@ -773,23 +774,25 @@ type VisitorContact struct {
 }
 
 type VisitorDocument struct {
-	ID              uuid.UUID
-	TenantID        uuid.UUID
-	VisitorID       *uuid.UUID
-	DocumentGroupID uuid.UUID
-	Version         int32
-	DocumentType    string
-	ObjectKey       string
-	MimeType        string
-	FileSizeBytes   int64
-	ChecksumSha256  []byte
-	ScanStatus      string
-	ReviewStatus    string
-	UploadedAt      *time.Time
-	RetentionUntil  *time.Time
-	DeletedAt       *time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID                 uuid.UUID
+	TenantID           uuid.UUID
+	VisitorID          *uuid.UUID
+	DocumentGroupID    uuid.UUID
+	Version            int32
+	DocumentType       string
+	ObjectKey          string
+	MimeType           string
+	FileSizeBytes      int64
+	ChecksumSha256     []byte
+	ScanStatus         string
+	ReviewStatus       string
+	UploadedAt         *time.Time
+	RetentionUntil     *time.Time
+	DeletedAt          *time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	ContactChallengeID *uuid.UUID
+	UploadedBy         *uuid.UUID
 }
 
 type VisitorDocumentReview struct {

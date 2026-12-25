@@ -38,6 +38,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 	"github.com/pradiptac/smartgate/backend/internal/server"
+	"github.com/pradiptac/smartgate/backend/internal/storage"
 	"github.com/pradiptac/smartgate/backend/internal/tenant"
 	"github.com/pradiptac/smartgate/backend/migrations"
 )
@@ -212,6 +213,30 @@ func NewDatabase(t testing.TB) *Database {
 	return d
 }
 
+// WebOrigin is the web app that may upload to the test bucket.
+const WebOrigin = "https://reception.test"
+
+var openStore = sync.OnceValues(func() (*storage.Store, error) {
+	s := storage.Open(storage.Config{
+		Endpoint: cmpOr(os.Getenv("GATEPASS_TEST_STORAGE_ENDPOINT"), "http://localhost:9000"),
+		Region:   "us-east-1", Bucket: "gatepass-test", AccessKey: "gatepass", SecretKey: "gatepass-dev",
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	return s, s.Prepare(ctx, []string{WebOrigin})
+})
+
+// Store returns a bucket in a real storage service. All tests share it; keys hold random
+// IDs, so they do not meet.
+func Store(t testing.TB) *storage.Store {
+	t.Helper()
+	s, err := openStore()
+	if err != nil {
+		t.Fatalf("tests need the storage service (see backend/README.md): %v", err)
+	}
+	return s
+}
+
 // Clock is a clock that tests move by hand.
 type Clock struct {
 	mu  sync.Mutex
@@ -237,6 +262,7 @@ type Env struct {
 	*Database
 	Box     *secrets.Box
 	Clock   *Clock
+	Store   *storage.Store
 	Handler http.Handler
 	router  routers.Router
 }
@@ -256,11 +282,11 @@ func New(t testing.TB) *Env {
 	t.Helper()
 	d := NewDatabase(t)
 	// Whole seconds survive the trip through PostgreSQL and JWT unchanged.
-	e := &Env{Database: d, Box: Box(t), Clock: &Clock{now: time.Now().UTC().Truncate(time.Second)}}
+	e := &Env{Database: d, Box: Box(t), Clock: &Clock{now: time.Now().UTC().Truncate(time.Second)}, Store: Store(t)}
 	tokens, err := auth.NewTokens("test:" + key(3))
 	Must(t, err)
 	e.Handler = server.New(server.Dependencies{
-		DB: d.App, Box: e.Box, Tokens: tokens, Now: e.Clock.Now, PhoneRegion: "IN", SecureCookies: true,
+		DB: d.App, Box: e.Box, Store: e.Store, Tokens: tokens, Now: e.Clock.Now, PhoneRegion: "IN", SecureCookies: true,
 		Log: slog.New(slog.DiscardHandler),
 	})
 	contract, err := openapi3.NewLoader().LoadFromData(api.Contract)
@@ -315,14 +341,21 @@ func Bearer(token string) Option {
 // CSV is a request body that is sent as it is.
 type CSV string
 
+// JPEG is a photo that is sent as it is.
+type JPEG []byte
+
 // Do calls the API and checks the response against the contract.
 func (e *Env) Do(t testing.TB, method, path string, body any, options ...Option) *Response {
 	t.Helper()
 	var payload []byte
 	contentType := "application/json"
-	if text, ok := body.(CSV); ok {
-		payload, contentType = []byte(text), "text/csv"
-	} else if body != nil {
+	switch body := body.(type) {
+	case nil:
+	case CSV:
+		payload, contentType = []byte(body), "text/csv"
+	case JPEG:
+		payload, contentType = body, "image/jpeg"
+	default:
 		var err error
 		payload, err = json.Marshal(body)
 		Must(t, err)

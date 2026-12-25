@@ -18,14 +18,17 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/contact"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/device"
+	"github.com/pradiptac/smartgate/backend/internal/document"
 	"github.com/pradiptac/smartgate/backend/internal/employee"
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
 	"github.com/pradiptac/smartgate/backend/internal/organization"
 	"github.com/pradiptac/smartgate/backend/internal/ratelimit"
 	"github.com/pradiptac/smartgate/backend/internal/role"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
+	"github.com/pradiptac/smartgate/backend/internal/storage"
 	"github.com/pradiptac/smartgate/backend/internal/tenant"
 	"github.com/pradiptac/smartgate/backend/internal/user"
+	"github.com/pradiptac/smartgate/backend/internal/visitor"
 )
 
 // Dependencies is what the API needs from outside.
@@ -34,6 +37,7 @@ type Dependencies struct {
 	Redis          *redis.Client
 	Box            *secrets.Box
 	Tokens         *auth.Tokens
+	Store          *storage.Store
 	Log            *slog.Logger
 	Now            func() time.Time
 	PhoneRegion    string
@@ -51,6 +55,9 @@ func New(d Dependencies) *chi.Mux {
 	tenants := &tenant.Service{DB: d.DB, Limiter: limiter}
 	units := &organization.Service{DB: d.DB, Tenants: tenants}
 	employees := &employee.Service{DB: d.DB, Box: d.Box, Limiter: limiter, Tenants: tenants, Region: d.PhoneRegion, Now: d.Now}
+
+	visitors := &visitor.Service{DB: d.DB, Box: d.Box, Store: d.Store, Contacts: contacts, Region: d.PhoneRegion, Now: d.Now}
+	documents := &document.Service{DB: d.DB, Box: d.Box, Store: d.Store, Limiter: limiter, Tenants: tenants, Contacts: contacts, Now: d.Now}
 
 	r := chi.NewRouter()
 	r.Use(httpx.RequestDetails(d.TrustedProxies), httpx.Log, httpx.Recover, httpx.SecurityHeaders, middleware.Timeout(20*time.Second))
@@ -88,6 +95,7 @@ func New(d Dependencies) *chi.Mux {
 			tenants.PublicRoutes(r)
 			units.PublicRoutes(r)
 			employees.PublicRoutes(r)
+			documents.PublicRoutes(r)
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(authService.Require(true))
@@ -99,6 +107,8 @@ func New(d Dependencies) *chi.Mux {
 			tenants.Routes(r)
 			units.Routes(r)
 			employees.Routes(r)
+			visitors.Routes(r)
+			documents.Routes(r)
 			(&role.Service{DB: d.DB}).Routes(r)
 			(&user.Service{DB: d.DB, Now: d.Now}).Routes(r)
 			(&device.Service{DB: d.DB, Now: d.Now}).Routes(r)

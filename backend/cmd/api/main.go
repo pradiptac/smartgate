@@ -19,6 +19,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 	"github.com/pradiptac/smartgate/backend/internal/server"
+	"github.com/pradiptac/smartgate/backend/internal/storage"
 )
 
 func main() {
@@ -63,7 +64,7 @@ func run(log *slog.Logger) error {
 	srv := &http.Server{
 		Addr: cfg.ListenAddress,
 		Handler: server.New(server.Dependencies{
-			DB: db, Redis: redisClient, Box: box, Tokens: tokens, Log: log, Now: time.Now,
+			DB: db, Redis: redisClient, Box: box, Tokens: tokens, Store: storage.Open(cfg.Storage), Log: log, Now: time.Now,
 			PhoneRegion: cfg.PhoneRegion, SecureCookies: cfg.SecureCookies,
 			TrustedProxies: cfg.TrustedProxies, AllowedOrigins: cfg.AllowedOrigins,
 		}),

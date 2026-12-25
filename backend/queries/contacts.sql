@@ -19,6 +19,11 @@ UPDATE contact_challenges
 SET verified_at = @now::timestamptz, verification_token_hash = @token_hash::bytea, verification_expires_at = @token_expires_at::timestamptz
 WHERE tenant_id = @tenant_id AND id = @id;
 
+-- name: FindContactVerification :one
+SELECT id FROM contact_challenges
+WHERE tenant_id = @tenant_id AND verification_token_hash = @token_hash::bytea
+  AND verification_used_at IS NULL AND verification_expires_at > @now::timestamptz;
+
 -- name: UseContactVerification :execrows
 UPDATE contact_challenges SET verification_used_at = @now::timestamptz
 WHERE tenant_id = @tenant_id AND verification_token_hash = @token_hash::bytea

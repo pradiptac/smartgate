@@ -64,6 +64,25 @@ func (s *Service) Public(r *http.Request) (database.Tenant, error) {
 	return tenant, nil
 }
 
+// Bookable is Public for a tenant that takes bookings online.
+func (s *Service) Bookable(r *http.Request) (database.Tenant, error) {
+	tenant, err := s.Public(r)
+	if err != nil {
+		return database.Tenant{}, err
+	}
+	err = s.DB.InTenant(r.Context(), tenant.ID, func(q *db.Queries) error {
+		config, err := q.GetPublicTenantConfig(r.Context(), tenant.ID)
+		if err != nil {
+			return fmt.Errorf("read config: %w", err)
+		}
+		if !config.PublicBookingEnabled {
+			return apperr.New(http.StatusForbidden, "BOOKING_DISABLED", "This organization does not take bookings online. Ask at reception.")
+		}
+		return nil
+	})
+	return tenant, err
+}
+
 func (s *Service) config(w http.ResponseWriter, r *http.Request) error {
 	tenant, err := s.Public(r)
 	if err != nil {

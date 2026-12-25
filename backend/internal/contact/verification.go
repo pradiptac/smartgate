@@ -176,6 +176,19 @@ func (s *Service) Verify(ctx context.Context, tenantSlug string, challengeID uui
 	return verification, nil
 }
 
+// Identify returns the challenge that a verification token belongs to, without spending the
+// token. A visitor uploads documents with it before submitting the booking.
+func (s *Service) Identify(ctx context.Context, q *db.Queries, tenantID uuid.UUID, token string) (uuid.UUID, error) {
+	id, err := q.FindContactVerification(ctx, db.FindContactVerificationParams{TenantID: tenantID, TokenHash: secrets.HashToken(token), Now: s.Now()})
+	if database.IsNotFound(err) {
+		return uuid.Nil, ErrUnverified
+	}
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("find verification: %w", err)
+	}
+	return id, nil
+}
+
 // Use spends a verification token in the caller's transaction. It fails unless the token
 // was issued for exactly this contact. Booking submission calls it.
 func (s *Service) Use(ctx context.Context, q *db.Queries, tenantID uuid.UUID, t Type, value, token string) error {
@@ -194,6 +207,11 @@ func (s *Service) Use(ctx context.Context, q *db.Queries, tenantID uuid.UUID, t 
 		return ErrUnverified
 	}
 	return nil
+}
+
+// Lookup returns the hash that finds a normalized contact without storing it readably.
+func (s *Service) Lookup(tenantID uuid.UUID, t Type, normalized string) []byte {
+	return s.hash(tenantID, t, normalized)
 }
 
 func (s *Service) hash(tenantID uuid.UUID, t Type, normalized string) []byte {

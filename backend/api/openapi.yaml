@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: GatePass 360 API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     The only copy of the API contract. Client types are generated from it, and the
     backend tests check every response against it.
@@ -12,6 +12,7 @@ security:
 tags:
   - name: auth
   - name: visitor
+  - name: reception
   - name: organization
   - name: employees
   - name: access
@@ -728,6 +729,411 @@ paths:
                   items: { type: array, items: { $ref: '#/components/schemas/MeetingPerson' } }
                   more: { type: boolean, description: More people match. Type more of the name }
         default: { $ref: '#/components/responses/Error' }
+  /public/{tenantSlug}/documents/presign:
+    post:
+      tags: [visitor]
+      operationId: startVisitorDocument
+      summary: Start an upload by a visitor who has verified a contact
+      description: |
+        Send the file to the returned link, then call complete. The verification is not used
+        up, so the same token can submit the booking. A file that never becomes part of a
+        booking is deleted after a day.
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/TenantSlug' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [verification_token, document_type, mime_type, file_size_bytes]
+              properties:
+                verification_token: { type: string }
+                document_type: { $ref: '#/components/schemas/DocumentType' }
+                mime_type: { $ref: '#/components/schemas/DocumentMimeType' }
+                file_size_bytes: { type: integer, format: int64, minimum: 1, maximum: 10485760 }
+                replaces: { type: string, format: uuid, description: 'An earlier version, usually a rejected one' }
+      responses:
+        '201':
+          description: Where to send the file
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentUpload'
+        default: { $ref: '#/components/responses/Error' }
+  /public/{tenantSlug}/documents/{id}/complete:
+    post:
+      tags: [visitor]
+      operationId: completeVisitorDocument
+      summary: Tell that the file has been sent
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/TenantSlug' }
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [verification_token]
+              properties:
+                verification_token: { type: string }
+      responses:
+        '200':
+          description: Where the file is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentStatus'
+        default: { $ref: '#/components/responses/Error' }
+  /public/{tenantSlug}/documents/{id}/status:
+    post:
+      tags: [visitor]
+      operationId: getVisitorDocumentStatus
+      summary: Ask whether the file passed its safety check
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/TenantSlug' }
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [verification_token]
+              properties:
+                verification_token: { type: string }
+      responses:
+        '200':
+          description: Where the file is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentStatus'
+        default: { $ref: '#/components/responses/Error' }
+  /reception/visitors:
+    get:
+      tags: [reception]
+      operationId: listVisitors
+      summary: Visitors the caller may see, sorted by name (visitor.read)
+      description: |
+        Contacts are partly hidden.
+      parameters:
+        - { name: search, in: query, description: 'Part of a name or organization, or a whole mobile number or email address', schema: { type: string } }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: A page of visitors
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Visitor' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [reception]
+      operationId: createVisitor
+      summary: Register a visitor (visitor.create)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [full_name]
+              properties:
+                full_name: { type: string, maxLength: 120 }
+                organization: { type: string, maxLength: 120, nullable: true }
+                mobile: { type: string, nullable: true, description: Numbers without a country code are read as local ones }
+                email: { type: string, nullable: true }
+                location_id: { type: string, format: uuid, nullable: true, description: Where the visitor is registered. Required unless the caller's role covers the whole organization }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/visitors/matches:
+    post:
+      tags: [reception]
+      operationId: matchVisitors
+      summary: Visitors who may be the same person (visitor.read)
+      description: |
+        At most 5, among the visitors the caller may see. Nothing is merged: a person decides.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisitorFields'
+      responses:
+        '200':
+          description: Possible matches, the likeliest first
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [visitor, same]
+                      properties:
+                        visitor: { $ref: '#/components/schemas/Visitor' }
+                        same: { type: array, items: { type: string, enum: [mobile, email, full_name] } }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/visitors/{id}:
+    get:
+      tags: [reception]
+      operationId: getVisitor
+      summary: One visitor (visitor.read)
+      description: |
+        Contacts are complete for callers who may also change the visitor, and partly hidden
+        for others.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: The visitor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Visitor'
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      tags: [reception]
+      operationId: updateVisitor
+      summary: Change a visitor (visitor.update)
+      description: |
+        A contact that changes loses its verification.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisitorFields'
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/visitors/{id}/photo:
+    put:
+      tags: [reception]
+      operationId: setVisitorPhoto
+      summary: Replace the photograph (visitor.update)
+      description: |
+        At most 2 MB and 2048 by 2048 pixels. The earlier photograph is deleted.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/visitors/{id}/contacts/{type}/verify:
+    post:
+      tags: [reception]
+      operationId: verifyVisitorContact
+      summary: Mark a contact as verified (visitor.update)
+      description: |
+        Uses up a token from /auth/visitor/verify that was issued for this contact.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: type, in: path, required: true, schema: { type: string, enum: [mobile, email] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [verification_token]
+              properties:
+                verification_token: { type: string }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/visitors/{id}/documents:
+    get:
+      tags: [reception]
+      operationId: listVisitorDocuments
+      summary: Every version of a visitor's documents, newest first (visitor.document.read)
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: The documents and the decisions about them
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/VisitorDocument' } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [reception]
+      operationId: startDocument
+      summary: Start the upload of a document (visitor.update)
+      description: |
+        Send the file to the returned link, then call complete.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [document_type, mime_type, file_size_bytes]
+              properties:
+                document_type: { $ref: '#/components/schemas/DocumentType' }
+                mime_type: { $ref: '#/components/schemas/DocumentMimeType' }
+                file_size_bytes: { type: integer, format: int64, minimum: 1, maximum: 10485760 }
+                replaces: { type: string, format: uuid, description: 'An earlier version, usually a rejected one' }
+      responses:
+        '201':
+          description: Where to send the file
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentUpload'
+        default: { $ref: '#/components/responses/Error' }
+  /reception/documents/pending:
+    get:
+      tags: [reception]
+      operationId: listDocumentsToReview
+      summary: Documents that wait for a decision, oldest first (visitor.document.review)
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: A page of documents
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/DocumentToReview' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/documents/{id}/complete:
+    post:
+      tags: [reception]
+      operationId: completeDocument
+      summary: Tell that the file has been sent (visitor.update)
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Where the file is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentStatus'
+        default: { $ref: '#/components/responses/Error' }
+  /reception/documents/{id}/open:
+    post:
+      tags: [reception]
+      operationId: openDocument
+      summary: Get a link to the file that works for one minute (visitor.document.read)
+      description: |
+        Every call is recorded in the audit log.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: The link
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [url, mime_type, expires_at]
+                properties:
+                  url: { type: string }
+                  mime_type: { $ref: '#/components/schemas/DocumentMimeType' }
+                  expires_at: { type: string, format: date-time }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/documents/{id}/verify:
+    post:
+      tags: [reception]
+      operationId: verifyDocument
+      summary: Accept a document (visitor.document.review)
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/documents/{id}/reject:
+    post:
+      tags: [reception]
+      operationId: rejectDocument
+      summary: Reject a document, also after it was accepted (visitor.document.review)
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 300 }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/visitor-policy:
+    get:
+      tags: [reception]
+      operationId: getVisitorPolicy
+      summary: Rules for registering visitors (visitor.read)
+      responses:
+        '200':
+          description: The rules
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitorPolicy'
+        default: { $ref: '#/components/responses/Error' }
+  /admin/visitor-policy:
+    put:
+      tags: [organization]
+      operationId: updateVisitorPolicy
+      summary: Change the rules for visitors (settings.manage)
+      description: |
+        New retention periods apply to what is added afterwards.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisitorPolicy'
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
   /admin/roles:
     get:
       tags: [access]
@@ -1240,6 +1646,116 @@ components:
         designation: { type: string, nullable: true }
         department_name: { type: string, nullable: true }
     ContactType: { type: string, enum: [mobile, email] }
+    DocumentType: { type: string, enum: [driving_licence, passport, voter_id, pan, aadhaar_masked, company_id, other] }
+    DocumentMimeType: { type: string, enum: [application/pdf, image/jpeg, image/png] }
+    ScanStatus:
+      type: string
+      description: Only a clean file can be opened or reviewed. The files of failed and infected ones are deleted
+      enum: [awaiting_upload, quarantined, clean, infected, failed]
+    ReviewStatus: { type: string, enum: [pending, verified, rejected] }
+    DocumentStatus:
+      type: object
+      additionalProperties: false
+      required: [scan_status]
+      properties:
+        scan_status: { $ref: '#/components/schemas/ScanStatus' }
+    DocumentUpload:
+      type: object
+      additionalProperties: false
+      required: [id, version, upload]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, format: int32 }
+        upload:
+          type: object
+          description: Send exactly the announced file with this method and these headers
+          additionalProperties: false
+          required: [url, method, headers, expires_at]
+          properties:
+            url: { type: string }
+            method: { type: string, enum: [PUT] }
+            headers: { type: object, additionalProperties: { type: string } }
+            expires_at: { type: string, format: date-time }
+    VisitorFields:
+      type: object
+      additionalProperties: false
+      required: [full_name]
+      properties:
+        full_name: { type: string, maxLength: 120 }
+        organization: { type: string, maxLength: 120, nullable: true }
+        mobile: { type: string, nullable: true, description: Numbers without a country code are read as local ones }
+        email: { type: string, nullable: true }
+    VisitorContact:
+      type: object
+      nullable: true
+      additionalProperties: false
+      required: [value, verified_at]
+      properties:
+        value: { type: string }
+        verified_at: { type: string, format: date-time, nullable: true }
+    Visitor:
+      type: object
+      additionalProperties: false
+      required: [id, full_name, organization, location_id, location_name, mobile, email, photo_url, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        full_name: { type: string }
+        organization: { type: string, nullable: true }
+        location_id: { type: string, format: uuid, nullable: true }
+        location_name: { type: string, nullable: true }
+        mobile: { $ref: '#/components/schemas/VisitorContact' }
+        email: { $ref: '#/components/schemas/VisitorContact' }
+        photo_url: { type: string, nullable: true, description: Works for five minutes }
+        created_at: { type: string, format: date-time }
+    VisitorDocument:
+      type: object
+      additionalProperties: false
+      required: [id, group_id, version, document_type, mime_type, file_size_bytes, scan_status, review_status, replaced, reviews, uploaded_at, retention_until, deleted_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        group_id: { type: string, format: uuid, description: The same for every version of a document }
+        version: { type: integer, format: int32 }
+        document_type: { $ref: '#/components/schemas/DocumentType' }
+        mime_type: { $ref: '#/components/schemas/DocumentMimeType' }
+        file_size_bytes: { type: integer, format: int64 }
+        scan_status: { $ref: '#/components/schemas/ScanStatus' }
+        review_status: { $ref: '#/components/schemas/ReviewStatus' }
+        replaced: { type: boolean, description: A newer version passed its safety check }
+        reviews: { type: array, items: { $ref: '#/components/schemas/DocumentReview' } }
+        uploaded_at: { type: string, format: date-time, nullable: true }
+        retention_until: { type: string, format: date-time, nullable: true }
+        deleted_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+    DocumentReview:
+      type: object
+      additionalProperties: false
+      required: [decision, reason, reviewer_name, created_at]
+      properties:
+        decision: { type: string, enum: [verified, rejected] }
+        reason: { type: string, nullable: true }
+        reviewer_name: { type: string }
+        created_at: { type: string, format: date-time }
+    DocumentToReview:
+      type: object
+      additionalProperties: false
+      required: [id, visitor_id, visitor_name, version, document_type, mime_type, uploaded_at, location_name]
+      properties:
+        id: { type: string, format: uuid }
+        visitor_id: { type: string, format: uuid }
+        visitor_name: { type: string }
+        version: { type: integer, format: int32 }
+        document_type: { $ref: '#/components/schemas/DocumentType' }
+        mime_type: { $ref: '#/components/schemas/DocumentMimeType' }
+        uploaded_at: { type: string, format: date-time }
+        location_name: { type: string, nullable: true }
+    VisitorPolicy:
+      type: object
+      additionalProperties: false
+      required: [contact_required, document_retention_days, visitor_retention_days]
+      properties:
+        contact_required: { type: boolean, description: Whether reception must enter a mobile number or an email address }
+        document_retention_days: { type: integer, format: int32, minimum: 1, maximum: 3650 }
+        visitor_retention_days: { type: integer, format: int32, minimum: 1, maximum: 3650 }
     Error:
       type: object
       additionalProperties: false

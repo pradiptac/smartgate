@@ -39,6 +39,25 @@ func (q *Queries) AttemptContactChallenge(ctx context.Context, arg AttemptContac
 	return i, err
 }
 
+const findContactVerification = `-- name: FindContactVerification :one
+SELECT id FROM contact_challenges
+WHERE tenant_id = $1 AND verification_token_hash = $2::bytea
+  AND verification_used_at IS NULL AND verification_expires_at > $3::timestamptz
+`
+
+type FindContactVerificationParams struct {
+	TenantID  uuid.UUID
+	TokenHash []byte
+	Now       time.Time
+}
+
+func (q *Queries) FindContactVerification(ctx context.Context, arg FindContactVerificationParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, findContactVerification, arg.TenantID, arg.TokenHash, arg.Now)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const insertContactChallenge = `-- name: InsertContactChallenge :exec
 INSERT INTO contact_challenges (id, tenant_id, contact_type, contact_hmac, code_hmac, max_attempts, expires_at, ip_address)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)

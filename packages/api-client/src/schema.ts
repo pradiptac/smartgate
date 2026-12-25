@@ -610,6 +610,314 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/{tenantSlug}/documents/presign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start an upload by a visitor who has verified a contact
+         * @description Send the file to the returned link, then call complete. The verification is not used
+         *     up, so the same token can submit the booking. A file that never becomes part of a
+         *     booking is deleted after a day.
+         */
+        post: operations["startVisitorDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/{tenantSlug}/documents/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tell that the file has been sent */
+        post: operations["completeVisitorDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/{tenantSlug}/documents/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask whether the file passed its safety check */
+        post: operations["getVisitorDocumentStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/visitors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Visitors the caller may see, sorted by name (visitor.read)
+         * @description Contacts are partly hidden.
+         */
+        get: operations["listVisitors"];
+        put?: never;
+        /** Register a visitor (visitor.create) */
+        post: operations["createVisitor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/visitors/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Visitors who may be the same person (visitor.read)
+         * @description At most 5, among the visitors the caller may see. Nothing is merged: a person decides.
+         */
+        post: operations["matchVisitors"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/visitors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One visitor (visitor.read)
+         * @description Contacts are complete for callers who may also change the visitor, and partly hidden
+         *     for others.
+         */
+        get: operations["getVisitor"];
+        /**
+         * Change a visitor (visitor.update)
+         * @description A contact that changes loses its verification.
+         */
+        put: operations["updateVisitor"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/visitors/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the photograph (visitor.update)
+         * @description At most 2 MB and 2048 by 2048 pixels. The earlier photograph is deleted.
+         */
+        put: operations["setVisitorPhoto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/visitors/{id}/contacts/{type}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a contact as verified (visitor.update)
+         * @description Uses up a token from /auth/visitor/verify that was issued for this contact.
+         */
+        post: operations["verifyVisitorContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/visitors/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every version of a visitor's documents, newest first (visitor.document.read) */
+        get: operations["listVisitorDocuments"];
+        put?: never;
+        /**
+         * Start the upload of a document (visitor.update)
+         * @description Send the file to the returned link, then call complete.
+         */
+        post: operations["startDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/documents/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Documents that wait for a decision, oldest first (visitor.document.review) */
+        get: operations["listDocumentsToReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/documents/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tell that the file has been sent (visitor.update) */
+        post: operations["completeDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/documents/{id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get a link to the file that works for one minute (visitor.document.read)
+         * @description Every call is recorded in the audit log.
+         */
+        post: operations["openDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/documents/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a document (visitor.document.review) */
+        post: operations["verifyDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/documents/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a document, also after it was accepted (visitor.document.review) */
+        post: operations["rejectDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/visitor-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rules for registering visitors (visitor.read) */
+        get: operations["getVisitorPolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/visitor-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the rules for visitors (settings.manage)
+         * @description New retention periods apply to what is added afterwards.
+         */
+        put: operations["updateVisitorPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/roles": {
         parameters: {
             query?: never;
@@ -1019,6 +1327,122 @@ export interface components {
         };
         /** @enum {string} */
         ContactType: "mobile" | "email";
+        /** @enum {string} */
+        DocumentType: "driving_licence" | "passport" | "voter_id" | "pan" | "aadhaar_masked" | "company_id" | "other";
+        /** @enum {string} */
+        DocumentMimeType: "application/pdf" | "image/jpeg" | "image/png";
+        /**
+         * @description Only a clean file can be opened or reviewed. The files of failed and infected ones are deleted
+         * @enum {string}
+         */
+        ScanStatus: "awaiting_upload" | "quarantined" | "clean" | "infected" | "failed";
+        /** @enum {string} */
+        ReviewStatus: "pending" | "verified" | "rejected";
+        DocumentStatus: {
+            scan_status: components["schemas"]["ScanStatus"];
+        };
+        DocumentUpload: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            version: number;
+            /** @description Send exactly the announced file with this method and these headers */
+            upload: {
+                url: string;
+                /** @enum {string} */
+                method: "PUT";
+                headers: {
+                    [key: string]: string;
+                };
+                /** Format: date-time */
+                expires_at: string;
+            };
+        };
+        VisitorFields: {
+            full_name: string;
+            organization?: string | null;
+            /** @description Numbers without a country code are read as local ones */
+            mobile?: string | null;
+            email?: string | null;
+        };
+        VisitorContact: {
+            value: string;
+            /** Format: date-time */
+            verified_at: string | null;
+        } | null;
+        Visitor: {
+            /** Format: uuid */
+            id: string;
+            full_name: string;
+            organization: string | null;
+            /** Format: uuid */
+            location_id: string | null;
+            location_name: string | null;
+            mobile: components["schemas"]["VisitorContact"];
+            email: components["schemas"]["VisitorContact"];
+            /** @description Works for five minutes */
+            photo_url: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        VisitorDocument: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The same for every version of a document
+             */
+            group_id: string;
+            /** Format: int32 */
+            version: number;
+            document_type: components["schemas"]["DocumentType"];
+            mime_type: components["schemas"]["DocumentMimeType"];
+            /** Format: int64 */
+            file_size_bytes: number;
+            scan_status: components["schemas"]["ScanStatus"];
+            review_status: components["schemas"]["ReviewStatus"];
+            /** @description A newer version passed its safety check */
+            replaced: boolean;
+            reviews: components["schemas"]["DocumentReview"][];
+            /** Format: date-time */
+            uploaded_at: string | null;
+            /** Format: date-time */
+            retention_until: string | null;
+            /** Format: date-time */
+            deleted_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        DocumentReview: {
+            /** @enum {string} */
+            decision: "verified" | "rejected";
+            reason: string | null;
+            reviewer_name: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        DocumentToReview: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            visitor_id: string;
+            visitor_name: string;
+            /** Format: int32 */
+            version: number;
+            document_type: components["schemas"]["DocumentType"];
+            mime_type: components["schemas"]["DocumentMimeType"];
+            /** Format: date-time */
+            uploaded_at: string;
+            location_name: string | null;
+        };
+        VisitorPolicy: {
+            /** @description Whether reception must enter a mobile number or an email address */
+            contact_required: boolean;
+            /** Format: int32 */
+            document_retention_days: number;
+            /** Format: int32 */
+            visitor_retention_days: number;
+        };
         Error: {
             error: {
                 /** @description Stable and safe to compare */
@@ -2164,6 +2588,524 @@ export interface operations {
                         more: boolean;
                     };
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    startVisitorDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantSlug: components["parameters"]["TenantSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    verification_token: string;
+                    document_type: components["schemas"]["DocumentType"];
+                    mime_type: components["schemas"]["DocumentMimeType"];
+                    /** Format: int64 */
+                    file_size_bytes: number;
+                    /**
+                     * Format: uuid
+                     * @description An earlier version, usually a rejected one
+                     */
+                    replaces?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Where to send the file */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentUpload"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    completeVisitorDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantSlug: components["parameters"]["TenantSlug"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    verification_token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Where the file is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentStatus"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getVisitorDocumentStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantSlug: components["parameters"]["TenantSlug"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    verification_token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Where the file is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentStatus"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listVisitors: {
+        parameters: {
+            query?: {
+                /** @description Part of a name or organization, or a whole mobile number or email address */
+                search?: string;
+                /** @description next_cursor of the previous page */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of visitors */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Visitor"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createVisitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    full_name: string;
+                    organization?: string | null;
+                    /** @description Numbers without a country code are read as local ones */
+                    mobile?: string | null;
+                    email?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description Where the visitor is registered. Required unless the caller's role covers the whole organization
+                     */
+                    location_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: components["responses"]["Created"];
+            default: components["responses"]["Error"];
+        };
+    };
+    matchVisitors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitorFields"];
+            };
+        };
+        responses: {
+            /** @description Possible matches, the likeliest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            visitor: components["schemas"]["Visitor"];
+                            same: ("mobile" | "email" | "full_name")[];
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getVisitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The visitor */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Visitor"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateVisitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitorFields"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setVisitorPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    verifyVisitorContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                type: "mobile" | "email";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    verification_token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listVisitorDocuments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The documents and the decisions about them */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["VisitorDocument"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    startDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    document_type: components["schemas"]["DocumentType"];
+                    mime_type: components["schemas"]["DocumentMimeType"];
+                    /** Format: int64 */
+                    file_size_bytes: number;
+                    /**
+                     * Format: uuid
+                     * @description An earlier version, usually a rejected one
+                     */
+                    replaces?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Where to send the file */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentUpload"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listDocumentsToReview: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the previous page */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of documents */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["DocumentToReview"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    completeDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Where the file is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentStatus"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    openDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                        mime_type: components["schemas"]["DocumentMimeType"];
+                        /** Format: date-time */
+                        expires_at: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    verifyDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    rejectDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getVisitorPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitorPolicy"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateVisitorPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitorPolicy"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };
