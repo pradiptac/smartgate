@@ -24,9 +24,10 @@ import (
 
 const pageSize = 50
 
-// passIP limits how many passes one address can open. Guessing is hopeless anyway: a token
-// has 256 bits.
-var passIP = ratelimit.Rule{Name: "pass-ip", Limit: 300, Window: 5 * time.Minute}
+// passIP limits how often one address can open passes. It is wide, because the visitors in one
+// lobby share an address and each open pass asks twice a minute. Guessing is hopeless anyway:
+// a token has 256 bits.
+var passIP = ratelimit.Rule{Name: "pass-ip", Limit: 1000, Window: 5 * time.Minute}
 
 // PublicRoutes serves whoever holds a pass.
 func (s *Service) PublicRoutes(r chi.Router) {

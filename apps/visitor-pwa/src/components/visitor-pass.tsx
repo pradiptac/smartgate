@@ -36,7 +36,7 @@ function Opened({ token }: { token: string }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- it sets state after the answer
     void load();
     // Reception may check the document, or withdraw the pass, while the page is open.
-    const timer = setInterval(() => document.hidden || void load(), 20_000);
+    const timer = setInterval(() => document.hidden || void load(), 30_000);
     return () => clearInterval(timer);
   }, [load]);
   const shown = Boolean(opened?.pass);

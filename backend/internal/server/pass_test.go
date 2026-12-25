@@ -615,7 +615,7 @@ func TestLocationWithVisitsStaysOpen(t *testing.T) {
 func TestPublicPassesAreRateLimited(t *testing.T) {
 	t.Parallel()
 	l := newLobby(t)
-	for range 300 {
+	for range 1000 {
 		l.Do(t, http.MethodGet, "/public/passes/x", nil).Want(404, "NOT_FOUND")
 	}
 	l.Do(t, http.MethodGet, "/public/passes/x", nil).Want(429, "RATE_LIMITED")
