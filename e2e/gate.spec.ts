@@ -180,7 +180,15 @@ test("visitors come in and go out", async ({ request, browser }, info) => {
     .toBeGreaterThan(100);
   await expectAccessible(guard);
   await expect(reader).toBeFocused();
-  await result.getByRole("button", { name: "Let in", exact: true }).click();
+  // On a phone the decision is on the screen without scrolling.
+  await result.getByRole("button", { name: "Do not let in" }).click();
+  await guard.setViewportSize({ width: 390, height: 844 });
+  const letIn = result.getByRole("button", { name: "Let in", exact: true });
+  await expect(letIn).toBeInViewport({ ratio: 1, timeout: 15_000 });
+  await expect(result.getByRole("heading", { name: "Pass is valid" })).toBeInViewport();
+  await expect(reader).toBeFocused();
+  await guard.setViewportSize(wide.viewport);
+  await letIn.click();
   await expect(result.getByRole("heading", { name: `${first.name} is in` })).toBeVisible();
   await expectAccessible(guard);
   await expect(reader).toBeFocused();

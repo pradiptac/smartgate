@@ -170,7 +170,7 @@ function Scanner({ gate, chooser }: { gate: Station; chooser: ReactNode }) {
     );
     setShown(undefined);
     setDone(passage);
-    reader.current?.focus();
+    reader.current?.focus({ preventScroll: true });
     await refreshInside(queries);
   });
 
@@ -180,7 +180,7 @@ function Scanner({ gate, chooser }: { gate: Station; chooser: ReactNode }) {
     setShown(undefined);
     setDone(undefined);
     confirm.reset();
-    reader.current?.focus();
+    reader.current?.focus({ preventScroll: true });
   };
   const look = async (
     way: Direction,
@@ -209,7 +209,7 @@ function Scanner({ gate, chooser }: { gate: Station; chooser: ReactNode }) {
   const turn = useAction(async (way: Direction) => {
     setDirection(way);
     if (shown?.token) await look(way, { token: shown.token });
-    reader.current?.focus();
+    reader.current?.focus({ preventScroll: true });
   });
   const mayWithoutScan = can(
     direction === "entry" ? "gate.exception.authorize" : "visitor.manual_checkout",
@@ -257,7 +257,7 @@ function Scanner({ gate, chooser }: { gate: Station; chooser: ReactNode }) {
       <div className="mt-6 grid items-start gap-6 md:grid-cols-[1fr_1.4fr]">
         <div className="grid gap-4">
           {withCamera && (
-            // On a phone the picture makes way, so that the decision needs no scrolling.
+            // On a phone the picture makes way for the decision.
             <div className={shown || done ? "max-md:hidden" : ""}>
               <CodeCamera
                 paused={busy || Boolean(shown || done)}
@@ -283,6 +283,8 @@ function Scanner({ gate, chooser }: { gate: Station; chooser: ReactNode }) {
               id="reader"
               aria-describedby="reader-hint"
               autoFocus
+              // With the camera on, a keyboard on the screen would only cover the result.
+              inputMode={withCamera ? "none" : undefined}
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
@@ -294,7 +296,7 @@ function Scanner({ gate, chooser }: { gate: Station; chooser: ReactNode }) {
               look="quiet"
               onClick={() => {
                 camera.set(withCamera ? "" : "on");
-                reader.current?.focus();
+                reader.current?.focus({ preventScroll: true });
               }}
             >
               {withCamera ? "Turn off camera" : "Use camera"}
@@ -382,6 +384,9 @@ const refusals: Record<Exclude<Schemas["ScanReason"], "PASS_VALID">, string> = {
   ALREADY_CHECKED_OUT: "Already left",
 };
 
+/** On a phone the result is below the reader, which keeps the focus. */
+const bringIntoView = (result: HTMLElement | null) => result?.scrollIntoView({ block: "nearest" });
+
 function Result({
   shown: { preview, direction, exception },
   error,
@@ -402,6 +407,7 @@ function Result({
   const refused = code !== "PASS_VALID";
   return (
     <section
+      ref={bringIntoView}
       aria-label="Result of the scan"
       className={`overflow-hidden rounded-2xl border-2 bg-card ${refused ? "border-danger" : "border-green"}`}
     >
@@ -485,6 +491,7 @@ function Done({
 }) {
   return (
     <section
+      ref={bringIntoView}
       aria-label="Result of the scan"
       className="grid min-h-64 content-center justify-items-start gap-4 rounded-2xl bg-green p-8 text-card"
     >
