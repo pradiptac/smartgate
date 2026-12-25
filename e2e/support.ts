@@ -9,6 +9,17 @@ export const reception = "http://localhost:3001";
 export const visitor = "http://localhost:3002";
 const mailbox = "http://localhost:8025/api/v1";
 
+/** A complete PDF, as far as the checks go. */
+export const pdf = (name: string, text = "") => ({
+  name,
+  mimeType: "application/pdf",
+  buffer: Buffer.from(`%PDF-1.4\n${text}\n%%EOF\n`),
+});
+
+/** A day for a date field. */
+export const dayAhead = (days: number) =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
 /** The text of the newest message to somebody, once it arrives. */
 export async function newestMessage(request: APIRequestContext, to: string, after: Date) {
   let text = "";
@@ -33,7 +44,9 @@ export function watchConsole(page: Page, allowed = /status of (401|422)/) {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => {
-    if (message.type() === "error" && !allowed.test(message.text())) errors.push(message.text());
+    if (message.type() === "error" && !allowed.test(message.text())) {
+      errors.push(`${message.text()} ${message.location().url}`);
+    }
   });
   return () => expect(errors).toEqual([]);
 }

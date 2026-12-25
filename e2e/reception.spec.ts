@@ -1,12 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { expectAccessible, newestMessage, reception, signIn, watchConsole } from "./support";
-
-const pdf = (name: string, text = "") => ({
-  name,
-  mimeType: "application/pdf",
-  buffer: Buffer.from(`%PDF-1.4\n${text}\n%%EOF\n`),
-});
+import { expectAccessible, newestMessage, pdf, reception, signIn, watchConsole } from "./support";
 
 // The harmless text that every scanner reports, attached to a PDF. It is in two halves, so
 // that no scanner reports this repository.
