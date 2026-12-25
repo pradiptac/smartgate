@@ -19,7 +19,11 @@ export default defineConfig({
   use: {
     trace: "retain-on-failure",
     actionTimeout: 10_000,
-    launchOptions: { executablePath: process.env.CHROMIUM_PATH },
+    launchOptions: {
+      executablePath: process.env.CHROMIUM_PATH,
+      // Answers the question for the camera, and shows a moving test picture.
+      args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
+    },
   },
   projects: [
     {

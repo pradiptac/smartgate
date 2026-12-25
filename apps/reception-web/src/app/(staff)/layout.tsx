@@ -1,0 +1,20 @@
+import type { ReactNode } from "react";
+
+import { StaffApp, StaffPage } from "@gatepass/web-ui";
+
+const pages = [
+  { href: "/visitors", label: "Visitors", permission: "visitor.read" },
+  { href: "/documents", label: "Documents to review", permission: "visitor.document.review" },
+  { href: "/", label: "Your account" },
+];
+
+/** Everything behind the sign-in. Moving between these pages keeps the session. */
+export default function Layout({ children }: { children: ReactNode }) {
+  return (
+    <StaffApp app="Reception">
+      <StaffPage app="Reception" pages={pages}>
+        {children}
+      </StaffPage>
+    </StaffApp>
+  );
+}

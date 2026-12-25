@@ -217,6 +217,9 @@ importers:
       '@gatepass/web-ui':
         specifier: workspace:*
         version: link:../../packages/web-ui
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.108.9(@types/react@19.3.4)(react@19.3.0)
       next:
         specifier: 'catalog:'
         version: 16.5.3(@babel/core@7.29.21)(@playwright/test@1.66.1)(@types/node@24.19.5)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)

@@ -1,0 +1,223 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { unwrap, type Schemas } from "@gatepass/api-client";
+import { useSession } from "@gatepass/api-client/react";
+import {
+  Button,
+  CodeField,
+  Dialog,
+  Problem,
+  useAction,
+  useCan,
+  useForm,
+  useMe,
+} from "@gatepass/web-ui";
+
+import { day } from "./labels";
+import { Documents } from "./documents";
+import { TakePhoto } from "./photo";
+import { Back, EditDetails } from "./visitor-form";
+import { Portrait } from "./visitors";
+
+type Window = "details" | "photo" | Schemas["ContactType"];
+
+/** Everything reception knows about one visitor. */
+export function Visitor({ id }: { id: string }) {
+  const { session } = useSession();
+  const queries = useQueryClient();
+  const can = useCan();
+  const [open, setOpen] = useState<Window>();
+  const query = useQuery({
+    queryKey: ["visitor", id],
+    queryFn: () =>
+      unwrap(session.api.GET("/reception/visitors/{id}", { params: { path: { id } } })),
+  });
+  const done = async () => {
+    await Promise.all([
+      queries.invalidateQueries({ queryKey: ["visitor", id] }),
+      queries.invalidateQueries({ queryKey: ["visitors"] }),
+    ]);
+    setOpen(undefined);
+  };
+  const close = () => setOpen(undefined);
+  const visitor = query.data;
+  const mayChange = can("visitor.update");
+  return (
+    <>
+      <Back />
+      <Problem error={query.error} />
+      {query.isPending && <p className="text-muted">Loading</p>}
+      {visitor && (
+        <>
+          <div className="mt-2 flex flex-wrap items-start gap-x-8 gap-y-6">
+            <div className="grid gap-3">
+              <Portrait visitor={visitor} className="size-40 text-4xl" />
+              {mayChange && (
+                <Button look="quiet" onClick={() => setOpen("photo")}>
+                  {visitor.photo_url ? "Replace photo" : "Add photo"}
+                </Button>
+              )}
+            </div>
+            <div className="min-w-0 flex-1 basis-72">
+              <h1 className="text-4xl break-words">{visitor.full_name}</h1>
+              {visitor.organization && <p className="mt-2 text-lg">{visitor.organization}</p>}
+              <p className="mt-1 text-muted">
+                Registered on {day(visitor.created_at)}
+                {visitor.location_name && ` at ${visitor.location_name}`}
+              </p>
+              <dl className="mt-6 grid max-w-xl gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
+                {(["mobile", "email"] as const).map((type) => (
+                  <Contact
+                    key={type}
+                    type={type}
+                    contact={visitor[type]}
+                    onVerify={mayChange ? () => setOpen(type) : undefined}
+                  />
+                ))}
+              </dl>
+              {mayChange && (
+                <Button look="quiet" className="mt-6" onClick={() => setOpen("details")}>
+                  Edit details
+                </Button>
+              )}
+            </div>
+          </div>
+          {can("visitor.document.read") && <Documents visitor={visitor} />}
+          {open === "details" && (
+            <Dialog title="Edit details" onClose={close}>
+              <EditDetails visitor={visitor} onSaved={done} />
+            </Dialog>
+          )}
+          {open === "photo" && (
+            <Dialog title={`Photo of ${visitor.full_name}`} onClose={close}>
+              <TakePhoto visitorId={id} onSaved={done} />
+            </Dialog>
+          )}
+          {(open === "mobile" || open === "email") && (
+            <Dialog title={`Verify the ${names[open].toLowerCase()}`} onClose={close}>
+              <VerifyContact
+                visitorId={id}
+                type={open}
+                value={visitor[open]!.value}
+                onVerified={done}
+              />
+            </Dialog>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+const names = { mobile: "Mobile number", email: "Email address" };
+
+function Contact({
+  type,
+  contact,
+  onVerify,
+}: {
+  type: Schemas["ContactType"];
+  contact: Schemas["VisitorContact"];
+  onVerify?: () => void;
+}) {
+  return (
+    <>
+      <dt className="text-muted sm:py-2.5">{names[type]}</dt>
+      <dd className="flex flex-wrap items-center gap-x-4 sm:min-h-11">
+        {contact ? (
+          <>
+            <span className="break-all">{contact.value}</span>
+            {contact.verified_at ? (
+              <span className="text-green">Verified on {day(contact.verified_at)}</span>
+            ) : (
+              <span className="text-muted">
+                Not verified
+                {onVerify && (
+                  <button
+                    type="button"
+                    onClick={onVerify}
+                    className="ml-3 min-h-11 font-semibold text-green underline"
+                  >
+                    Verify<span className="sr-only"> {names[type].toLowerCase()}</span>
+                  </button>
+                )}
+              </span>
+            )}
+          </>
+        ) : (
+          <span className="text-muted">None</span>
+        )}
+      </dd>
+    </>
+  );
+}
+
+/** Sends the visitor a code. Whoever can read it out controls the number or address. */
+function VerifyContact({
+  visitorId,
+  type,
+  value,
+  onVerified,
+}: {
+  visitorId: string;
+  type: Schemas["ContactType"];
+  value: string;
+  onVerified: () => Promise<void>;
+}) {
+  const { session } = useSession();
+  const me = useMe();
+  const [challenge, setChallenge] = useState<string>();
+  const tenant = me.data?.tenant.slug ?? "";
+  const send = useAction(async () => {
+    const body = { tenant, type, value };
+    const sent = await unwrap(session.api.POST("/auth/visitor/challenge", { body }));
+    setChallenge(sent.challenge_id);
+  });
+  const form = useForm(async ({ code = "" }) => {
+    const { verification_token } = await unwrap(
+      session.api.POST("/auth/visitor/verify", {
+        body: { tenant, challenge_id: challenge!, code: code.replaceAll(" ", "") },
+      }),
+    );
+    await unwrap(
+      session.api.POST("/reception/visitors/{id}/contacts/{type}/verify", {
+        params: { path: { id: visitorId, type } },
+        body: { verification_token },
+      }),
+    );
+    await onVerified();
+  });
+  if (!challenge) {
+    return (
+      <div className="grid gap-5">
+        <Problem error={send.error} />
+        <p>
+          We send a code to <strong className="break-all">{value}</strong>. Ask the visitor to read
+          it out.
+        </p>
+        <div>
+          <Button busy={send.busy} onClick={() => void send.run()}>
+            Send code
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={form.onSubmit} className="grid gap-5">
+      <Problem error={form.error ?? send.error} />
+      <CodeField label="Code" hint={`Sent to ${value}. It works for 10 minutes.`} />
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" busy={form.busy}>
+          Verify
+        </Button>
+        <Button look="quiet" busy={send.busy} onClick={() => void send.run()}>
+          Send a new code
+        </Button>
+      </div>
+    </form>
+  );
+}
