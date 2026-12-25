@@ -6,7 +6,7 @@ import { createPublicClient } from "@gatepass/api-client";
 import { PassCard } from "@gatepass/web-ui";
 import { apiOrigin } from "@gatepass/web-ui/proxy";
 
-import { ContactVerification } from "@/components/contact-verification";
+import { BookVisit } from "@/components/book-visit";
 
 type Props = PageProps<"/[tenant]">;
 
@@ -38,5 +38,5 @@ export default async function VisitorPage({ params }: Props) {
       </PassCard>
     );
   }
-  return <ContactVerification tenant={tenant} />;
+  return <BookVisit tenant={tenant} />;
 }
