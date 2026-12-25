@@ -43,9 +43,10 @@ export function BookVisit({ tenant }: { tenant: Tenant }) {
   const [changing, setChanging] = useState(false);
   const card = { issuer: tenant.name, strapColor: tenant.brand_color };
   if (!contact) return <ContactVerification tenant={tenant} onVerified={setContact} />;
-  if (!visit || changing) {
-    return (
-      <PassCard {...card} title="Whom do you want to meet?">
+  const first = !visit || changing;
+  return (
+    <PassCard {...card} title={first ? "Whom do you want to meet?" : "Who is coming?"}>
+      {first && (
         <VisitStep
           tenant={tenant}
           visit={visit}
@@ -54,18 +55,19 @@ export function BookVisit({ tenant }: { tenant: Tenant }) {
             setChanging(false);
           }}
         />
-      </PassCard>
-    );
-  }
-  return (
-    <PassCard {...card} title="Who is coming?">
-      <PeopleStep
-        tenant={tenant}
-        contact={contact}
-        visit={visit}
-        onChange={() => setChanging(true)}
-        onUnverified={() => setContact(undefined)}
-      />
+      )}
+      {/* It stays, so that names and the chosen file are still there after a change. */}
+      {visit && (
+        <div hidden={changing}>
+          <PeopleStep
+            tenant={tenant}
+            contact={contact}
+            visit={visit}
+            onChange={() => setChanging(true)}
+            onUnverified={() => setContact(undefined)}
+          />
+        </div>
+      )}
     </PassCard>
   );
 }

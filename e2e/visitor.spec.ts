@@ -62,9 +62,9 @@ test("a visitor books, moves and follows a visit", async ({ page, request, brows
   await page.getByLabel("Until").fill("11:00");
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await page.getByLabel("Your full name").fill(name);
-  await page.getByLabel("Type of document").selectOption("Driving licence");
-  await page.getByLabel("File").setInputFiles(pdf("licence.pdf"));
+  // Nothing has to be entered twice.
+  await expect(page.getByLabel("Your full name")).toHaveValue(name);
+  await expect(page.getByLabel("Person 2")).toHaveValue("Dev Bose");
   await page.getByRole("button", { name: "Request visit" }).click();
   await expect(page.getByRole("heading", { name: "Request sent" })).toBeVisible();
   await expect(page.getByText("Reception will check it.")).toBeVisible({ timeout: 20_000 });
@@ -136,7 +136,15 @@ test("a visitor cancels, and a wrong link says what to do", async ({ page, reque
   await expect(page).toHaveURL(`${admin}/hosting`);
   const link = /http\S+\/booking#\S+/.exec(await newestMessage(request, email, started))![0];
   await page.goto(link);
-  await page.getByRole("button", { name: "Cancel visit" }).click();
+  // A window opens and closes from the keyboard, and gives the focus back.
+  const cancel = page.getByRole("button", { name: "Cancel visit" });
+  await cancel.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Reason (optional)")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(cancel).toBeFocused();
+  await cancel.click();
   await expectAccessible(page);
   await page.getByRole("dialog").getByRole("button", { name: "Cancel visit" }).click();
   await expect(page.getByRole("heading", { name: "This visit is cancelled" })).toBeVisible();
@@ -150,4 +158,44 @@ test("an unknown organization gets a page that says so", async ({ page }) => {
   const response = await page.goto(`${visitor}/nowhere`);
   expect(response!.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "No visitor page here" })).toBeVisible();
+});
+
+test("without a connection the app says so, and it keeps nothing about a visit", async ({
+  page,
+  context,
+}) => {
+  await page.goto(`${visitor}/demo`);
+  const manifest = await page.locator("link[rel=manifest]").getAttribute("href");
+  const app = (await (await page.request.get(visitor + manifest)).json()) as object;
+  expect(app).toMatchObject({ start_url: "/demo", name: "Visit Demo Works" });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.goto(`${visitor}/demo/booking#not-a-real-key`);
+  await expect(page.getByRole("heading", { name: "This link does not work" })).toBeVisible();
+  await page.goto(`${visitor}/p#not-a-real-key`);
+  await expect(page.getByRole("heading", { name: "This pass does not exist" })).toBeVisible();
+
+  const kept = await page.evaluate(async () => {
+    const urls: string[] = [];
+    for (const name of await caches.keys()) {
+      for (const request of await (await caches.open(name)).keys()) urls.push(request.url);
+    }
+    return {
+      urls: urls.sort(),
+      stored: localStorage.length + sessionStorage.length,
+      cookies: document.cookie,
+    };
+  });
+  expect(kept).toEqual({
+    urls: [`${visitor}/offline.css`, `${visitor}/offline.html`],
+    stored: 0,
+    cookies: "",
+  });
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "You have no connection" })).toBeVisible();
+  await expectAccessible(page);
+  await context.setOffline(false);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "This pass does not exist" })).toBeVisible();
 });

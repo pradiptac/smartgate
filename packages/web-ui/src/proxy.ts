@@ -25,6 +25,7 @@ export function gatepassProxy(
     "style-src-attr 'unsafe-inline'",
     `img-src 'self' data: blob:${storage}`,
     `connect-src 'self'${storage}`,
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 
+import { OfflinePage } from "@/components/offline-page";
+
 import "./globals.css";
 
 export const metadata: Metadata = { title: "GatePass" };
@@ -11,7 +13,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   await connection();
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        <OfflinePage />
+      </body>
     </html>
   );
 }
