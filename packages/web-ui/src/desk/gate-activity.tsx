@@ -5,18 +5,20 @@ import Link from "next/link";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, momentAt, Problem, Select, useCan, useFilters } from "../index";
+import {
+  Button,
+  gateName,
+  momentAt,
+  Problem,
+  Select,
+  useCan,
+  useFilters,
+  whatHappened,
+} from "../index";
 
-import { gateName, useStations } from "./stations";
+import { useStations } from "./stations";
 
 type Event = Schemas["GateEvent"];
-
-const names = { entry: "Came in", exit: "Went out", denied: "Refused" };
-
-function whatHappened(event: Event) {
-  if (event.event_type !== "manual_exception") return names[event.event_type];
-  return `${names[event.direction]} without a scan`;
-}
 
 /** Everything that happened at the gates, refused scans included. */
 export function GateActivity() {

@@ -4,9 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 
 import { unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Problem } from "../index";
+import { Button, cameAt, Problem } from "../index";
 
-import { cameAt, Face } from "./inside";
+import { Face } from "./inside";
 
 /** As clocks at the locations show it, or with the name of the zone if they differ. */
 function clock(at: string, zones: string[]) {

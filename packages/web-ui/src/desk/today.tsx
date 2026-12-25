@@ -6,9 +6,9 @@ import { useState, type ReactNode } from "react";
 
 import { unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Account, buttonLook, Problem, Select, useCan, useMe } from "../index";
+import { Account, buttonLook, overdueFirst, Problem, Select, useCan, useMe } from "../index";
 
-import { InsideRow, LetOut, overdueFirst } from "./inside";
+import { InsideRow, LetOut } from "./inside";
 
 /** What the desk has to know first: who comes, who waits, who is inside. `scan` says that
  * passes can be scanned in this app. */

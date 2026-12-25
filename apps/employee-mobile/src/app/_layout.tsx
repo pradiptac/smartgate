@@ -4,9 +4,8 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { SessionProvider, useSession } from "@gatepass/api-client/react";
-import { SignedIn } from "@gatepass/mobile-ui";
+import { headers, SignedIn } from "@gatepass/mobile-ui";
 
-import { headers } from "@/components/headers";
 import { OpenFromAlert } from "@/components/open-from-alert";
 import { openVisit, useWaitingLink } from "@/links";
 import { session } from "@/session";

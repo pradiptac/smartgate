@@ -194,3 +194,18 @@ test("reports errors in one shape", async () => {
   await expect(unwrap(gateway)).rejects.toMatchObject({ code: "UNEXPECTED_RESPONSE" });
   await expect(unwrap(gateway)).rejects.toBeInstanceOf(ApiError);
 });
+
+test("shows the credential of a registered device at sign-in, and keeps it after signing out", async () => {
+  const deviceStore = memoryStore("device");
+  const session = new Session({
+    baseUrl: "http://api.test/api/v1",
+    clientType: "security_mobile",
+    store: memoryStore(),
+    deviceStore,
+    fetch: server.fetch,
+  });
+  await session.signIn(credentials);
+  expect(await server.requests[0]!.clone().json()).toMatchObject({ device_token: "device" });
+  await session.signOut();
+  expect(deviceStore.value).toBe("device");
+});

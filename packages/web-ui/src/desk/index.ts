@@ -7,7 +7,7 @@ export { GateDevices } from "./gate-devices";
 export { day } from "./labels";
 export { Passes } from "./passes";
 export { StartVisit } from "./start-visit";
-export { allows, gateName, useStations, type Station } from "./stations";
+export { useStations } from "./stations";
 export { Today } from "./today";
 export { Visit } from "./visit";
 export { NewVisitor } from "./visitor-form";

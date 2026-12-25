@@ -1,10 +1,14 @@
 import type { TokenStore } from "@gatepass/api-client";
 
-let kept: string | null = null;
-
 /** The apps run in a browser only for tests. Nothing outlives the page there. */
-export const secureTokenStore: TokenStore = {
-  get: async () => kept,
-  set: async (token) => void (kept = token),
-  clear: async () => void (kept = null),
-};
+function memory(): TokenStore {
+  let kept: string | null = null;
+  return {
+    get: async () => kept,
+    set: async (token) => void (kept = token),
+    clear: async () => void (kept = null),
+  };
+}
+
+export const secureTokenStore = memory();
+export const secureDeviceStore = memory();

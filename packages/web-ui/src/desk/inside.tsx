@@ -9,13 +9,11 @@ import { useSession } from "@gatepass/api-client/react";
 import {
   Button,
   Dialog,
-  momentAt,
+  cameAt,
   Problem,
   Select,
+  shortTime,
   TextArea,
-  timeAt,
-  todayAt,
-  fromInstant,
   useCan,
   useForm,
 } from "../index";
@@ -24,16 +22,6 @@ import { useStations } from "./stations";
 import { Portrait } from "./visitors";
 
 export type Inside = Schemas["InsideVisitor"];
-
-/** The time alone if it is today, and otherwise with the day. */
-const shortTime = (at: string, zone: string) =>
-  fromInstant(at, zone).day === todayAt(zone) ? timeAt(at, zone) : momentAt(at, zone);
-
-export const cameAt = (person: Inside) => shortTime(person.checked_in_at, person.timezone);
-
-/** Those who should have left stand first. */
-export const overdueFirst = (people: Inside[]) =>
-  [...people].sort((a, b) => Number(b.overdue) - Number(a.overdue));
 
 /** A signed address of a photo is new in every answer. This keeps the one that has loaded. */
 export function Face({

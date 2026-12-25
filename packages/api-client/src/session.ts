@@ -14,7 +14,7 @@ export type ClientType = "web" | "employee_mobile" | "security_mobile";
 export type SessionStatus =
   "restoring" | "offline" | "signed_out" | "mfa_verify" | "mfa_enroll" | "signed_in";
 
-/** Where a mobile app keeps its refresh token. Browsers keep it in an HttpOnly cookie. */
+/** Where a mobile app keeps a credential. Browsers keep theirs in HttpOnly cookies. */
 export interface TokenStore {
   get(): Promise<string | null>;
   set(token: string): Promise<void>;
@@ -25,7 +25,10 @@ export interface SessionOptions {
   /** Including /api/v1. */
   baseUrl: string;
   clientType: ClientType;
+  /** For the refresh token. */
   store?: TokenStore;
+  /** For the credential of a registered device. It outlives the people who sign in. */
+  deviceStore?: TokenStore;
   fetch?: typeof fetch;
 }
 
@@ -89,7 +92,12 @@ export class Session {
   }
 
   async signIn(credentials: Credentials): Promise<void> {
-    const body = { ...credentials, client_type: this.#options.clientType };
+    const device_token = await this.#options.deviceStore?.get().catch(() => null);
+    const body = {
+      ...credentials,
+      client_type: this.#options.clientType,
+      ...(device_token && { device_token }),
+    };
     await this.#accept(await unwrap(this.#open.POST("/auth/login", { body })));
   }
 

@@ -9,3 +9,11 @@ export const headers = {
   headerBackButtonDisplayMode: "minimal",
   contentStyle: { backgroundColor: colors.concrete },
 } as const;
+
+/** The first screen of a tab. */
+export const tabHeaders = {
+  ...headers,
+  headerLargeTitleEnabled: true,
+  headerLargeStyle: { backgroundColor: colors.concrete },
+  headerLargeTitleShadowVisible: false,
+} as const;

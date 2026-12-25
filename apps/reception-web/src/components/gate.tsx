@@ -6,33 +6,32 @@ import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
 import {
+  allows,
   Button,
   Dialog,
+  directions,
   Field,
+  gateName,
   momentAt,
   Problem,
   Select,
   TextArea,
   timeAt,
+  turnTo,
   useAction,
   useCan,
   useForm,
+  verdict,
   visitTime,
-} from "@gatepass/web-ui";
-import {
-  allows,
-  Face,
-  gateName,
-  refreshInside,
-  useStations,
+  type Direction,
   type Station,
-} from "@gatepass/web-ui/desk";
+} from "@gatepass/web-ui";
+import { Face, refreshInside, useStations } from "@gatepass/web-ui/desk";
 
 import { CodeCamera } from "./camera";
 import { GateHeading } from "./gate-heading";
 import { GateNotReady } from "./gate-setup";
 
-type Direction = Schemas["Direction"];
 type Preview = Schemas["ScanPreview"];
 
 /** What was shown to the operator, with what it takes to act on it. */
@@ -111,8 +110,6 @@ export function GateDesk() {
     </>
   );
 }
-
-const directions: Record<Direction, string> = { entry: "Coming in", exit: "Going out" };
 
 function Scanner({ gate, chooser }: { gate: Station; chooser: ReactNode }) {
   const { session } = useSession();
@@ -196,6 +193,7 @@ function Scanner({ gate, chooser }: { gate: Station; chooser: ReactNode }) {
     direction === "entry" ? "gate.exception.authorize" : "visitor.manual_checkout",
   );
   const busy = scan.busy || turn.busy;
+  const other = shown?.token ? turnTo(shown.preview, shown.direction, gate) : undefined;
   return (
     <>
       <div className="mt-6 flex flex-wrap items-end gap-x-8 gap-y-4">
@@ -309,12 +307,11 @@ function Scanner({ gate, chooser }: { gate: Station; chooser: ReactNode }) {
               onConfirm={() => void confirm.run()}
               onNext={next}
               turn={
-                // The same code opens the way in and the way out, so a wrong setting is easy to fix.
-                shown.token && turnTo(shown, gate) ? (
-                  <Button onClick={() => void turn.run(turnTo(shown, gate)!)}>
-                    {turnTo(shown, gate) === "exit" ? "They are going out" : "They are coming in"}
+                other && (
+                  <Button onClick={() => void turn.run(other)}>
+                    {other === "exit" ? "They are going out" : "They are coming in"}
                   </Button>
-                ) : undefined
+                )
               }
             />
           )}
@@ -337,33 +334,11 @@ function Scanner({ gate, chooser }: { gate: Station; chooser: ReactNode }) {
   );
 }
 
-function turnTo({ preview, direction }: Shown, gate: Station): Direction | undefined {
-  if (preview.reason_code === "PASS_ALREADY_USED" && allows(gate, "exit")) return "exit";
-  if (preview.reason_code === "NOT_INSIDE" && direction === "exit" && allows(gate, "entry")) {
-    return "entry";
-  }
-}
-
 const Waiting = ({ children }: { children: ReactNode }) => (
   <p className="grid min-h-64 place-content-center rounded-2xl border-2 border-dashed border-line p-6 text-center text-lg text-muted">
     {children}
   </p>
 );
-
-const refusals: Record<Exclude<Schemas["ScanReason"], "PASS_VALID">, string> = {
-  PASS_UNKNOWN: "Unknown code",
-  PASS_REVOKED: "Pass withdrawn",
-  PASS_EXPIRED: "Visit is over",
-  PASS_TOO_EARLY: "Too early",
-  PASS_ALREADY_USED: "Already used",
-  BOOKING_CLOSED: "Visit called off",
-  IDENTITY_REQUIRED: "Identity not checked",
-  IDENTITY_REJECTED: "Document rejected",
-  WRONG_LOCATION: "Wrong location",
-  VISITOR_RESTRICTED: "Not allowed in",
-  NOT_INSIDE: "Not inside",
-  ALREADY_CHECKED_OUT: "Already left",
-};
 
 /** On a phone the result is below the reader, which keeps the focus. */
 const bringIntoView = (result: HTMLElement | null) => result?.scrollIntoView({ block: "nearest" });
@@ -383,9 +358,9 @@ function Result({
   onNext: () => void;
   turn?: ReactNode;
 }) {
-  const { visitor, reason_code: code } = preview;
+  const { visitor } = preview;
   const zone = preview.timezone ?? "UTC";
-  const refused = code !== "PASS_VALID";
+  const { refused, title, advice } = verdict(preview, direction);
   return (
     <section
       ref={bringIntoView}
@@ -393,19 +368,8 @@ function Result({
       className={`overflow-hidden rounded-2xl border-2 bg-card ${refused ? "border-danger" : "border-green"}`}
     >
       <div className={`px-6 py-4 text-card ${refused ? "bg-danger" : "bg-green"}`}>
-        <h2 className="text-3xl">
-          {refused ? refusals[code] : direction === "entry" ? "Pass is valid" : "May leave"}
-        </h2>
-        <p className="mt-1">
-          {preview.message ??
-            (direction === "entry"
-              ? "Compare the person with the photo before you let them in."
-              : "Compare the person with the photo.")}
-          {code === "PASS_TOO_EARLY" &&
-            visitor &&
-            ` It starts to work ${momentAt(visitor.valid_from, zone)}.`}
-          {code === "WRONG_LOCATION" && ` It is for ${preview.location_name}.`}
-        </p>
+        <h2 className="text-3xl">{title}</h2>
+        <p className="mt-1">{advice}</p>
       </div>
       <div className="grid gap-5 p-6">
         <Problem error={error} />

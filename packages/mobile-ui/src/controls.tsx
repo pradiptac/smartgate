@@ -13,20 +13,23 @@ import { ApiError } from "@gatepass/api-client";
 import { colors } from "@gatepass/design-tokens";
 
 /** Runs one thing at a time and remembers why the last one failed. */
-export function useAction(work: () => Promise<void>) {
+export function useAction<Input extends unknown[]>(work: (...input: Input) => Promise<void>) {
   const running = useRef(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
-  async function run() {
+  function reset() {
+    setProblem(null);
+    setFields({});
+  }
+  async function run(...input: Input) {
     // Two taps can come before the screen shows that it is busy.
     if (running.current) return;
     running.current = true;
     setBusy(true);
-    setProblem(null);
-    setFields({});
+    reset();
     try {
-      await work();
+      await work(...input);
     } catch (error) {
       if (error instanceof ApiError) setFields(error.fields);
       const message =
@@ -38,7 +41,7 @@ export function useAction(work: () => Promise<void>) {
       setBusy(false);
     }
   }
-  return { run: () => void run(), busy, problem, fields };
+  return { run: (...input: Input) => void run(...input), reset, busy, problem, fields };
 }
 
 /** What to say about a request that failed. */
