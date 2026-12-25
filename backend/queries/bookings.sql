@@ -242,7 +242,11 @@ WHERE b.tenant_id = @tenant_id
   AND (NOT @only_fallback::boolean OR b.status = 'pending_approval' AND NOT app.can_answer_requests(b.tenant_id, b.employee_id))
   AND (@search::text = '' OR strpos(lower(e.full_name), lower(@search::text)) > 0 OR strpos(lower(o.name), lower(@search::text)) > 0 OR EXISTS (
         SELECT 1 FROM booking_visitors bv JOIN visitors p ON p.tenant_id = bv.tenant_id AND p.id = bv.visitor_id
-        WHERE bv.tenant_id = b.tenant_id AND bv.booking_id = b.id AND strpos(lower(p.full_name), lower(@search::text)) > 0))
+        WHERE bv.tenant_id = b.tenant_id AND bv.booking_id = b.id AND strpos(lower(p.full_name), lower(@search::text)) > 0)
+       OR EXISTS (SELECT 1 FROM visitor_passes vp WHERE vp.tenant_id = b.tenant_id AND vp.booking_id = b.id AND vp.pass_number = upper(@search::text)))
+  AND (sqlc.narg(contact_hmac)::bytea IS NULL OR EXISTS (
+        SELECT 1 FROM booking_visitors bv JOIN visitor_contacts vc ON vc.tenant_id = bv.tenant_id AND vc.visitor_id = bv.visitor_id
+        WHERE bv.tenant_id = b.tenant_id AND bv.booking_id = b.id AND vc.lookup_hmac = sqlc.narg(contact_hmac)::bytea))
   AND (@everywhere::boolean OR b.location_id = ANY (@in_locations::uuid[]) OR l.company_id = ANY (@in_companies::uuid[]))
   AND (sqlc.narg(after_time)::timestamptz IS NULL
        OR NOT @newest_first::boolean AND (b.scheduled_start, b.id) > (sqlc.narg(after_time)::timestamptz, sqlc.narg(after_id)::uuid)
@@ -252,8 +256,9 @@ ORDER BY CASE WHEN @newest_first::boolean THEN b.scheduled_start END DESC, CASE 
 LIMIT @page_size;
 
 -- name: ListBookingPeople :many
-SELECT bv.id, bv.booking_id, bv.visitor_id, bv.is_primary, bv.identity_review_status, v.full_name
+SELECT bv.id, bv.booking_id, bv.visitor_id, bv.is_primary, bv.identity_review_status, v.full_name, s.checked_in_at, s.checked_out_at
 FROM booking_visitors bv JOIN visitors v ON v.tenant_id = bv.tenant_id AND v.id = bv.visitor_id
+LEFT JOIN visit_sessions s ON s.tenant_id = bv.tenant_id AND s.booking_visitor_id = bv.id
 WHERE bv.tenant_id = @tenant_id AND bv.booking_id = ANY (@booking_ids::uuid[])
 ORDER BY bv.is_primary DESC, lower(v.full_name), bv.id;
 

@@ -365,13 +365,14 @@ func (q *Queries) ListPassTemplates(ctx context.Context, arg ListPassTemplatesPa
 
 const listPasses = `-- name: ListPasses :many
 SELECT p.id, p.booking_id, p.pass_number, p.status, p.valid_from, p.valid_until, p.revoke_cause, v.full_name, bv.identity_review_status,
-       b.status AS booking_status, l.name AS location_name, l.timezone, e.full_name AS host_name
+       b.status AS booking_status, l.name AS location_name, l.timezone, e.full_name AS host_name, vs.checked_out_at AS left_at
 FROM visitor_passes p
 JOIN visitor_bookings b ON b.tenant_id = p.tenant_id AND b.id = p.booking_id
 JOIN booking_visitors bv ON bv.tenant_id = p.tenant_id AND bv.id = p.booking_visitor_id
 JOIN visitors v ON v.tenant_id = bv.tenant_id AND v.id = bv.visitor_id
 JOIN employees e ON e.tenant_id = b.tenant_id AND e.id = b.employee_id
 JOIN locations l ON l.tenant_id = b.tenant_id AND l.id = b.location_id
+LEFT JOIN visit_sessions vs ON vs.tenant_id = p.tenant_id AND vs.pass_id = p.id
 WHERE p.tenant_id = $1
   AND ($2::boolean OR b.location_id = ANY ($3::uuid[]) OR l.company_id = ANY ($4::uuid[]))
   AND ($5::text = '' OR strpos(lower(v.full_name), lower($5)) > 0 OR strpos(p.pass_number, upper($5)) > 0)
@@ -408,6 +409,7 @@ type ListPassesRow struct {
 	LocationName         string
 	Timezone             string
 	HostName             string
+	LeftAt               *time.Time
 }
 
 func (q *Queries) ListPasses(ctx context.Context, arg ListPassesParams) ([]ListPassesRow, error) {
@@ -444,6 +446,7 @@ func (q *Queries) ListPasses(ctx context.Context, arg ListPassesParams) ([]ListP
 			&i.LocationName,
 			&i.Timezone,
 			&i.HostName,
+			&i.LeftAt,
 		); err != nil {
 			return nil, err
 		}
@@ -456,14 +459,15 @@ func (q *Queries) ListPasses(ctx context.Context, arg ListPassesParams) ([]ListP
 }
 
 const listPeoplePasses = `-- name: ListPeoplePasses :many
-SELECT bv.id, v.full_name, bv.is_primary, bv.identity_review_status,
+SELECT bv.id, bv.visitor_id, v.full_name, bv.is_primary, bv.identity_review_status,
        p.id AS pass_id, p.pass_number, p.status AS pass_status, p.valid_from, p.valid_until, p.revoke_cause, p.revoke_reason,
-       EXISTS (SELECT 1 FROM visit_sessions s WHERE s.tenant_id = bv.tenant_id AND s.booking_visitor_id = bv.id) AS came
+       vs.checked_in_at, vs.checked_out_at AS left_at
 FROM booking_visitors bv
 JOIN visitors v ON v.tenant_id = bv.tenant_id AND v.id = bv.visitor_id
 LEFT JOIN visitor_passes p ON p.tenant_id = bv.tenant_id AND p.id = (
     SELECT x.id FROM visitor_passes x WHERE x.tenant_id = bv.tenant_id AND x.booking_visitor_id = bv.id
     ORDER BY (x.status = 'active') DESC, x.created_at DESC, x.id LIMIT 1)
+LEFT JOIN visit_sessions vs ON vs.tenant_id = bv.tenant_id AND vs.booking_visitor_id = bv.id
 WHERE bv.tenant_id = $1 AND bv.booking_id = $2
 ORDER BY bv.is_primary DESC, bv.created_at, bv.id
 `
@@ -475,6 +479,7 @@ type ListPeoplePassesParams struct {
 
 type ListPeoplePassesRow struct {
 	ID                   uuid.UUID
+	VisitorID            uuid.UUID
 	FullName             string
 	IsPrimary            bool
 	IdentityReviewStatus string
@@ -485,7 +490,8 @@ type ListPeoplePassesRow struct {
 	ValidUntil           *time.Time
 	RevokeCause          *string
 	RevokeReason         *string
-	Came                 bool
+	CheckedInAt          *time.Time
+	LeftAt               *time.Time
 }
 
 // Everybody on a booking with their newest pass.
@@ -500,6 +506,7 @@ func (q *Queries) ListPeoplePasses(ctx context.Context, arg ListPeoplePassesPara
 		var i ListPeoplePassesRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.VisitorID,
 			&i.FullName,
 			&i.IsPrimary,
 			&i.IdentityReviewStatus,
@@ -510,7 +517,8 @@ func (q *Queries) ListPeoplePasses(ctx context.Context, arg ListPeoplePassesPara
 			&i.ValidUntil,
 			&i.RevokeCause,
 			&i.RevokeReason,
-			&i.Came,
+			&i.CheckedInAt,
+			&i.LeftAt,
 		); err != nil {
 			return nil, err
 		}
@@ -527,17 +535,20 @@ SELECT bv.id FROM booking_visitors bv
 WHERE bv.tenant_id = $1 AND bv.booking_id = $2
   AND NOT EXISTS (SELECT 1 FROM visitor_passes p WHERE p.tenant_id = bv.tenant_id AND p.booking_visitor_id = bv.id AND p.status = 'active')
   AND NOT EXISTS (SELECT 1 FROM visit_sessions s WHERE s.tenant_id = bv.tenant_id AND s.booking_visitor_id = bv.id)
+  AND app.visitor_restriction(bv.tenant_id, bv.visitor_id, $3::timestamptz) IS DISTINCT FROM 'blocked'
 ORDER BY bv.is_primary DESC, bv.created_at, bv.id
 `
 
 type ListPeopleWithoutPassParams struct {
 	TenantID  uuid.UUID
 	BookingID uuid.UUID
+	Now       time.Time
 }
 
-// Who on a booking still needs a pass. Whoever has come in already does not.
+// Who on a booking still needs a pass. Whoever has come in already does not, and nobody
+// who is blocked gets one.
 func (q *Queries) ListPeopleWithoutPass(ctx context.Context, arg ListPeopleWithoutPassParams) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, listPeopleWithoutPass, arg.TenantID, arg.BookingID)
+	rows, err := q.db.Query(ctx, listPeopleWithoutPass, arg.TenantID, arg.BookingID, arg.Now)
 	if err != nil {
 		return nil, err
 	}
@@ -614,7 +625,8 @@ SELECT p.id, p.booking_id, p.booking_visitor_id, p.pass_number, p.status, p.vali
        b.status AS booking_status, b.scheduled_start, b.scheduled_end, b.purpose, bv.identity_review_status, bv.is_primary, bv.visitor_id,
        v.full_name, o.name AS organization, e.full_name AS host_name, d.name AS department, c.name AS category,
        l.name AS location_name, l.address, l.timezone, t.name AS tenant_name, t.slug AS tenant_slug, t.status AS tenant_status,
-       s.brand_color, tv.layout, ph.object_key AS photo_key
+       s.brand_color, tv.layout, ph.object_key AS photo_key, b.location_id,
+       vs.id AS visit_id, vs.checked_in_at, vs.checked_out_at AS left_at
 FROM visitor_passes p
 JOIN visitor_bookings b ON b.tenant_id = p.tenant_id AND b.id = p.booking_id
 JOIN booking_visitors bv ON bv.tenant_id = p.tenant_id AND bv.id = p.booking_visitor_id
@@ -628,18 +640,21 @@ LEFT JOIN departments d ON d.tenant_id = e.tenant_id AND d.id = e.department_id
 LEFT JOIN visitor_categories c ON c.tenant_id = b.tenant_id AND c.id = b.category_id
 LEFT JOIN visitor_photos ph ON ph.tenant_id = v.tenant_id AND ph.visitor_id = v.id AND ph.is_current
 LEFT JOIN pass_template_versions tv ON tv.tenant_id = p.tenant_id AND tv.id = p.template_version_id
+LEFT JOIN visit_sessions vs ON vs.tenant_id = p.tenant_id AND vs.pass_id = p.id
 WHERE p.tenant_id = $1
   AND (p.token_hash = $2::bytea
        OR p.id = $3::uuid
-       OR p.booking_id = $4::uuid AND p.status = 'active')
+       OR p.pass_number = $4::text
+       OR p.booking_id = $5::uuid AND p.status = 'active')
 ORDER BY bv.is_primary DESC, bv.created_at, bv.id
 `
 
 type ReadPassesParams struct {
-	TenantID  uuid.UUID
-	TokenHash []byte
-	ID        *uuid.UUID
-	BookingID *uuid.UUID
+	TenantID   uuid.UUID
+	TokenHash  []byte
+	ID         *uuid.UUID
+	PassNumber *string
+	BookingID  *uuid.UUID
 }
 
 type ReadPassesRow struct {
@@ -673,14 +688,19 @@ type ReadPassesRow struct {
 	BrandColor           *string
 	Layout               json.RawMessage
 	PhotoKey             *string
+	LocationID           uuid.UUID
+	VisitID              *uuid.UUID
+	CheckedInAt          *time.Time
+	LeftAt               *time.Time
 }
 
-// Passes with everything that is shown or printed with them, by one of three keys.
+// Passes with everything that is shown or printed with them, by one of four keys.
 func (q *Queries) ReadPasses(ctx context.Context, arg ReadPassesParams) ([]ReadPassesRow, error) {
 	rows, err := q.db.Query(ctx, readPasses,
 		arg.TenantID,
 		arg.TokenHash,
 		arg.ID,
+		arg.PassNumber,
 		arg.BookingID,
 	)
 	if err != nil {
@@ -721,6 +741,10 @@ func (q *Queries) ReadPasses(ctx context.Context, arg ReadPassesParams) ([]ReadP
 			&i.BrandColor,
 			&i.Layout,
 			&i.PhotoKey,
+			&i.LocationID,
+			&i.VisitID,
+			&i.CheckedInAt,
+			&i.LeftAt,
 		); err != nil {
 			return nil, err
 		}

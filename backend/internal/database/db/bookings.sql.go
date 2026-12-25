@@ -1012,8 +1012,9 @@ func (q *Queries) ListBookingHistory(ctx context.Context, arg ListBookingHistory
 }
 
 const listBookingPeople = `-- name: ListBookingPeople :many
-SELECT bv.id, bv.booking_id, bv.visitor_id, bv.is_primary, bv.identity_review_status, v.full_name
+SELECT bv.id, bv.booking_id, bv.visitor_id, bv.is_primary, bv.identity_review_status, v.full_name, s.checked_in_at, s.checked_out_at
 FROM booking_visitors bv JOIN visitors v ON v.tenant_id = bv.tenant_id AND v.id = bv.visitor_id
+LEFT JOIN visit_sessions s ON s.tenant_id = bv.tenant_id AND s.booking_visitor_id = bv.id
 WHERE bv.tenant_id = $1 AND bv.booking_id = ANY ($2::uuid[])
 ORDER BY bv.is_primary DESC, lower(v.full_name), bv.id
 `
@@ -1030,6 +1031,8 @@ type ListBookingPeopleRow struct {
 	IsPrimary            bool
 	IdentityReviewStatus string
 	FullName             string
+	CheckedInAt          *time.Time
+	CheckedOutAt         *time.Time
 }
 
 func (q *Queries) ListBookingPeople(ctx context.Context, arg ListBookingPeopleParams) ([]ListBookingPeopleRow, error) {
@@ -1048,6 +1051,8 @@ func (q *Queries) ListBookingPeople(ctx context.Context, arg ListBookingPeoplePa
 			&i.IsPrimary,
 			&i.IdentityReviewStatus,
 			&i.FullName,
+			&i.CheckedInAt,
+			&i.CheckedOutAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1094,14 +1099,18 @@ WHERE b.tenant_id = $1
   AND (NOT $9::boolean OR b.status = 'pending_approval' AND NOT app.can_answer_requests(b.tenant_id, b.employee_id))
   AND ($10::text = '' OR strpos(lower(e.full_name), lower($10::text)) > 0 OR strpos(lower(o.name), lower($10::text)) > 0 OR EXISTS (
         SELECT 1 FROM booking_visitors bv JOIN visitors p ON p.tenant_id = bv.tenant_id AND p.id = bv.visitor_id
-        WHERE bv.tenant_id = b.tenant_id AND bv.booking_id = b.id AND strpos(lower(p.full_name), lower($10::text)) > 0))
-  AND ($11::boolean OR b.location_id = ANY ($12::uuid[]) OR l.company_id = ANY ($13::uuid[]))
-  AND ($14::timestamptz IS NULL
-       OR NOT $15::boolean AND (b.scheduled_start, b.id) > ($14::timestamptz, $16::uuid)
-       OR $15::boolean AND (b.scheduled_start, b.id) < ($14::timestamptz, $16::uuid))
-ORDER BY CASE WHEN $15::boolean THEN b.scheduled_start END DESC, CASE WHEN $15::boolean THEN b.id END DESC,
+        WHERE bv.tenant_id = b.tenant_id AND bv.booking_id = b.id AND strpos(lower(p.full_name), lower($10::text)) > 0)
+       OR EXISTS (SELECT 1 FROM visitor_passes vp WHERE vp.tenant_id = b.tenant_id AND vp.booking_id = b.id AND vp.pass_number = upper($10::text)))
+  AND ($11::bytea IS NULL OR EXISTS (
+        SELECT 1 FROM booking_visitors bv JOIN visitor_contacts vc ON vc.tenant_id = bv.tenant_id AND vc.visitor_id = bv.visitor_id
+        WHERE bv.tenant_id = b.tenant_id AND bv.booking_id = b.id AND vc.lookup_hmac = $11::bytea))
+  AND ($12::boolean OR b.location_id = ANY ($13::uuid[]) OR l.company_id = ANY ($14::uuid[]))
+  AND ($15::timestamptz IS NULL
+       OR NOT $16::boolean AND (b.scheduled_start, b.id) > ($15::timestamptz, $17::uuid)
+       OR $16::boolean AND (b.scheduled_start, b.id) < ($15::timestamptz, $17::uuid))
+ORDER BY CASE WHEN $16::boolean THEN b.scheduled_start END DESC, CASE WHEN $16::boolean THEN b.id END DESC,
          b.scheduled_start, b.id
-LIMIT $17
+LIMIT $18
 `
 
 type ListBookingsParams struct {
@@ -1115,6 +1124,7 @@ type ListBookingsParams struct {
 	StartsBefore *time.Time
 	OnlyFallback bool
 	Search       string
+	ContactHmac  []byte
 	Everywhere   bool
 	InLocations  []uuid.UUID
 	InCompanies  []uuid.UUID
@@ -1170,6 +1180,7 @@ func (q *Queries) ListBookings(ctx context.Context, arg ListBookingsParams) ([]L
 		arg.StartsBefore,
 		arg.OnlyFallback,
 		arg.Search,
+		arg.ContactHmac,
 		arg.Everywhere,
 		arg.InLocations,
 		arg.InCompanies,

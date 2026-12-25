@@ -16,6 +16,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/contact"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 	"github.com/pradiptac/smartgate/backend/internal/storage"
@@ -34,6 +35,7 @@ type Service struct {
 	Box      *secrets.Box
 	Store    *storage.Store
 	Contacts *contact.Service
+	Passes   *pass.Service
 	Region   string
 	Now      func() time.Time
 }
@@ -200,10 +202,10 @@ func (s *Service) contactsOf(ctx context.Context, q *db.Queries, tenantID uuid.U
 
 // find returns a visitor whom the person may reach with a permission. Everyone else gets
 // the same answer as for a visitor who does not exist.
-func find(ctx context.Context, q *db.Queries, p *rbac.Principal, permission rbac.Permission, id uuid.UUID) (db.ListVisitorsRow, error) {
+func (s *Service) find(ctx context.Context, q *db.Queries, p *rbac.Principal, permission rbac.Permission, id uuid.UUID) (db.ListVisitorsRow, error) {
 	reach := p.Grants.Reach(permission)
 	rows, err := q.ListVisitors(ctx, db.ListVisitorsParams{
-		TenantID: p.TenantID, ID: &id, PageSize: 1, Everywhere: reach.Everywhere, InLocations: reach.Locations, InCompanies: reach.Companies,
+		TenantID: p.TenantID, ID: &id, Now: s.Now(), PageSize: 1, Everywhere: reach.Everywhere, InLocations: reach.Locations, InCompanies: reach.Companies,
 	})
 	if err != nil {
 		return db.ListVisitorsRow{}, fmt.Errorf("find visitor: %w", err)
@@ -215,14 +217,14 @@ func find(ctx context.Context, q *db.Queries, p *rbac.Principal, permission rbac
 }
 
 // lock is find for a change. Changes to one visitor happen one after another.
-func lock(ctx context.Context, q *db.Queries, p *rbac.Principal, id uuid.UUID) (db.ListVisitorsRow, error) {
+func (s *Service) lock(ctx context.Context, q *db.Queries, p *rbac.Principal, id uuid.UUID) (db.ListVisitorsRow, error) {
 	if !p.Grants.CanSomewhere(rbac.VisitorUpdate) {
 		return db.ListVisitorsRow{}, apperr.Forbidden
 	}
 	if _, err := q.LockVisitor(ctx, db.LockVisitorParams{TenantID: p.TenantID, ID: id}); err != nil && !database.IsNotFound(err) {
 		return db.ListVisitorsRow{}, fmt.Errorf("lock visitor: %w", err)
 	}
-	return find(ctx, q, p, rbac.VisitorUpdate, id)
+	return s.find(ctx, q, p, rbac.VisitorUpdate, id)
 }
 
 func (s *Service) update(ctx context.Context, p *rbac.Principal, id uuid.UUID, in Details) error {
@@ -235,7 +237,7 @@ func (s *Service) update(ctx context.Context, p *rbac.Principal, id uuid.UUID, i
 		return err
 	}
 	return s.DB.InTenant(ctx, p.TenantID, func(q *db.Queries) error {
-		before, err := lock(ctx, q, p, id)
+		before, err := s.lock(ctx, q, p, id)
 		if err != nil {
 			return err
 		}
@@ -313,7 +315,7 @@ func (s *Service) replaceContacts(ctx context.Context, q *db.Queries, tenantID, 
 // check that visitors do online.
 func (s *Service) verify(ctx context.Context, p *rbac.Principal, id uuid.UUID, kind contact.Type, token string) error {
 	return s.DB.InTenant(ctx, p.TenantID, func(q *db.Queries) error {
-		if _, err := lock(ctx, q, p, id); err != nil {
+		if _, err := s.lock(ctx, q, p, id); err != nil {
 			return err
 		}
 		all, err := s.contactsOf(ctx, q, p.TenantID, id)

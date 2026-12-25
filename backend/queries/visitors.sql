@@ -38,7 +38,7 @@ ORDER BY is_primary DESC, contact_type;
 -- Without everywhere, only visitors registered at the given places or with a booking there.
 -- A contact is found by its hash, so it must match as a whole.
 SELECT v.id, v.full_name, o.name AS organization, v.location_id, l.name AS location_name, l.company_id,
-       v.created_at, p.object_key AS photo_key
+       v.created_at, p.object_key AS photo_key, coalesce(app.visitor_restriction(v.tenant_id, v.id, @now::timestamptz), '')::text AS restriction
 FROM visitors v
 LEFT JOIN visitor_organizations o ON o.tenant_id = v.tenant_id AND o.id = v.organization_id
 LEFT JOIN locations l ON l.tenant_id = v.tenant_id AND l.id = v.location_id

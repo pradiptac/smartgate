@@ -186,19 +186,39 @@ func (w *Worker) close(ctx context.Context, d outbox.Delivery) error {
 			return err
 		}
 		came, err := q.HasVisitSession(ctx, db.HasVisitSessionParams{TenantID: d.TenantID, BookingID: b.ID})
-		if err != nil || came {
-			return err
+		if err != nil {
+			return fmt.Errorf("look for a visit: %w", err)
+		}
+		if came {
+			return Complete(ctx, q, b, uuid.Nil, w.Now())
 		}
 		return w.end(ctx, q, b, NoShow, "no_show")
 	})
 }
 
+// Complete ends a booking if everybody who came has left and nobody can still come.
+// Otherwise it does nothing. The caller has locked the booking.
+func Complete(ctx context.Context, q *db.Queries, b db.LockBookingRow, userID uuid.UUID, now time.Time) error {
+	progress, err := q.BookingProgress(ctx, db.BookingProgressParams{TenantID: b.TenantID, BookingID: b.ID})
+	if err != nil {
+		return fmt.Errorf("count visits: %w", err)
+	}
+	if b.Status != Approved || progress.Came == 0 || progress.Inside > 0 || progress.Awaited > 0 {
+		return nil
+	}
+	by := actor{kind: bySystem, userID: userID}
+	return finish(ctx, q, b, Completed, "completed", by, now)
+}
+
 func (w *Worker) end(ctx context.Context, q *db.Queries, b db.LockBookingRow, status, action string) error {
+	return finish(ctx, q, b, status, action, actor{kind: bySystem}, w.Now())
+}
+
+func finish(ctx context.Context, q *db.Queries, b db.LockBookingRow, status, action string, by actor, now time.Time) error {
 	if err := q.SetBookingStatus(ctx, db.SetBookingStatusParams{TenantID: b.TenantID, ID: b.ID, Status: status}); err != nil {
 		return fmt.Errorf("set status: %w", err)
 	}
-	by := actor{kind: bySystem}
-	if err := addHistory(ctx, q, b.TenantID, b.ID, &b.Status, status, by, nil, w.Now()); err != nil {
+	if err := addHistory(ctx, q, b.TenantID, b.ID, &b.Status, status, by, nil, now); err != nil {
 		return err
 	}
 	return by.record(ctx, q, b.TenantID, b.ID, action, map[string]any{"status": b.Status}, map[string]any{"status": status})

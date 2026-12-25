@@ -16,6 +16,7 @@ import (
 
 const (
 	refreshCookie = "gatepass_refresh"
+	deviceCookie  = "gatepass_device"
 	cookiePath    = "/api/v1/auth"
 	// clientHeader must accompany the cookie. A page on another site cannot add a header
 	// without a CORS preflight, so this stops forged requests even if SameSite fails.
@@ -77,9 +78,17 @@ func (h *HTTP) login(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.DecodeJSON(w, r, &in); err != nil {
 		return err
 	}
+	cookie, err := r.Cookie(deviceCookie)
+	known := err == nil && in.ClientType == Web && in.DeviceToken == ""
+	if known {
+		in.DeviceToken = cookie.Value
+	}
 	session, err := h.Service.Login(r.Context(), in)
 	if err != nil {
 		return err
+	}
+	if known {
+		http.SetCookie(w, DeviceCookie(cookie.Value, h.SecureCookies)) // It lasts from the last sign-in.
 	}
 	h.write(w, session)
 	return nil
@@ -119,6 +128,16 @@ func (h *HTTP) cookie(value string, expires time.Time) *http.Cookie {
 	return &http.Cookie{ //nolint:gosec // Secure is off only for local development without TLS.
 		Name: refreshCookie, Value: value, Path: cookiePath, Expires: expires,
 		HttpOnly: true, Secure: h.SecureCookies, SameSite: http.SameSiteStrictMode,
+	}
+}
+
+// DeviceCookie keeps the credential of a registered browser where scripts cannot read it. It
+// stays when somebody signs out: it belongs to the desk and not to a person, and is of no
+// use without a password.
+func DeviceCookie(credential string, secure bool) *http.Cookie {
+	return &http.Cookie{ //nolint:gosec // Secure is off only for local development without TLS.
+		Name: deviceCookie, Value: credential, Path: cookiePath, MaxAge: int((400 * 24 * time.Hour).Seconds()),
+		HttpOnly: true, Secure: secure, SameSite: http.SameSiteStrictMode,
 	}
 }
 

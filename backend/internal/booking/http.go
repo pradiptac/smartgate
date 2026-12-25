@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/pradiptac/smartgate/backend/internal/apperr"
+	"github.com/pradiptac/smartgate/backend/internal/contact"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
@@ -60,6 +61,9 @@ type personView struct {
 	FullName  string    `json:"full_name"`
 	IsPrimary bool      `json:"is_primary"`
 	Identity  string    `json:"identity_status"`
+	// InAt and OutAt say when this person came and left.
+	InAt  *time.Time `json:"checked_in_at"`
+	OutAt *time.Time `json:"checked_out_at"`
 }
 
 type movedView struct {
@@ -127,7 +131,7 @@ func views(ctx context.Context, q *db.Queries, tenantID uuid.UUID, rows []db.Lis
 	}
 	of := map[uuid.UUID][]personView{}
 	for _, p := range people {
-		of[p.BookingID] = append(of[p.BookingID], personView{VisitorID: p.VisitorID, FullName: p.FullName, IsPrimary: p.IsPrimary, Identity: p.IdentityReviewStatus})
+		of[p.BookingID] = append(of[p.BookingID], personView{VisitorID: p.VisitorID, FullName: p.FullName, IsPrimary: p.IsPrimary, Identity: p.IdentityReviewStatus, InAt: p.CheckedInAt, OutAt: p.CheckedOutAt})
 	}
 	out := make([]view, len(rows))
 	for i, row := range rows {
@@ -460,7 +464,7 @@ func (s *Service) walkIn(w http.ResponseWriter, r *http.Request) error {
 		if !p.Grants.Can(rbac.BookingCreate, here) || !p.Grants.Can(rbac.VisitorCreate, here) {
 			return apperr.Problems{"location_id": "Choose one of your locations."}.Err()
 		}
-		if err := visitor.Find(r.Context(), q, p, rbac.VisitorRead, in.VisitorID); err != nil {
+		if err := s.Visitors.Find(r.Context(), q, p, rbac.VisitorRead, in.VisitorID); err != nil {
 			return err
 		}
 		if err := host(r.Context(), q, p.TenantID, in.visit, in.HostID, false); err != nil {
@@ -522,7 +526,7 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	if status := query.Get("status"); status != "" {
-		problems.Check(slices.Contains([]string{Pending, Approved, Rejected, Cancelled, Expired, NoShow, "completed"}, status), "status", "Unknown status.")
+		problems.Check(slices.Contains([]string{Pending, Approved, Rejected, Cancelled, Expired, NoShow, Completed}, status), "status", "Unknown status.")
 		params.Status = &status
 	}
 	if err := problems.Err(); err != nil {
@@ -530,7 +534,12 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request) error {
 	}
 	params.OnlyFallback = query.Get("needs_fallback") == "true"
 	params.NewestFirst = query.Get("order") == "newest"
+	// A whole number or address finds its owner's visits. A name, part of one, or the number
+	// of a pass is searched for as text.
 	params.Search = strings.Join(strings.Fields(query.Get("search")), " ")
+	if kind, value, ok := contact.Guess(params.Search, s.Visitors.Region); ok {
+		params.Search, params.ContactHmac = "", s.Contacts.Lookup(p.TenantID, kind, value)
+	}
 	return s.writePage(w, r, p.TenantID, params)
 }
 

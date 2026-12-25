@@ -116,7 +116,7 @@ func (s *Service) Reach(ctx context.Context, q *db.Queries, tenantID, id uuid.UU
 }
 
 // Find checks that somebody may reach a visitor with a permission.
-func Find(ctx context.Context, q *db.Queries, p *rbac.Principal, permission rbac.Permission, id uuid.UUID) error {
-	_, err := find(ctx, q, p, permission, id)
+func (s *Service) Find(ctx context.Context, q *db.Queries, p *rbac.Principal, permission rbac.Permission, id uuid.UUID) error {
+	_, err := s.find(ctx, q, p, permission, id)
 	return err
 }

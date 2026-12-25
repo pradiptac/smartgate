@@ -1,9 +1,11 @@
 -- name: ListPeopleWithoutPass :many
--- Who on a booking still needs a pass. Whoever has come in already does not.
+-- Who on a booking still needs a pass. Whoever has come in already does not, and nobody
+-- who is blocked gets one.
 SELECT bv.id FROM booking_visitors bv
 WHERE bv.tenant_id = @tenant_id AND bv.booking_id = @booking_id
   AND NOT EXISTS (SELECT 1 FROM visitor_passes p WHERE p.tenant_id = bv.tenant_id AND p.booking_visitor_id = bv.id AND p.status = 'active')
   AND NOT EXISTS (SELECT 1 FROM visit_sessions s WHERE s.tenant_id = bv.tenant_id AND s.booking_visitor_id = bv.id)
+  AND app.visitor_restriction(bv.tenant_id, bv.visitor_id, @now::timestamptz) IS DISTINCT FROM 'blocked'
 ORDER BY bv.is_primary DESC, bv.created_at, bv.id;
 
 -- name: InsertPass :one
@@ -44,12 +46,13 @@ WHERE tenant_id = @tenant_id AND id = @id AND status = 'active' AND valid_from <
 SELECT p.booking_id, p.booking_visitor_id FROM visitor_passes p WHERE p.tenant_id = @tenant_id AND p.id = @id;
 
 -- name: ReadPasses :many
--- Passes with everything that is shown or printed with them, by one of three keys.
+-- Passes with everything that is shown or printed with them, by one of four keys.
 SELECT p.id, p.booking_id, p.booking_visitor_id, p.pass_number, p.status, p.valid_from, p.valid_until, p.revoke_cause, p.template_version_id,
        b.status AS booking_status, b.scheduled_start, b.scheduled_end, b.purpose, bv.identity_review_status, bv.is_primary, bv.visitor_id,
        v.full_name, o.name AS organization, e.full_name AS host_name, d.name AS department, c.name AS category,
        l.name AS location_name, l.address, l.timezone, t.name AS tenant_name, t.slug AS tenant_slug, t.status AS tenant_status,
-       s.brand_color, tv.layout, ph.object_key AS photo_key
+       s.brand_color, tv.layout, ph.object_key AS photo_key, b.location_id,
+       vs.id AS visit_id, vs.checked_in_at, vs.checked_out_at AS left_at
 FROM visitor_passes p
 JOIN visitor_bookings b ON b.tenant_id = p.tenant_id AND b.id = p.booking_id
 JOIN booking_visitors bv ON bv.tenant_id = p.tenant_id AND bv.id = p.booking_visitor_id
@@ -63,22 +66,25 @@ LEFT JOIN departments d ON d.tenant_id = e.tenant_id AND d.id = e.department_id
 LEFT JOIN visitor_categories c ON c.tenant_id = b.tenant_id AND c.id = b.category_id
 LEFT JOIN visitor_photos ph ON ph.tenant_id = v.tenant_id AND ph.visitor_id = v.id AND ph.is_current
 LEFT JOIN pass_template_versions tv ON tv.tenant_id = p.tenant_id AND tv.id = p.template_version_id
+LEFT JOIN visit_sessions vs ON vs.tenant_id = p.tenant_id AND vs.pass_id = p.id
 WHERE p.tenant_id = @tenant_id
   AND (p.token_hash = sqlc.narg(token_hash)::bytea
        OR p.id = sqlc.narg(id)::uuid
+       OR p.pass_number = sqlc.narg(pass_number)::text
        OR p.booking_id = sqlc.narg(booking_id)::uuid AND p.status = 'active')
 ORDER BY bv.is_primary DESC, bv.created_at, bv.id;
 
 -- name: ListPeoplePasses :many
 -- Everybody on a booking with their newest pass.
-SELECT bv.id, v.full_name, bv.is_primary, bv.identity_review_status,
+SELECT bv.id, bv.visitor_id, v.full_name, bv.is_primary, bv.identity_review_status,
        p.id AS pass_id, p.pass_number, p.status AS pass_status, p.valid_from, p.valid_until, p.revoke_cause, p.revoke_reason,
-       EXISTS (SELECT 1 FROM visit_sessions s WHERE s.tenant_id = bv.tenant_id AND s.booking_visitor_id = bv.id) AS came
+       vs.checked_in_at, vs.checked_out_at AS left_at
 FROM booking_visitors bv
 JOIN visitors v ON v.tenant_id = bv.tenant_id AND v.id = bv.visitor_id
 LEFT JOIN visitor_passes p ON p.tenant_id = bv.tenant_id AND p.id = (
     SELECT x.id FROM visitor_passes x WHERE x.tenant_id = bv.tenant_id AND x.booking_visitor_id = bv.id
     ORDER BY (x.status = 'active') DESC, x.created_at DESC, x.id LIMIT 1)
+LEFT JOIN visit_sessions vs ON vs.tenant_id = bv.tenant_id AND vs.booking_visitor_id = bv.id
 WHERE bv.tenant_id = @tenant_id AND bv.booking_id = @booking_id
 ORDER BY bv.is_primary DESC, bv.created_at, bv.id;
 
@@ -93,13 +99,14 @@ ORDER BY h.position;
 
 -- name: ListPasses :many
 SELECT p.id, p.booking_id, p.pass_number, p.status, p.valid_from, p.valid_until, p.revoke_cause, v.full_name, bv.identity_review_status,
-       b.status AS booking_status, l.name AS location_name, l.timezone, e.full_name AS host_name
+       b.status AS booking_status, l.name AS location_name, l.timezone, e.full_name AS host_name, vs.checked_out_at AS left_at
 FROM visitor_passes p
 JOIN visitor_bookings b ON b.tenant_id = p.tenant_id AND b.id = p.booking_id
 JOIN booking_visitors bv ON bv.tenant_id = p.tenant_id AND bv.id = p.booking_visitor_id
 JOIN visitors v ON v.tenant_id = bv.tenant_id AND v.id = bv.visitor_id
 JOIN employees e ON e.tenant_id = b.tenant_id AND e.id = b.employee_id
 JOIN locations l ON l.tenant_id = b.tenant_id AND l.id = b.location_id
+LEFT JOIN visit_sessions vs ON vs.tenant_id = p.tenant_id AND vs.pass_id = p.id
 WHERE p.tenant_id = @tenant_id
   AND (@everywhere::boolean OR b.location_id = ANY (@in_locations::uuid[]) OR l.company_id = ANY (@in_companies::uuid[]))
   AND (@search::text = '' OR strpos(lower(v.full_name), lower(@search)) > 0 OR strpos(p.pass_number, upper(@search)) > 0)

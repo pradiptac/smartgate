@@ -150,7 +150,7 @@ func visitor(ctx context.Context, q *db.Queries, p *rbac.Principal, permission r
 	}
 	reach := p.Grants.Reach(permission)
 	rows, err := q.ListVisitors(ctx, db.ListVisitorsParams{
-		TenantID: p.TenantID, ID: &id, PageSize: 1, Everywhere: reach.Everywhere, InLocations: reach.Locations, InCompanies: reach.Companies,
+		TenantID: p.TenantID, ID: &id, Now: time.Now(), PageSize: 1, Everywhere: reach.Everywhere, InLocations: reach.Locations, InCompanies: reach.Companies,
 	})
 	if err != nil {
 		return fmt.Errorf("find visitor: %w", err)

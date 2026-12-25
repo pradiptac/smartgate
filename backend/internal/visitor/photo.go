@@ -46,7 +46,7 @@ func redraw(file []byte) ([]byte, error) {
 func (s *Service) setPhoto(ctx context.Context, p *rbac.Principal, visitorID uuid.UUID, file []byte) error {
 	// Before any work on the file.
 	if err := s.DB.InTenant(ctx, p.TenantID, func(q *db.Queries) error {
-		_, err := lock(ctx, q, p, visitorID)
+		_, err := s.lock(ctx, q, p, visitorID)
 		return err
 	}); err != nil {
 		return err
@@ -61,7 +61,7 @@ func (s *Service) setPhoto(ctx context.Context, p *rbac.Principal, visitorID uui
 		return err
 	}
 	return s.DB.InTenant(ctx, p.TenantID, func(q *db.Queries) error {
-		if _, err := lock(ctx, q, p, visitorID); err != nil {
+		if _, err := s.lock(ctx, q, p, visitorID); err != nil {
 			return err
 		}
 		old, err := q.TakeCurrentPhoto(ctx, db.TakeCurrentPhotoParams{TenantID: p.TenantID, VisitorID: visitorID})

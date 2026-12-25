@@ -5,6 +5,7 @@ package booking
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -33,6 +34,7 @@ const (
 	Cancelled = "cancelled"
 	Expired   = "expired"
 	NoShow    = "no_show"
+	Completed = "completed"
 )
 
 // Where a booking comes from.
@@ -59,7 +61,10 @@ var (
 	errAnswered   = apperr.Conflict("ALREADY_ANSWERED", "Somebody has already answered this request.")
 	errExpired    = apperr.Conflict("BOOKING_EXPIRED", "The time to answer this request has run out. Ask the visitor to book again.")
 	errInactive   = apperr.Conflict("HOST_INACTIVE", "The person to meet is no longer active, so they cannot answer.")
-	errStarted    = apperr.Conflict("VISIT_STARTED", "The visitor has already arrived, so the visit cannot be changed.")
+	errRestricted = apperr.Conflict("VISITOR_RESTRICTED", "Somebody on this visit is on the restriction list, so the visit is not possible.")
+	// errOnline is what the visitor hears. Why is for the organization to say.
+	errOnline  = apperr.New(http.StatusForbidden, "BOOKING_NOT_POSSIBLE", "This visit cannot be booked online. Please call the organization.")
+	errStarted = apperr.Conflict("VISIT_STARTED", "The visitor has already arrived, so the visit cannot be changed.")
 )
 
 // Service manages bookings.
@@ -229,6 +234,12 @@ func (s *Service) submit(ctx context.Context, q *db.Queries, tenantID uuid.UUID,
 			}
 		}
 	}
+	if err := s.allowed(ctx, q, tenantID, r.id); err != nil {
+		if r.by.kind == byVisitor {
+			return uuid.Nil, errOnline
+		}
+		return uuid.Nil, err
+	}
 	if err := s.keep(ctx, q, tenantID, r.id, r.End); err != nil {
 		return uuid.Nil, err
 	}
@@ -242,6 +253,19 @@ func (s *Service) submit(ctx context.Context, q *db.Queries, tenantID uuid.UUID,
 	return approvalID, r.by.record(ctx, q, tenantID, r.id, "created", nil, map[string]any{
 		"source": r.source, "employee_id": r.hostID, "location_id": r.LocationID, "scheduled_start": r.Start, "scheduled_end": r.End, "people": len(people),
 	})
+}
+
+// allowed checks everybody on a booking against the restriction list. Companions are known
+// by name only, so the list finds them only if reception has recorded a contact.
+func (s *Service) allowed(ctx context.Context, q *db.Queries, tenantID, id uuid.UUID) error {
+	blocked, err := q.HasBlockedVisitor(ctx, db.HasBlockedVisitorParams{TenantID: tenantID, BookingID: id, Now: s.Now()})
+	if err != nil {
+		return fmt.Errorf("look for restrictions: %w", err)
+	}
+	if blocked {
+		return errRestricted
+	}
+	return nil
 }
 
 // keep makes sure that no record of a visit is deleted before the visit.

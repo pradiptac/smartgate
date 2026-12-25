@@ -177,31 +177,32 @@ func (q *Queries) ListVisitorContacts(ctx context.Context, arg ListVisitorContac
 
 const listVisitors = `-- name: ListVisitors :many
 SELECT v.id, v.full_name, o.name AS organization, v.location_id, l.name AS location_name, l.company_id,
-       v.created_at, p.object_key AS photo_key
+       v.created_at, p.object_key AS photo_key, coalesce(app.visitor_restriction(v.tenant_id, v.id, $1::timestamptz), '')::text AS restriction
 FROM visitors v
 LEFT JOIN visitor_organizations o ON o.tenant_id = v.tenant_id AND o.id = v.organization_id
 LEFT JOIN locations l ON l.tenant_id = v.tenant_id AND l.id = v.location_id
 LEFT JOIN visitor_photos p ON p.tenant_id = v.tenant_id AND p.visitor_id = v.id AND p.is_current
-WHERE v.tenant_id = $1 AND v.status = 'active'
-  AND ($2::uuid IS NULL OR v.id = $2::uuid)
-  AND ($3::text = '' OR strpos(lower(v.full_name), lower($3::text)) > 0
-       OR strpos(lower(o.name), lower($3::text)) > 0)
-  AND ($4::bytea IS NULL OR EXISTS (
+WHERE v.tenant_id = $2 AND v.status = 'active'
+  AND ($3::uuid IS NULL OR v.id = $3::uuid)
+  AND ($4::text = '' OR strpos(lower(v.full_name), lower($4::text)) > 0
+       OR strpos(lower(o.name), lower($4::text)) > 0)
+  AND ($5::bytea IS NULL OR EXISTS (
         SELECT 1 FROM visitor_contacts c
-        WHERE c.tenant_id = v.tenant_id AND c.visitor_id = v.id AND c.lookup_hmac = $4::bytea))
-  AND ($5::boolean OR l.id = ANY ($6::uuid[]) OR l.company_id = ANY ($7::uuid[]) OR EXISTS (
+        WHERE c.tenant_id = v.tenant_id AND c.visitor_id = v.id AND c.lookup_hmac = $5::bytea))
+  AND ($6::boolean OR l.id = ANY ($7::uuid[]) OR l.company_id = ANY ($8::uuid[]) OR EXISTS (
         SELECT 1 FROM booking_visitors bv
         JOIN visitor_bookings b ON b.tenant_id = bv.tenant_id AND b.id = bv.booking_id
         JOIN locations bl ON bl.tenant_id = b.tenant_id AND bl.id = b.location_id
         WHERE bv.tenant_id = v.tenant_id AND bv.visitor_id = v.id
-          AND (bl.id = ANY ($6::uuid[]) OR bl.company_id = ANY ($7::uuid[]))))
-  AND ($8::text IS NULL
-       OR (lower(v.full_name), v.id) > (lower($8::text), $9::uuid))
+          AND (bl.id = ANY ($7::uuid[]) OR bl.company_id = ANY ($8::uuid[]))))
+  AND ($9::text IS NULL
+       OR (lower(v.full_name), v.id) > (lower($9::text), $10::uuid))
 ORDER BY lower(v.full_name), v.id
-LIMIT $10
+LIMIT $11
 `
 
 type ListVisitorsParams struct {
+	Now         time.Time
 	TenantID    uuid.UUID
 	ID          *uuid.UUID
 	Search      string
@@ -223,12 +224,14 @@ type ListVisitorsRow struct {
 	CompanyID    *uuid.UUID
 	CreatedAt    time.Time
 	PhotoKey     *string
+	Restriction  string
 }
 
 // Without everywhere, only visitors registered at the given places or with a booking there.
 // A contact is found by its hash, so it must match as a whole.
 func (q *Queries) ListVisitors(ctx context.Context, arg ListVisitorsParams) ([]ListVisitorsRow, error) {
 	rows, err := q.db.Query(ctx, listVisitors,
+		arg.Now,
 		arg.TenantID,
 		arg.ID,
 		arg.Search,
@@ -256,6 +259,7 @@ func (q *Queries) ListVisitors(ctx context.Context, arg ListVisitorsParams) ([]L
 			&i.CompanyID,
 			&i.CreatedAt,
 			&i.PhotoKey,
+			&i.Restriction,
 		); err != nil {
 			return nil, err
 		}

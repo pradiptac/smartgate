@@ -43,6 +43,7 @@ var (
 	errOver        = apperr.Conflict("BOOKING_CLOSED", "This visit is over, so it needs no pass any more.")
 	errCameIn      = apperr.Conflict("VISIT_STARTED", "This person has already come in. Each person can enter once for a visit.")
 	errNotActive   = apperr.Conflict("PASS_NOT_ACTIVE", "This pass is no longer valid.")
+	errRestricted  = apperr.Conflict("VISITOR_RESTRICTED", "This person is on the restriction list, so they cannot get a pass.")
 	errIdentity    = apperr.Conflict("IDENTITY_REQUIRED", "Check the identity document of this person before you print the card.")
 )
 
@@ -142,7 +143,7 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, tenantID, bookingID,
 // IssueAll gives a pass to everybody on an approved booking who has none. The caller has
 // locked the booking.
 func (s *Service) IssueAll(ctx context.Context, q *db.Queries, tenantID, bookingID uuid.UUID, by By) error {
-	people, err := q.ListPeopleWithoutPass(ctx, db.ListPeopleWithoutPassParams{TenantID: tenantID, BookingID: bookingID})
+	people, err := q.ListPeopleWithoutPass(ctx, db.ListPeopleWithoutPassParams{TenantID: tenantID, BookingID: bookingID, Now: s.Now()})
 	if err != nil {
 		return fmt.Errorf("list people: %w", err)
 	}
@@ -237,12 +238,17 @@ func (s *Service) give(ctx context.Context, p *rbac.Principal, bookingID, person
 			return apperr.NotFound
 		case b.Status != "approved":
 			return errNotApproved
-		case person.Came:
+		case person.CheckedInAt != nil:
 			return errCameIn
 		case !s.Now().Before(b.ScheduledEnd):
 			return errOver
 		case person.PassID != nil && reason == nil:
 			return apperr.Problems{"reason": "Say why a new pass is needed."}.Err()
+		}
+		if restriction, err := q.VisitorRestriction(ctx, db.VisitorRestrictionParams{TenantID: p.TenantID, VisitorID: person.VisitorID, Now: s.Now()}); err != nil {
+			return fmt.Errorf("look for a restriction: %w", err)
+		} else if restriction == "blocked" {
+			return errRestricted
 		}
 		by := By{UserID: p.UserID}
 		which := db.RevokePassesParams{TenantID: p.TenantID, BookingID: bookingID, BookingVisitorID: &personID, Cause: CauseReplaced, Reason: reason}
@@ -275,23 +281,37 @@ func (s *Service) withdraw(ctx context.Context, p *rbac.Principal, id uuid.UUID,
 		if err != nil {
 			return fmt.Errorf("find pass: %w", err)
 		}
-		b, err := lock(ctx, q, p, rbac.PassRevoke, at.BookingID)
-		if err != nil {
+		if _, err := lock(ctx, q, p, rbac.PassRevoke, at.BookingID); err != nil {
 			return err
 		}
-		now, err := s.read(ctx, q, db.ReadPassesParams{TenantID: p.TenantID, ID: &id})
-		if err != nil {
-			return err
-		}
-		if now.Status != "active" {
+		done, err := s.Withdraw(ctx, q, p.TenantID, id, reason, p.UserID)
+		if err == nil && !done {
 			return errNotActive
 		}
-		which := db.RevokePassesParams{TenantID: p.TenantID, BookingID: b.ID, BookingVisitorID: &at.BookingVisitorID, Cause: CauseStaff, Reason: &reason}
-		if err := s.revoke(ctx, q, which, By{UserID: p.UserID}); err != nil {
-			return err
-		}
-		return s.tell(ctx, q, p.TenantID, id, b.ScheduledEnd)
+		return err
 	})
+}
+
+// Withdraw revokes a pass for a reason that only staff see, and tells the visitor. It
+// reports false if the pass did not work any more.
+func (s *Service) Withdraw(ctx context.Context, q *db.Queries, tenantID, id uuid.UUID, reason string, userID uuid.UUID) (bool, error) {
+	at, err := q.FindPassBooking(ctx, db.FindPassBookingParams{TenantID: tenantID, ID: id})
+	if err != nil {
+		return false, fmt.Errorf("find pass: %w", err)
+	}
+	b, err := q.LockBooking(ctx, db.LockBookingParams{TenantID: tenantID, ID: at.BookingID})
+	if err != nil {
+		return false, fmt.Errorf("lock booking: %w", err)
+	}
+	now, err := s.Get(ctx, q, tenantID, id)
+	if err != nil || now.Status != "active" {
+		return false, err
+	}
+	which := db.RevokePassesParams{TenantID: tenantID, BookingID: b.ID, BookingVisitorID: &at.BookingVisitorID, Cause: CauseStaff, Reason: &reason}
+	if err := s.revoke(ctx, q, which, By{UserID: userID}); err != nil {
+		return false, err
+	}
+	return true, s.tell(ctx, q, tenantID, id, b.ScheduledEnd)
 }
 
 func (s *Service) tell(ctx context.Context, q *db.Queries, tenantID, id uuid.UUID, until time.Time) error {
@@ -328,9 +348,11 @@ const (
 	TooEarly         State = "too_early"
 	IdentityRequired State = "identity_required"
 	IdentityRejected State = "identity_rejected"
-	Used             State = "used"
-	Expired          State = "expired"
-	Revoked          State = "revoked"
+	// Used is a pass whose holder is inside. They need it once more, to leave.
+	Used    State = "used"
+	Left    State = "left"
+	Expired State = "expired"
+	Revoked State = "revoked"
 	// Closed is a pass whose booking no longer stands, or whose tenant is suspended.
 	Closed State = "closed"
 )
@@ -342,6 +364,8 @@ func Check(r Record, now time.Time) State {
 		return Revoked
 	case r.TenantStatus != "active":
 		return Closed
+	case r.Status == "consumed" && r.LeftAt != nil:
+		return Left
 	case r.Status == "consumed":
 		return Used
 	case r.Status == "expired" || !now.Before(r.ValidUntil):
@@ -361,7 +385,18 @@ func Check(r Record, now time.Time) State {
 
 // shows reports whether the holder may still see whose pass it is, and its code. After entry
 // they need the code again to leave.
-func (s State) shows() bool { return s != Expired && s != Revoked && s != Closed }
+func (s State) shows() bool { return s != Expired && s != Revoked && s != Closed && s != Left }
+
+// Lookup returns the pass with a number, as staff read it from a phone or a card.
+func (s *Service) Lookup(ctx context.Context, q *db.Queries, tenantID uuid.UUID, number string) (Record, error) {
+	number = strings.ToUpper(strings.TrimSpace(number))
+	return s.read(ctx, q, db.ReadPassesParams{TenantID: tenantID, PassNumber: &number})
+}
+
+// Get returns a pass by its ID.
+func (s *Service) Get(ctx context.Context, q *db.Queries, tenantID, id uuid.UUID) (Record, error) {
+	return s.read(ctx, q, db.ReadPassesParams{TenantID: tenantID, ID: &id})
+}
 
 // Use spends a pass on its one entry. It reports false if somebody else was faster, or if the
 // pass is no longer good. The caller opens the visit in the same transaction.

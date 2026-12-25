@@ -30,6 +30,9 @@ func (s *Service) Routes(r chi.Router) {
 	r.Method(http.MethodPost, "/reception/visitors/{id}/contacts/{type}/verify", httpx.Handler(s.handleVerify))
 	r.Method(http.MethodGet, "/reception/visitor-policy", httpx.Handler(s.getPolicy))
 	r.Method(http.MethodPut, "/admin/visitor-policy", httpx.Handler(s.handlePolicy))
+	r.Method(http.MethodGet, "/admin/restrictions", httpx.Handler(s.restrictions))
+	r.Method(http.MethodPost, "/admin/restrictions", httpx.Handler(s.handleRestrict))
+	r.Method(http.MethodPost, "/admin/restrictions/{id}/lift", httpx.Handler(s.handleLift))
 }
 
 type contactView struct {
@@ -46,7 +49,9 @@ type view struct {
 	Mobile       *contactView `json:"mobile"`
 	Email        *contactView `json:"email"`
 	PhotoURL     *string      `json:"photo_url"`
-	CreatedAt    time.Time    `json:"created_at"`
+	// Restriction is what the restriction list says, without the reason.
+	Restriction *string   `json:"restriction"`
+	CreatedAt   time.Time `json:"created_at"`
 }
 
 // mask leaves enough of a contact to recognize it, and too little to use it.
@@ -74,6 +79,9 @@ func (s *Service) views(r *http.Request, q *db.Queries, p *rbac.Principal, full 
 		v := view{
 			ID: row.ID, FullName: row.FullName, Organization: row.Organization, LocationID: row.LocationID,
 			LocationName: row.LocationName, CreatedAt: row.CreatedAt,
+		}
+		if row.Restriction != "" {
+			v.Restriction = &row.Restriction
 		}
 		for _, c := range contacts[row.ID] {
 			shown := &contactView{Value: mask(c), VerifiedAt: c.verified}
@@ -105,7 +113,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 	}
 	reach := p.Grants.Reach(rbac.VisitorRead)
 	params := db.ListVisitorsParams{
-		TenantID: p.TenantID, PageSize: pageSize + 1, Everywhere: reach.Everywhere, InLocations: reach.Locations, InCompanies: reach.Companies,
+		TenantID: p.TenantID, Now: s.Now(), PageSize: pageSize + 1, Everywhere: reach.Everywhere, InLocations: reach.Locations, InCompanies: reach.Companies,
 	}
 	// A whole number or address finds its owner. Part of one cannot, because only a hash
 	// of it is searchable.
@@ -149,12 +157,12 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request) error {
 	}
 	var views []view
 	err = s.DB.InTenant(r.Context(), p.TenantID, func(q *db.Queries) error {
-		row, err := find(r.Context(), q, p, rbac.VisitorRead, id)
+		row, err := s.find(r.Context(), q, p, rbac.VisitorRead, id)
 		if err != nil {
 			return err
 		}
 		// Only those who work with the visitor need to reach them.
-		_, err = find(r.Context(), q, p, rbac.VisitorUpdate, id)
+		_, err = s.find(r.Context(), q, p, rbac.VisitorUpdate, id)
 		if err != nil && !errors.Is(err, apperr.NotFound) {
 			return err
 		}
@@ -223,7 +231,7 @@ func (s *Service) matches(w http.ResponseWriter, r *http.Request) error {
 			return fmt.Errorf("match visitors: %w", err)
 		}
 		for _, m := range found {
-			row, err := find(r.Context(), q, p, rbac.VisitorRead, m.ID)
+			row, err := s.find(r.Context(), q, p, rbac.VisitorRead, m.ID)
 			if err != nil {
 				return err
 			}

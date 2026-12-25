@@ -21,6 +21,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/device"
 	"github.com/pradiptac/smartgate/backend/internal/document"
 	"github.com/pradiptac/smartgate/backend/internal/employee"
+	"github.com/pradiptac/smartgate/backend/internal/gate"
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
 	"github.com/pradiptac/smartgate/backend/internal/organization"
 	"github.com/pradiptac/smartgate/backend/internal/pass"
@@ -60,10 +61,10 @@ func New(d Dependencies) *chi.Mux {
 	units := &organization.Service{DB: d.DB, Tenants: tenants}
 	employees := &employee.Service{DB: d.DB, Box: d.Box, Limiter: limiter, Tenants: tenants, Region: d.PhoneRegion, Now: d.Now}
 
-	visitors := &visitor.Service{DB: d.DB, Box: d.Box, Store: d.Store, Contacts: contacts, Region: d.PhoneRegion, Now: d.Now}
+	passes := &pass.Service{DB: d.DB, Box: d.Box, Limiter: limiter, Store: d.Store, VisitorWebURL: d.VisitorWebURL, Now: d.Now}
+	visitors := &visitor.Service{DB: d.DB, Box: d.Box, Store: d.Store, Contacts: contacts, Passes: passes, Region: d.PhoneRegion, Now: d.Now}
 	documents := &document.Service{DB: d.DB, Box: d.Box, Store: d.Store, Limiter: limiter, Tenants: tenants, Contacts: contacts, Now: d.Now}
 
-	passes := &pass.Service{DB: d.DB, Box: d.Box, Limiter: limiter, Store: d.Store, VisitorWebURL: d.VisitorWebURL, Now: d.Now}
 	bookings := &booking.Service{
 		DB: d.DB, Box: d.Box, Limiter: limiter, Tenants: tenants, Contacts: contacts, Visitors: visitors, Documents: documents, Passes: passes, Now: d.Now,
 	}
@@ -122,9 +123,10 @@ func New(d Dependencies) *chi.Mux {
 			documents.Routes(r)
 			bookings.Routes(r)
 			passes.Routes(r)
+			(&gate.Service{DB: d.DB, Limiter: limiter, Store: d.Store, Passes: passes, Now: d.Now}).Routes(r)
 			(&role.Service{DB: d.DB}).Routes(r)
 			(&user.Service{DB: d.DB, Now: d.Now}).Routes(r)
-			(&device.Service{DB: d.DB, Now: d.Now}).Routes(r)
+			(&device.Service{DB: d.DB, SecureCookies: d.SecureCookies, Now: d.Now}).Routes(r)
 		})
 	})
 	return r

@@ -65,7 +65,7 @@ func (l *lobby) open(t *testing.T, token string) openedPass {
 func (l *lobby) state(t *testing.T, token string) string {
 	t.Helper()
 	v := l.open(t, token)
-	if over := v.State == "revoked" || v.State == "expired" || v.State == "closed"; over != (v.Pass == nil) {
+	if over := v.State == "revoked" || v.State == "expired" || v.State == "closed" || v.State == "left"; over != (v.Pass == nil) {
 		t.Errorf("%s: shows %+v", v.State, v.Pass)
 	}
 	if v.Cause != nil {
@@ -224,7 +224,7 @@ func TestPassFromApprovalToEntry(t *testing.T) {
 	l.work(t)
 	people = l.holders(t, k.id)
 	expect(t, "history", people[1].story(), "issued link_sent expired")
-	expect(t, "visit", l.see(t, k.id).Status, "approved")
+	expect(t, "visit while somebody is inside", l.see(t, k.id).Status, "approved")
 	l.reissue(t, l.front, k.id, people[1].ID, "Late").Want(409, "BOOKING_CLOSED")
 }
 

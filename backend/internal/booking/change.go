@@ -78,6 +78,11 @@ func (s *Service) decide(ctx context.Context, p *rbac.Principal, id uuid.UUID, i
 
 // conclude writes a decision and everything that follows from it.
 func (s *Service) conclude(ctx context.Context, q *db.Queries, b db.LockBookingRow, approvalID uuid.UUID, by actor, in answer, remark *string) error {
+	if in.decision == Approved {
+		if err := s.allowed(ctx, q, b.TenantID, b.ID); err != nil {
+			return err
+		}
+	}
 	now := s.Now()
 	n, err := q.DecideApproval(ctx, db.DecideApprovalParams{
 		TenantID: b.TenantID, ID: approvalID, Decision: in.decision, DecidedBy: by.userID, Now: now, Comment: remark, IsOverride: in.override,
@@ -180,6 +185,11 @@ func (s *Service) reschedule(ctx context.Context, q *db.Queries, b db.LockBookin
 	}
 	if in.Start.Equal(b.ScheduledStart) && in.End.Equal(b.ScheduledEnd) {
 		return nil
+	}
+	if by.kind == byHost {
+		if err := s.allowed(ctx, q, b.TenantID, b.ID); err != nil {
+			return err
+		}
 	}
 	now := s.Now()
 	if err := closeRequest(ctx, q, b, "withdrawn", by.user(), now); err != nil {

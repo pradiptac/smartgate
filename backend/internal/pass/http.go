@@ -192,7 +192,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 		for _, row := range rows {
 			state := Check(Record{
 				Status: row.Status, TenantStatus: "active", BookingStatus: row.BookingStatus, IdentityReviewStatus: row.IdentityReviewStatus,
-				ValidFrom: row.ValidFrom, ValidUntil: row.ValidUntil,
+				ValidFrom: row.ValidFrom, ValidUntil: row.ValidUntil, LeftAt: row.LeftAt,
 			}, params.Now)
 			page.Items = append(page.Items, issuedView{
 				passView:  passView{ID: row.ID, Number: row.PassNumber, State: state, ValidFrom: row.ValidFrom, ValidUntil: row.ValidUntil, RevokeCause: row.RevokeCause},
@@ -256,12 +256,12 @@ func (s *Service) ofBooking(w http.ResponseWriter, r *http.Request) error {
 		may := p.Grants.Can(rbac.PassIssue, rbac.Resource{CompanyID: b.CompanyID, LocationID: b.LocationID})
 		for _, person := range people {
 			v := personView{ID: person.ID, FullName: person.FullName, History: []eventView{}}
-			v.CanIssue = may && b.Status == "approved" && !person.Came && now.Before(b.ScheduledEnd)
+			v.CanIssue = may && b.Status == "approved" && person.CheckedInAt == nil && now.Before(b.ScheduledEnd)
 			if person.PassID != nil {
 				v.Pass = &passView{ID: *person.PassID, Number: *person.PassNumber, ValidFrom: *person.ValidFrom, ValidUntil: *person.ValidUntil, RevokeCause: person.RevokeCause}
 				v.Pass.State = Check(Record{
 					Status: *person.PassStatus, TenantStatus: "active", BookingStatus: b.Status, IdentityReviewStatus: person.IdentityReviewStatus,
-					ValidFrom: *person.ValidFrom, ValidUntil: *person.ValidUntil,
+					ValidFrom: *person.ValidFrom, ValidUntil: *person.ValidUntil, LeftAt: person.LeftAt,
 				}, now)
 			}
 			for _, h := range history {

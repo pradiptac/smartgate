@@ -1062,6 +1062,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/restrictions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The restriction list, the latest first (visitor.restrict) */
+        get: operations["listRestrictions"];
+        put?: never;
+        /**
+         * Put somebody on the restriction list (visitor.restrict)
+         * @description Name one visitor, or one contact of somebody who may not have visited yet. It counts at all
+         *     locations. Blocking somebody also withdraws the passes they have. The reason is shown only to
+         *     people with visitor.restrict.
+         */
+        post: operations["createRestriction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/restrictions/{id}/lift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take an entry off the restriction list (visitor.restrict) */
+        post: operations["liftRestriction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/visitor-policy": {
         parameters: {
             query?: never;
@@ -1075,6 +1115,23 @@ export interface paths {
          * @description New retention periods apply to what is added afterwards.
          */
         put: operations["updateVisitorPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employee/visitors/inside": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's visitors who are inside (booking.read.own) */
+        get: operations["listOwnInside"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1221,6 +1278,26 @@ export interface paths {
          * @description The visit is approved at the new time.
          */
         post: operations["rescheduleOwnBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Numbers for today at the caller's locations (booking.read)
+         * @description People, not bookings. Today is the day at each location.
+         */
+        get: operations["getToday"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1758,6 +1835,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/gate/gates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gates where the caller works (gate.scan or device.manage)
+         * @description allowed says whether the device in use may scan at a gate. A device is registered with
+         *     /gate/devices/register and approved by a supervisor.
+         */
+        get: operations["listStations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gate/scan/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show what a pass is good for (gate.scan)
+         * @description This is a preview and lets nobody through. The caller compares the person with the photo and
+         *     then authorizes the entry or the exit, which checks everything again.
+         *
+         *     A refused pass is an answer, not an error. pass_number stands in for a code that cannot be
+         *     scanned, and needs gate.exception.authorize to come in or visitor.manual_checkout to leave.
+         */
+        post: operations["validateScan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gate/entry/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let somebody in (gate.entry.authorize)
+         * @description Uses the pass and opens the visit, both or neither. Of several requests for one pass at the
+         *     same moment, one succeeds. A refusal is a 409 with the reason_code of the preview as its code.
+         */
+        post: operations["authorizeEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gate/exit/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let somebody out (gate.exit.authorize)
+         * @description Ends the visit. The pass stays good for this after its time is over. A person who has already
+         *     left gets a 409 with the code ALREADY_CHECKED_OUT.
+         */
+        post: operations["authorizeExit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gate/manual-exception": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let somebody through without a scan (gate.exception.authorize or visitor.manual_checkout)
+         * @description An exception stands in for the scan and for no other check. To come in, name the pass; this
+         *     needs gate.exception.authorize and a registered device. To leave, name the pass or the visit;
+         *     this needs visitor.manual_checkout. Naming the visit needs no device, for somebody who left
+         *     without being seen.
+         */
+        post: operations["authorizeException"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gate/current-inside": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everybody inside at the caller's locations (gate.event.read)
+         * @description Never shortened. Somebody who works at one gate sees its whole location.
+         */
+        get: operations["listInside"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gate/emergency-register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everybody inside, by location (emergency.read)
+         * @description Locations where nobody is inside are listed too. Keep generated_at in sight wherever the
+         *     register is shown or printed. Opening it is recorded in the audit log.
+         */
+        get: operations["getEmergencyRegister"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gate/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What happened at the caller's gates, the latest first (gate.event.read) */
+        get: operations["listGateEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/gate/devices": {
         parameters: {
             query?: never;
@@ -2045,6 +2290,11 @@ export interface components {
             email: components["schemas"]["VisitorContact"];
             /** @description Works for five minutes */
             photo_url: string | null;
+            /**
+             * @description What the restriction list says
+             * @enum {string|null}
+             */
+            restriction: "blocked" | "watch" | null;
             /** Format: date-time */
             created_at: string;
         };
@@ -2196,6 +2446,10 @@ export interface components {
              * @enum {string}
              */
             identity_status: "not_required" | "pending" | "verified" | "rejected";
+            /** Format: date-time */
+            checked_in_at: string | null;
+            /** Format: date-time */
+            checked_out_at: string | null;
         };
         /** @description The question that waits for the meeting person's answer */
         BookingRequest: {
@@ -2296,11 +2550,11 @@ export interface components {
             } | null;
         };
         /**
-         * @description used means that the person has come in, and needs the code again to leave. closed means
-         *     that the visit behind the pass no longer stands.
+         * @description used means that the person has come in, and needs the code again to leave. left means
+         *     that they have left. closed means that the visit behind the pass no longer stands.
          * @enum {string}
          */
-        PassState: "ready" | "too_early" | "identity_required" | "identity_rejected" | "used" | "expired" | "revoked" | "closed";
+        PassState: "ready" | "too_early" | "identity_required" | "identity_rejected" | "used" | "left" | "expired" | "revoked" | "closed";
         /** @enum {string|null} */
         RevokeCause: "staff" | "replaced" | "moved" | "cancelled" | null;
         PublicPass: {
@@ -2543,6 +2797,176 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /** @enum {string} */
+        Direction: "entry" | "exit";
+        /** @enum {string} */
+        GateEventType: "entry" | "exit" | "denied" | "manual_exception";
+        /** @enum {string} */
+        ScanReason: "PASS_VALID" | "PASS_UNKNOWN" | "PASS_REVOKED" | "PASS_EXPIRED" | "PASS_TOO_EARLY" | "PASS_ALREADY_USED" | "BOOKING_CLOSED" | "IDENTITY_REQUIRED" | "IDENTITY_REJECTED" | "WRONG_LOCATION" | "VISITOR_RESTRICTED" | "NOT_INSIDE" | "ALREADY_CHECKED_OUT";
+        Station: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            gate_type: "entry" | "exit" | "both";
+            /** Format: uuid */
+            location_id: string;
+            location_name: string;
+            timezone: string;
+            /** @description The caller can scan here with the device in use */
+            allowed: boolean;
+        };
+        ScanPreview: {
+            /** @enum {string} */
+            decision: "requires_operator_confirmation" | "denied";
+            reason_code: components["schemas"]["ScanReason"];
+            /** @description What to do about a refusal */
+            message: string | null;
+            /** @description Where the pass is for */
+            location_name: string | null;
+            timezone: string | null;
+            visitor: components["schemas"]["ScannedVisitor"];
+        };
+        /** @description Empty for an unknown code and for a pass of another location */
+        ScannedVisitor: {
+            pass_number: string;
+            full_name: string;
+            organization: string | null;
+            category: string | null;
+            /** @description Works for five minutes */
+            photo_url: string | null;
+            meeting_person: string;
+            department: string | null;
+            purpose: string;
+            /** @enum {string} */
+            identity_status: "not_required" | "pending" | "verified" | "rejected";
+            /** Format: date-time */
+            scheduled_start: string;
+            /** Format: date-time */
+            scheduled_end: string;
+            /** Format: date-time */
+            valid_from: string;
+            /** Format: date-time */
+            valid_until: string;
+            /** Format: date-time */
+            checked_in_at: string | null;
+            /** @description Call the supervisor before deciding */
+            watch: boolean;
+        } | null;
+        Passage: {
+            /** Format: uuid */
+            visit_id: string;
+            full_name: string;
+            direction: components["schemas"]["Direction"];
+            /** Format: date-time */
+            at: string;
+        };
+        InsideVisitor: {
+            /** Format: uuid */
+            visit_id: string;
+            /** Format: uuid */
+            booking_id: string;
+            pass_number: string;
+            full_name: string;
+            organization: string | null;
+            /** @description Works for five minutes */
+            photo_url: string | null;
+            meeting_person: string;
+            department: string | null;
+            purpose: string;
+            /** Format: date-time */
+            checked_in_at: string;
+            gate_name: string;
+            /** Format: uuid */
+            location_id: string;
+            location_name: string;
+            timezone: string;
+            /** Format: date-time */
+            scheduled_end: string;
+            /** @description The time of the pass is over */
+            overdue: boolean;
+        };
+        EmergencyRegister: {
+            /** Format: date-time */
+            generated_at: string;
+            locations: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                timezone: string;
+                people: components["schemas"]["InsideVisitor"][];
+            }[];
+        };
+        GateEvent: {
+            /** Format: uuid */
+            id: string;
+            event_type: components["schemas"]["GateEventType"];
+            direction: components["schemas"]["Direction"];
+            reason_code: components["schemas"]["ScanReason"];
+            /** @description What a refusal meant */
+            message: string | null;
+            /** @description Why there was no scan */
+            reason: string | null;
+            /** Format: date-time */
+            at: string;
+            gate_name: string;
+            location_name: string;
+            timezone: string;
+            operator: string;
+            device: string | null;
+            /** Format: uuid */
+            booking_id: string | null;
+            pass_number: string | null;
+            full_name: string | null;
+        };
+        Today: {
+            /**
+             * Format: int64
+             * @description People who can still come today
+             */
+            expected: number;
+            /**
+             * Format: int64
+             * @description Expected people whose document is not accepted yet
+             */
+            identity_open: number;
+            /**
+             * Format: int64
+             * @description Requests that wait for the meeting person
+             */
+            unanswered: number;
+            /** Format: int64 */
+            inside: number;
+            /**
+             * Format: int64
+             * @description People inside after the time of their pass
+             */
+            overdue: number;
+        };
+        /**
+         * @description blocked keeps somebody out, watch asks the gate to call a supervisor
+         * @enum {string}
+         */
+        RestrictionType: "blocked" | "watch";
+        Restriction: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            visitor_id: string | null;
+            full_name: string | null;
+            /** @description Masked */
+            contact: string | null;
+            type: components["schemas"]["RestrictionType"];
+            reason: string;
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            ends_at: string | null;
+            lifted_by: string | null;
+            /** Format: date-time */
+            lifted_at: string | null;
+        };
         Device: {
             /** Format: uuid */
             id: string;
@@ -2616,6 +3040,11 @@ export interface components {
          *     repeated request then finds the booking of the first one. It works for 24 hours.
          */
         IdempotencyKey: string;
+        /**
+         * @description A random value for each confirmation, the same when the request is repeated because its
+         *     answer got lost. The repeated request then gets the first answer.
+         */
+        ScanKey: string;
     };
     requestBodies: {
         Login: {
@@ -4356,6 +4785,95 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listRestrictions: {
+        parameters: {
+            query?: {
+                /** @description Also entries that ended or were lifted */
+                include_past?: boolean;
+                visitor_id?: string;
+                /** @description next_cursor of the previous page */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Restriction"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createRestriction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    visitor_id?: string | null;
+                    mobile?: string | null;
+                    email?: string | null;
+                    type: components["schemas"]["RestrictionType"];
+                    reason: string;
+                    /** Format: date-time */
+                    ends_at?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description On the list */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        passes_withdrawn: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    liftRestriction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     updateVisitorPolicy: {
         parameters: {
             query?: never;
@@ -4375,6 +4893,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listOwnInside: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Visitors inside */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["InsideVisitor"][];
+                    };
+                };
             };
             default: components["responses"]["Error"];
         };
@@ -4586,6 +5127,29 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getToday: {
+        parameters: {
+            query?: {
+                location_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Numbers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Today"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     listBookings: {
         parameters: {
             query?: {
@@ -4598,7 +5162,7 @@ export interface operations {
                 visitor_id?: string;
                 /** @description Only requests whose meeting person cannot answer */
                 needs_fallback?: boolean;
-                /** @description Part of the name of a visitor, an organization or a meeting person */
+                /** @description Part of the name of a visitor, an organization or a meeting person, a whole mobile number or email address, or the number of a pass */
                 search?: string;
                 order?: "soonest" | "newest";
                 /** @description next_cursor of the previous page */
@@ -5501,6 +6065,249 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listStations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        device_status: "pending" | "active" | "revoked" | null;
+                        items: components["schemas"]["Station"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    validateScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    gate_id: string;
+                    direction: components["schemas"]["Direction"];
+                    /** @description The token, or the whole address in the code */
+                    qr_token?: string;
+                    pass_number?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description What the pass is good for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanPreview"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    authorizeEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description A random value for each confirmation, the same when the request is repeated because its
+                 *     answer got lost. The repeated request then gets the first answer.
+                 */
+                "Idempotency-Key": components["parameters"]["ScanKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    gate_id: string;
+                    qr_token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The person may come in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Passage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    authorizeExit: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description A random value for each confirmation, the same when the request is repeated because its
+                 *     answer got lost. The repeated request then gets the first answer.
+                 */
+                "Idempotency-Key": components["parameters"]["ScanKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    gate_id: string;
+                    qr_token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The person has left */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Passage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    authorizeException: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description A random value for each confirmation, the same when the request is repeated because its
+                 *     answer got lost. The repeated request then gets the first answer.
+                 */
+                "Idempotency-Key": components["parameters"]["ScanKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    gate_id: string;
+                    direction: components["schemas"]["Direction"];
+                    pass_number?: string;
+                    /** Format: uuid */
+                    visit_id?: string;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Passage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listInside: {
+        parameters: {
+            query?: {
+                location_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Visitors inside */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["InsideVisitor"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getEmergencyRegister: {
+        parameters: {
+            query?: {
+                location_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The register */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyRegister"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listGateEvents: {
+        parameters: {
+            query?: {
+                gate_id?: string;
+                type?: components["schemas"]["GateEventType"];
+                /** @description next_cursor of the previous page */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["GateEvent"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     listDevices: {
         parameters: {
             query?: never;
@@ -5544,7 +6351,10 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Waiting for approval. The token is shown once; send it at each sign-in. */
+            /**
+             * @description Waiting for approval. The token is shown once; send it at each sign-in. A browser gets
+             *     it as a cookie instead, and device_token is empty.
+             */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -5555,7 +6365,7 @@ export interface operations {
                         id: string;
                         /** @enum {string} */
                         status: "pending";
-                        device_token: string;
+                        device_token: string | null;
                     };
                 };
             };

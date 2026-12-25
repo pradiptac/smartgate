@@ -16,6 +16,7 @@ tags:
   - name: organization
   - name: employees
   - name: access
+  - name: gate
   - name: devices
   - name: audit
 paths:
@@ -1340,6 +1341,74 @@ paths:
               schema:
                 $ref: '#/components/schemas/VisitorPolicy'
         default: { $ref: '#/components/responses/Error' }
+  /admin/restrictions:
+    get:
+      tags: [reception]
+      operationId: listRestrictions
+      summary: The restriction list, the latest first (visitor.restrict)
+      parameters:
+        - { name: include_past, in: query, description: Also entries that ended or were lifted, schema: { type: boolean } }
+        - { name: visitor_id, in: query, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: A page of entries
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Restriction' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [reception]
+      operationId: createRestriction
+      summary: Put somebody on the restriction list (visitor.restrict)
+      description: |
+        Name one visitor, or one contact of somebody who may not have visited yet. It counts at all
+        locations. Blocking somebody also withdraws the passes they have. The reason is shown only to
+        people with visitor.restrict.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [type, reason]
+              properties:
+                visitor_id: { type: string, format: uuid, nullable: true }
+                mobile: { type: string, nullable: true, maxLength: 40 }
+                email: { type: string, nullable: true, maxLength: 254 }
+                type: { $ref: '#/components/schemas/RestrictionType' }
+                reason: { type: string, maxLength: 300 }
+                ends_at: { type: string, format: date-time, nullable: true }
+      responses:
+        '201':
+          description: On the list
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [id, passes_withdrawn]
+                properties:
+                  id: { type: string, format: uuid }
+                  passes_withdrawn: { type: integer }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/restrictions/{id}/lift:
+    post:
+      tags: [reception]
+      operationId: liftRestriction
+      summary: Take an entry off the restriction list (visitor.restrict)
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
   /admin/visitor-policy:
     put:
       tags: [organization]
@@ -1355,6 +1424,23 @@ paths:
               $ref: '#/components/schemas/VisitorPolicy'
       responses:
         '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /employee/visitors/inside:
+    get:
+      tags: [employees]
+      operationId: listOwnInside
+      summary: The caller's visitors who are inside (booking.read.own)
+      responses:
+        '200':
+          description: Visitors inside
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/InsideVisitor' } }
         default: { $ref: '#/components/responses/Error' }
   /employee/bookings:
     get:
@@ -1505,6 +1591,22 @@ paths:
       responses:
         '204': { description: Done }
         default: { $ref: '#/components/responses/Error' }
+  /reception/dashboard:
+    get:
+      tags: [reception]
+      operationId: getToday
+      summary: Numbers for today at the caller's locations (booking.read)
+      description: |
+        People, not bookings. Today is the day at each location.
+      parameters:
+        - { name: location_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Numbers
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Today' }
+        default: { $ref: '#/components/responses/Error' }
   /reception/bookings:
     get:
       tags: [reception]
@@ -1517,7 +1619,7 @@ paths:
         - { name: location_id, in: query, schema: { type: string, format: uuid } }
         - { name: visitor_id, in: query, schema: { type: string, format: uuid } }
         - { name: needs_fallback, in: query, description: Only requests whose meeting person cannot answer, schema: { type: boolean } }
-        - { name: search, in: query, description: 'Part of the name of a visitor, an organization or a meeting person', schema: { type: string } }
+        - { name: search, in: query, description: 'Part of the name of a visitor, an organization or a meeting person, a whole mobile number or email address, or the number of a pass', schema: { type: string } }
         - { name: order, in: query, schema: { type: string, enum: [soonest, newest] } }
         - { $ref: '#/components/parameters/Cursor' }
       responses:
@@ -2159,6 +2261,207 @@ paths:
                   items: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
                   next_cursor: { $ref: '#/components/schemas/NextCursor' }
         default: { $ref: '#/components/responses/Error' }
+  /gate/gates:
+    get:
+      tags: [gate]
+      operationId: listStations
+      summary: Gates where the caller works (gate.scan or device.manage)
+      description: |
+        allowed says whether the device in use may scan at a gate. A device is registered with
+        /gate/devices/register and approved by a supervisor.
+      responses:
+        '200':
+          description: Gates
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [device_status, items]
+                properties:
+                  device_status: { type: string, nullable: true, enum: [pending, active, revoked, null] }
+                  items: { type: array, items: { $ref: '#/components/schemas/Station' } }
+        default: { $ref: '#/components/responses/Error' }
+  /gate/scan/validate:
+    post:
+      tags: [gate]
+      operationId: validateScan
+      summary: Show what a pass is good for (gate.scan)
+      description: |
+        This is a preview and lets nobody through. The caller compares the person with the photo and
+        then authorizes the entry or the exit, which checks everything again.
+        
+        A refused pass is an answer, not an error. pass_number stands in for a code that cannot be
+        scanned, and needs gate.exception.authorize to come in or visitor.manual_checkout to leave.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [gate_id, direction]
+              properties:
+                gate_id: { type: string, format: uuid }
+                direction: { $ref: '#/components/schemas/Direction' }
+                qr_token: { type: string, maxLength: 1000, description: 'The token, or the whole address in the code' }
+                pass_number: { type: string, maxLength: 40 }
+      responses:
+        '200':
+          description: What the pass is good for
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScanPreview' }
+        default: { $ref: '#/components/responses/Error' }
+  /gate/entry/authorize:
+    post:
+      tags: [gate]
+      operationId: authorizeEntry
+      summary: Let somebody in (gate.entry.authorize)
+      description: |
+        Uses the pass and opens the visit, both or neither. Of several requests for one pass at the
+        same moment, one succeeds. A refusal is a 409 with the reason_code of the preview as its code.
+      parameters:
+        - { $ref: '#/components/parameters/ScanKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [gate_id, qr_token]
+              properties:
+                gate_id: { type: string, format: uuid }
+                qr_token: { type: string, maxLength: 1000 }
+      responses:
+        '200':
+          description: The person may come in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Passage' }
+        default: { $ref: '#/components/responses/Error' }
+  /gate/exit/authorize:
+    post:
+      tags: [gate]
+      operationId: authorizeExit
+      summary: Let somebody out (gate.exit.authorize)
+      description: |
+        Ends the visit. The pass stays good for this after its time is over. A person who has already
+        left gets a 409 with the code ALREADY_CHECKED_OUT.
+      parameters:
+        - { $ref: '#/components/parameters/ScanKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [gate_id, qr_token]
+              properties:
+                gate_id: { type: string, format: uuid }
+                qr_token: { type: string, maxLength: 1000 }
+      responses:
+        '200':
+          description: The person has left
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Passage' }
+        default: { $ref: '#/components/responses/Error' }
+  /gate/manual-exception:
+    post:
+      tags: [gate]
+      operationId: authorizeException
+      summary: Let somebody through without a scan (gate.exception.authorize or visitor.manual_checkout)
+      description: |
+        An exception stands in for the scan and for no other check. To come in, name the pass; this
+        needs gate.exception.authorize and a registered device. To leave, name the pass or the visit;
+        this needs visitor.manual_checkout. Naming the visit needs no device, for somebody who left
+        without being seen.
+      parameters:
+        - { $ref: '#/components/parameters/ScanKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [gate_id, direction, reason]
+              properties:
+                gate_id: { type: string, format: uuid }
+                direction: { $ref: '#/components/schemas/Direction' }
+                pass_number: { type: string, maxLength: 40 }
+                visit_id: { type: string, format: uuid }
+                reason: { type: string, maxLength: 300 }
+      responses:
+        '200':
+          description: Recorded
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Passage' }
+        default: { $ref: '#/components/responses/Error' }
+  /gate/current-inside:
+    get:
+      tags: [gate]
+      operationId: listInside
+      summary: Everybody inside at the caller's locations (gate.event.read)
+      description: |
+        Never shortened. Somebody who works at one gate sees its whole location.
+      parameters:
+        - { name: location_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Visitors inside
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/InsideVisitor' } }
+        default: { $ref: '#/components/responses/Error' }
+  /gate/emergency-register:
+    get:
+      tags: [gate]
+      operationId: getEmergencyRegister
+      summary: Everybody inside, by location (emergency.read)
+      description: |
+        Locations where nobody is inside are listed too. Keep generated_at in sight wherever the
+        register is shown or printed. Opening it is recorded in the audit log.
+      parameters:
+        - { name: location_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The register
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmergencyRegister' }
+        default: { $ref: '#/components/responses/Error' }
+  /gate/events:
+    get:
+      tags: [gate]
+      operationId: listGateEvents
+      summary: What happened at the caller's gates, the latest first (gate.event.read)
+      parameters:
+        - { name: gate_id, in: query, schema: { type: string, format: uuid } }
+        - { name: type, in: query, schema: { $ref: '#/components/schemas/GateEventType' } }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: A page of events
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/GateEvent' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
   /gate/devices:
     get:
       tags: [devices]
@@ -2196,7 +2499,9 @@ paths:
                 location_id: { type: string, format: uuid }
       responses:
         '201':
-          description: Waiting for approval. The token is shown once; send it at each sign-in.
+          description: |
+            Waiting for approval. The token is shown once; send it at each sign-in. A browser gets
+            it as a cookie instead, and device_token is empty.
           content:
             application/json:
               schema:
@@ -2206,7 +2511,7 @@ paths:
                 properties:
                   id: { type: string, format: uuid }
                   status: { type: string, enum: [pending] }
-                  device_token: { type: string }
+                  device_token: { type: string, nullable: true }
         default: { $ref: '#/components/responses/Error' }
   /gate/devices/{id}/approve:
     post:
@@ -2251,6 +2556,14 @@ components:
       description: |
         A random value, the same when a request is repeated because its answer got lost. The
         repeated request then finds the booking of the first one. It works for 24 hours.
+      schema: { type: string, minLength: 8, maxLength: 200 }
+    ScanKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        A random value for each confirmation, the same when the request is repeated because its
+        answer got lost. The repeated request then gets the first answer.
       schema: { type: string, minLength: 8, maxLength: 200 }
   requestBodies:
     Login:
@@ -2536,7 +2849,7 @@ components:
     Visitor:
       type: object
       additionalProperties: false
-      required: [id, full_name, organization, location_id, location_name, mobile, email, photo_url, created_at]
+      required: [id, full_name, organization, location_id, location_name, mobile, email, photo_url, restriction, created_at]
       properties:
         id: { type: string, format: uuid }
         full_name: { type: string }
@@ -2546,6 +2859,7 @@ components:
         mobile: { $ref: '#/components/schemas/VisitorContact' }
         email: { $ref: '#/components/schemas/VisitorContact' }
         photo_url: { type: string, nullable: true, description: Works for five minutes }
+        restriction: { type: string, nullable: true, enum: [blocked, watch, null], description: What the restriction list says }
         created_at: { type: string, format: date-time }
     VisitorDocument:
       type: object
@@ -2681,12 +2995,14 @@ components:
     BookingPerson:
       type: object
       additionalProperties: false
-      required: [visitor_id, full_name, is_primary, identity_status]
+      required: [visitor_id, full_name, is_primary, identity_status, checked_in_at, checked_out_at]
       properties:
         visitor_id: { type: string, format: uuid }
         full_name: { type: string }
         is_primary: { type: boolean, description: The one who booked or was invited }
         identity_status: { type: string, enum: [not_required, pending, verified, rejected], description: The check of the identity document for this visit }
+        checked_in_at: { type: string, format: date-time, nullable: true }
+        checked_out_at: { type: string, format: date-time, nullable: true }
     BookingRequest:
       type: object
       nullable: true
@@ -2799,10 +3115,10 @@ components:
             version: { type: integer, format: int32 }
     PassState:
       type: string
-      enum: [ready, too_early, identity_required, identity_rejected, used, expired, revoked, closed]
+      enum: [ready, too_early, identity_required, identity_rejected, used, left, expired, revoked, closed]
       description: |
-        used means that the person has come in, and needs the code again to leave. closed means
-        that the visit behind the pass no longer stands.
+        used means that the person has come in, and needs the code again to leave. left means
+        that they have left. closed means that the visit behind the pass no longer stands.
     RevokeCause: { type: string, nullable: true, enum: [staff, replaced, moved, cancelled, null] }
     PublicPass:
       type: object
@@ -3065,6 +3381,150 @@ components:
         before: { nullable: true, description: State before the change }
         after: { nullable: true, description: State after the change }
         created_at: { type: string, format: date-time }
+    Direction: { type: string, enum: [entry, exit] }
+    GateEventType: { type: string, enum: [entry, exit, denied, manual_exception] }
+    ScanReason:
+      type: string
+      enum: [PASS_VALID, PASS_UNKNOWN, PASS_REVOKED, PASS_EXPIRED, PASS_TOO_EARLY, PASS_ALREADY_USED, BOOKING_CLOSED, IDENTITY_REQUIRED, IDENTITY_REJECTED, WRONG_LOCATION, VISITOR_RESTRICTED, NOT_INSIDE, ALREADY_CHECKED_OUT]
+    Station:
+      type: object
+      additionalProperties: false
+      required: [id, name, gate_type, location_id, location_name, timezone, allowed]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        gate_type: { type: string, enum: [entry, exit, both] }
+        location_id: { type: string, format: uuid }
+        location_name: { type: string }
+        timezone: { type: string }
+        allowed: { type: boolean, description: The caller can scan here with the device in use }
+    ScanPreview:
+      type: object
+      additionalProperties: false
+      required: [decision, reason_code, message, location_name, timezone, visitor]
+      properties:
+        decision: { type: string, enum: [requires_operator_confirmation, denied] }
+        reason_code: { $ref: '#/components/schemas/ScanReason' }
+        message: { type: string, nullable: true, description: What to do about a refusal }
+        location_name: { type: string, nullable: true, description: Where the pass is for }
+        timezone: { type: string, nullable: true }
+        visitor: { $ref: '#/components/schemas/ScannedVisitor' }
+    ScannedVisitor:
+      type: object
+      nullable: true
+      additionalProperties: false
+      description: Empty for an unknown code and for a pass of another location
+      required: [pass_number, full_name, organization, category, photo_url, meeting_person, department, purpose, identity_status, scheduled_start, scheduled_end, valid_from, valid_until, checked_in_at, watch]
+      properties:
+        pass_number: { type: string }
+        full_name: { type: string }
+        organization: { type: string, nullable: true }
+        category: { type: string, nullable: true }
+        photo_url: { type: string, nullable: true, description: Works for five minutes }
+        meeting_person: { type: string }
+        department: { type: string, nullable: true }
+        purpose: { type: string }
+        identity_status: { type: string, enum: [not_required, pending, verified, rejected] }
+        scheduled_start: { type: string, format: date-time }
+        scheduled_end: { type: string, format: date-time }
+        valid_from: { type: string, format: date-time }
+        valid_until: { type: string, format: date-time }
+        checked_in_at: { type: string, format: date-time, nullable: true }
+        watch: { type: boolean, description: Call the supervisor before deciding }
+    Passage:
+      type: object
+      additionalProperties: false
+      required: [visit_id, full_name, direction, at]
+      properties:
+        visit_id: { type: string, format: uuid }
+        full_name: { type: string }
+        direction: { $ref: '#/components/schemas/Direction' }
+        at: { type: string, format: date-time }
+    InsideVisitor:
+      type: object
+      additionalProperties: false
+      required: [visit_id, booking_id, pass_number, full_name, organization, photo_url, meeting_person, department, purpose, checked_in_at, gate_name, location_id, location_name, timezone, scheduled_end, overdue]
+      properties:
+        visit_id: { type: string, format: uuid }
+        booking_id: { type: string, format: uuid }
+        pass_number: { type: string }
+        full_name: { type: string }
+        organization: { type: string, nullable: true }
+        photo_url: { type: string, nullable: true, description: Works for five minutes }
+        meeting_person: { type: string }
+        department: { type: string, nullable: true }
+        purpose: { type: string }
+        checked_in_at: { type: string, format: date-time }
+        gate_name: { type: string }
+        location_id: { type: string, format: uuid }
+        location_name: { type: string }
+        timezone: { type: string }
+        scheduled_end: { type: string, format: date-time }
+        overdue: { type: boolean, description: The time of the pass is over }
+    EmergencyRegister:
+      type: object
+      additionalProperties: false
+      required: [generated_at, locations]
+      properties:
+        generated_at: { type: string, format: date-time }
+        locations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, timezone, people]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              timezone: { type: string }
+              people: { type: array, items: { $ref: '#/components/schemas/InsideVisitor' } }
+    GateEvent:
+      type: object
+      additionalProperties: false
+      required: [id, event_type, direction, reason_code, message, reason, at, gate_name, location_name, timezone, operator, device, booking_id, pass_number, full_name]
+      properties:
+        id: { type: string, format: uuid }
+        event_type: { $ref: '#/components/schemas/GateEventType' }
+        direction: { $ref: '#/components/schemas/Direction' }
+        reason_code: { $ref: '#/components/schemas/ScanReason' }
+        message: { type: string, nullable: true, description: What a refusal meant }
+        reason: { type: string, nullable: true, description: Why there was no scan }
+        at: { type: string, format: date-time }
+        gate_name: { type: string }
+        location_name: { type: string }
+        timezone: { type: string }
+        operator: { type: string }
+        device: { type: string, nullable: true }
+        booking_id: { type: string, format: uuid, nullable: true }
+        pass_number: { type: string, nullable: true }
+        full_name: { type: string, nullable: true }
+    Today:
+      type: object
+      additionalProperties: false
+      required: [expected, identity_open, unanswered, inside, overdue]
+      properties:
+        expected: { type: integer, format: int64, description: People who can still come today }
+        identity_open: { type: integer, format: int64, description: Expected people whose document is not accepted yet }
+        unanswered: { type: integer, format: int64, description: Requests that wait for the meeting person }
+        inside: { type: integer, format: int64 }
+        overdue: { type: integer, format: int64, description: People inside after the time of their pass }
+    RestrictionType: { type: string, enum: [blocked, watch], description: 'blocked keeps somebody out, watch asks the gate to call a supervisor' }
+    Restriction:
+      type: object
+      additionalProperties: false
+      required: [id, visitor_id, full_name, contact, type, reason, created_by, created_at, ends_at, lifted_by, lifted_at]
+      properties:
+        id: { type: string, format: uuid }
+        visitor_id: { type: string, format: uuid, nullable: true }
+        full_name: { type: string, nullable: true }
+        contact: { type: string, nullable: true, description: Masked }
+        type: { $ref: '#/components/schemas/RestrictionType' }
+        reason: { type: string }
+        created_by: { type: string }
+        created_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time, nullable: true }
+        lifted_by: { type: string, nullable: true }
+        lifted_at: { type: string, format: date-time, nullable: true }
     Device:
       type: object
       additionalProperties: false

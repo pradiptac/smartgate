@@ -15,6 +15,7 @@ import (
 
 	"github.com/pradiptac/smartgate/backend/internal/apperr"
 	"github.com/pradiptac/smartgate/backend/internal/audit"
+	"github.com/pradiptac/smartgate/backend/internal/auth"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
@@ -26,8 +27,9 @@ var errState = apperr.Conflict("INVALID_STATE", "The device is not in a state th
 
 // Service manages devices.
 type Service struct {
-	DB  *database.DB
-	Now func() time.Time
+	DB            *database.DB
+	SecureCookies bool
+	Now           func() time.Time
 }
 
 type registration struct {
@@ -206,11 +208,17 @@ func (s *Service) handleRegister(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.DecodeJSON(w, r, &in); err != nil {
 		return err
 	}
-	id, credential, err := s.register(r.Context(), rbac.FromContext(r.Context()), in)
+	p := rbac.FromContext(r.Context())
+	id, credential, err := s.register(r.Context(), p, in)
 	if err != nil {
 		return err
 	}
-	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"id": id, "status": "pending", "device_token": credential})
+	body := map[string]any{"id": id, "status": "pending", "device_token": credential}
+	if p.ClientType == auth.Web {
+		http.SetCookie(w, auth.DeviceCookie(credential, s.SecureCookies))
+		body["device_token"] = nil
+	}
+	httpx.WriteJSON(w, http.StatusCreated, body)
 	return nil
 }
 
