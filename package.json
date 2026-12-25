@@ -6,6 +6,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "pnpm --parallel --filter './apps/*-web' --filter visitor-pwa dev",
     "generate": "pnpm --filter @gatepass/api-client generate",
     "lint": "prettier --check . && pnpm -r lint",
     "format": "prettier --write .",

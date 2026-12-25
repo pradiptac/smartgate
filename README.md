@@ -1,6 +1,47 @@
 # GatePass 360
 
-Visitor management and digital gate passes. The full specification is
-[docs/product/blueprint.md](docs/product/blueprint.md); start with the
-[plan review](docs/product/plan-review.md) and the
-[implementation checklist](docs/product/implementation-checklist.md).
+Visitor management and digital gate passes for organizations. Phase 1 of the plan is
+built: the database, sign-in, access control and the shell of each app. Booking, passes
+and gate scanning come next; see the
+[checklist](docs/product/implementation-checklist.md).
+
+## Run it
+
+You need Docker, Go 1.27, Node 24 and pnpm 10.
+
+```sh
+make services migrate demo   # PostgreSQL, Redis, a mailbox, and a sample tenant
+make api                     # in one terminal
+make worker                  # in another
+pnpm install && pnpm dev     # in a third
+```
+
+| Open                       | For                                                                         |
+| -------------------------- | --------------------------------------------------------------------------- |
+| http://localhost:3000      | Administration                                                              |
+| http://localhost:3001      | Reception. Organization `demo`, `reception@demo.example`, `gatepass-demo-1` |
+| http://localhost:3002/demo | Visitors                                                                    |
+| http://localhost:8025      | Every email and text message the system sends                               |
+
+The administrator, `admin@demo.example`, has no password yet: open the invitation in the
+mailbox. For a mobile app, copy `apps/employee-mobile/.env.example` to `.env`, enter your
+computer's address, and run `pnpm --filter employee-mobile start`.
+
+## Test it
+
+```sh
+make test   # backend, packages and mobile apps
+make lint
+pnpm build && pnpm e2e   # real browser; needs the services, migrations and demo tenant
+```
+
+## Find your way
+
+| Folder                                 | Holds                                                                                          |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [backend](backend)                     | API, worker, migrations, and the API contract in `backend/api/openapi.yaml`                    |
+| `apps`                                 | Three web apps and two mobile apps                                                             |
+| `packages`                             | API client, shared screens and colours                                                         |
+| [docs/architecture](docs/architecture) | How the parts fit together                                                                     |
+| [docs/decisions](docs/decisions)       | Why it is built this way, and where it departs from the [blueprint](docs/product/blueprint.md) |
+| [docs/security](docs/security)         | Threats, access rules, open risks                                                              |

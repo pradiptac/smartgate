@@ -49,6 +49,11 @@ in such cases.
 - Endpoints for floors, invitations, password reset, session management and role assignment.
 - `/reception/passes/{id}/issue` cannot take a pass ID for a first issue. It should take a booking.
 
+### Changed in practice
+
+- MinIO no longer publishes images to Docker Hub, so the local object store named in the
+  blueprint needs a replacement. To be chosen in Phase 3, when storage is first used.
+
 ### Decisions needed from the product owner
 
 None of these block Phase 1. Each has a working default.

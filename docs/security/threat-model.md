@@ -1,0 +1,27 @@
+# Threat model
+
+Covers what is built: sign-in, access control, visitor contact verification, messages and
+tenant isolation. Uploads, passes and gates are added with their phases. Open risks are in
+the [risk register](risk-register.md).
+
+| Attacker | Tries to | Stopped by | Test |
+| --- | --- | --- | --- |
+| Customer of another tenant | Read or change data by guessing IDs | Tenant from the session, RLS, composite keys. The answer is "not found" | `isolation_test.go`, `access_test.go` |
+| Anyone | Find out who has an account | Same answer and similar work for every failed sign-in | `auth_test.go` |
+| Anyone | Guess passwords or codes | Argon2id, account lock, limits per address and account, a used code is refused | `auth_test.go`, `visitor_test.go` |
+| Anyone | Run up SMS costs | Limits per contact, address and tenant | `visitor_test.go` |
+| Token thief | Keep a stolen session alive | 10-minute access tokens, rotation, reuse ends the session | `auth_test.go` |
+| Malicious website | Act through a signed-in browser | `SameSite=Strict`, required header, no CORS, no framing | `auth_test.go`, `proxy.test.ts` |
+| Script injected into a page | Steal the session | Script nonce, refresh token out of reach of scripts | `staff.spec.ts` |
+| Dishonest administrator | Gain more than their role, or hide it | No granting beyond own access, append-only audit | `access_test.go`, `rules_test.go` |
+| Holder of a database copy | Use tokens or codes from it | Hashes only; pending messages are encrypted | `auth_test.go`, `visitor_test.go` |
+
+## Known limits
+
+- An attacker inside the 10-second grace period can use a stolen refresh token once
+  without being noticed.
+- Failing on purpose can lock somebody out for 15 minutes.
+- There is no CAPTCHA, so a distributed attacker can reach the per-tenant SMS limit.
+- The system administrator who holds the database owner login can bypass isolation. Keep
+  that login for migrations.
+- No outside penetration test has been done.

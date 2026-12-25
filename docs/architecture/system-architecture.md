@@ -1,0 +1,56 @@
+# System architecture
+
+What exists after Phase 1. The target is blueprint sections 4, 10, 12 and 13; the reasons
+are in the [decision records](../decisions).
+
+```text
+ admin-web   reception-web   visitor-pwa        employee-mobile  security-mobile
+     \             |            /                       \            /
+      each proxies /api/v1 to the API                     HTTPS
+                    \                                     /
+                     +--------------- api ---------------+
+                                    /   \
+                          PostgreSQL     Redis (rate limits only)
+                                |
+                              worker ---- SMTP, SMS provider
+```
+
+- **PostgreSQL is the only source of truth.** If Redis is down, each API process counts
+  rate limits in memory, so limits stay in force but are per process.
+- **`api`** is stateless. **`worker`** claims events from `outbox_events` with a lease, so
+  several can run and a crashed one loses nothing. A message can go out twice, never zero
+  times, unless it expires or fails eight times.
+- **`migrate`** and **`provision`** run when needed, with their own database logins.
+
+## Backend
+
+One module, one package per feature under `backend/internal`. A feature package holds its
+rules and its handlers and calls sqlc queries inside `database.DB.InTenant`, which opens a
+transaction and sets the tenant. Business changes, their audit entry and their outbox
+events are written in that same transaction.
+
+Every request passes, in order: request ID and client address, panic recovery, security
+headers, authentication, permission and scope check, handler. Errors have one shape and
+carry the request ID that appears in the logs.
+
+## Web apps
+
+| Package | Holds |
+| --- | --- |
+| `packages/api-client` | Types generated from `openapi.yaml`, error handling, the session |
+| `packages/web-ui` | Sign-in, account page, form controls, theme, security headers |
+| `packages/design-tokens` | Colours shared with the mobile apps |
+
+- The access token lives in memory. After a reload the session is renewed from the
+  cookie, one browser tab at a time.
+- `src/proxy.ts` adds a content security policy with a new nonce for each page. Pages are
+  therefore rendered per request and cannot be cached by a CDN; static files can.
+- Forms use native validation and server errors. React Hook Form and Zod (blueprint 12.5)
+  come with the first form that needs them, in Phase 2.
+
+## Mobile apps
+
+Expo Router apps that share `packages/api-client` and `packages/mobile-ui`. Permission
+models and navigation stay separate, as blueprint 13.1 asks. The refresh token is in the
+Keychain or Keystore, readable only while the phone is unlocked and never backed up.
+Losing the network does not sign anybody out.
