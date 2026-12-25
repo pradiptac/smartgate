@@ -56,7 +56,9 @@ test("a guard checks a visitor in and out with a registered phone", async ({
 
   // The phone has to be registered and approved before it scans.
   const seeing = await browserThatSees(browser, link, info);
-  const phone = await (await seeing.newContext(devices["Pixel 7"])).newPage();
+  // Browsers differ in whether they ask for a simulated camera, so this one may use it.
+  const pixel = { ...devices["Pixel 7"], permissions: ["camera"] };
+  const phone = await (await seeing.newContext(pixel)).newPage();
   await phone.addInitScript({ path: jsqr });
   await phone.addInitScript(readCodes);
   const checkConsole = watchConsole(phone, /status of (401|422)|ERR_INTERNET_DISCONNECTED/);
