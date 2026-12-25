@@ -35,9 +35,9 @@ Phase 13 (notifications) can run beside 4 and later.
       `docs/security/document-security.md` and `privacy-retention.md`
 - [ ] Phase 4: booking and approval (Prompt 6)
 - [ ] Phase 5: passes and QR (Prompt 7)
-- [ ] Phase 6: reception and gates (Prompt 8)
+- [ ] Phase 6: reception and gates (Prompt 8), with the emergency register
 - [ ] Phase 7: full portals and apps (Prompts 9 to 12)
-- [ ] Phase 8: reports, emergency register, billing
+- [ ] Phase 8: reports, billing
 - [ ] Phase 9: hardening and deployment. Write `docs/operations/backup-recovery.md` and
       `monitoring.md`
 

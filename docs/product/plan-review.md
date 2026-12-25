@@ -54,14 +54,18 @@ in such cases.
 - MinIO no longer publishes images to Docker Hub, so the local object store named in the
   blueprint needs a replacement. To be chosen in Phase 3, when storage is first used.
 
-### Decisions needed from the product owner
+### Decisions by the product owner
 
-None of these block Phase 1. Each has a working default.
+Decided on 25 December 2026: the product owner accepted the default for each question.
 
-| Question | Default in place | Needed by |
+| Question | Decision | Takes effect |
 | --- | --- | --- |
-| May a visitor leave for lunch and return on the same pass? | No. Single entry, as 7.2 states | Phase 5 |
+| May a visitor leave for lunch and return on the same pass? | No. One entry per pass, as 7.2 states | Phase 5 |
 | Does an ID verified last month count for a new visit? | No. Review is per booking | Phase 3 |
-| Is the emergency register part of the MVP? 23.1 defers it to Enterprise | Recommend MVP: it is a life-safety feature and is one query on data the MVP already has | Phase 6 |
-| Which SMS provider? Indian traffic needs DLT-registered sender IDs and templates, which take lead time | Development mailbox only | Start registration now |
-| How long are audit records and ID documents kept? | 90 days for documents, audit kept | Phase 3, with legal review |
+| Is the emergency register part of the MVP? 23.1 defers it to Enterprise | Yes. It is a life-safety feature and one query on data the MVP already has | Phase 6 |
+| Which SMS provider? | None yet. Messages go to the development mailbox | Before the pilot |
+| How long are audit records and ID documents kept? | Documents 90 days. Audit records are kept | Phase 3 |
+
+Two of these still need work outside this repository. SMS to Indian numbers needs a provider
+and DLT-registered sender IDs and templates, which take lead time. The retention periods need
+legal review before real identity documents are stored.
