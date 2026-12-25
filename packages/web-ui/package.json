@@ -17,6 +17,7 @@
     "@fontsource-variable/archivo": "^5.3.1",
     "@gatepass/api-client": "workspace:*",
     "@gatepass/design-tokens": "workspace:*",
+    "@gatepass/visits": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "qrcode": "^1.5.4"
   },

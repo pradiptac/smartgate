@@ -16,10 +16,10 @@ import {
   MoveForm,
   Problem,
   RemarkForm,
+  stepName,
   useCan,
   visitorNames,
   VisitState,
-  visitStates,
   visitTime,
 } from "../index";
 
@@ -171,7 +171,7 @@ export function Visit({ id }: { id: string }) {
               {visit.history.map((step, i) => (
                 <li key={i}>
                   <p>
-                    <span className="font-semibold">{describe(step)}</span>
+                    <span className="font-semibold">{stepName(step)}</span>
                     {step.changed_by && ` by ${step.changed_by}`}
                   </p>
                   {step.reason && <p>{step.reason}</p>}
@@ -231,13 +231,6 @@ export function Visit({ id }: { id: string }) {
       )}
     </>
   );
-}
-
-function describe({ from_status: from, to_status: to }: Detail["history"][number]) {
-  if (!from) return "Requested";
-  if (from === "approved" && to === "approved") return "Moved to another time";
-  if (to === "pending_approval") return "Another time requested";
-  return visitStates[to as Detail["status"]];
 }
 
 function Fact({ name, children }: { name: string; children: ReactNode }) {

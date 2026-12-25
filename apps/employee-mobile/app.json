@@ -4,14 +4,22 @@
     "slug": "gatepass-employee",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "scheme": "gatepass-employee",
     "userInterfaceStyle": "light",
     "backgroundColor": "#e8eceb",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.gatepass360.employee"
     },
     "android": {
-      "allowBackup": false
+      "allowBackup": false,
+      "package": "com.gatepass360.employee",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/monochrome-icon.png",
+        "backgroundColor": "#e8eceb"
+      }
     },
     "plugins": [
       "expo-router",
@@ -19,12 +27,26 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#e8eceb"
+          "backgroundColor": "#e8eceb",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#00604a",
+          "defaultChannel": "visits"
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
     }
   }
 }

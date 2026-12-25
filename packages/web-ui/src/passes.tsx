@@ -7,7 +7,7 @@ import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
 
 import { Button, Problem, SearchField, Select } from "./controls";
-import { visitTime } from "./time";
+import { visitTime } from "@gatepass/visits";
 import { useFilters } from "./use-filters";
 
 type StaffPass = Schemas["StaffPass"];

@@ -8,6 +8,8 @@ import jsQR from "jsqr";
 export const admin = "http://localhost:3000";
 export const reception = "http://localhost:3001";
 export const visitor = "http://localhost:3002";
+/** The employee app, built for a browser. */
+export const employeeApp = "http://localhost:3003";
 const mailbox = "http://localhost:8025/api/v1";
 
 /** A complete PDF, as far as the checks go. */
@@ -36,7 +38,9 @@ export async function newestMessage(request: APIRequestContext, to: string, afte
 }
 
 export async function expectAccessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  // The mobile apps have no landmarks, which only web pages know.
+  const rules = page.url().startsWith(employeeApp) ? ["region"] : [];
+  const { violations } = await new AxeBuilder({ page }).disableRules(rules).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(", ")}`)).toEqual([]);
 }
 

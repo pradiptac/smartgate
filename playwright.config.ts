@@ -11,6 +11,14 @@ const web = (name: string, port: number) => ({
   reuseExistingServer,
 });
 
+const onPhones = ["visitor.spec.ts", "employee.spec.ts"];
+/** The same code as on a phone, in the browser build of a mobile app. */
+const mobile = (name: string, port: number) => ({
+  command: `node e2e/serve-app.mjs apps/${name}/dist/web ${port}`,
+  url: `http://localhost:${port}`,
+  reuseExistingServer,
+});
+
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
@@ -28,10 +36,10 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
-      testIgnore: "visitor.spec.ts",
+      testIgnore: onPhones,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } },
     },
-    { name: "phone", testMatch: "visitor.spec.ts", use: devices["Pixel 7"] },
+    { name: "phone", testMatch: onPhones, use: devices["Pixel 7"] },
   ],
   webServer: [
     { command: "make api", url: "http://localhost:8080/readyz", reuseExistingServer },
@@ -39,5 +47,6 @@ export default defineConfig({
     web("admin-web", 3000),
     web("reception-web", 3001),
     web("visitor-pwa", 3002),
+    mobile("employee-mobile", 3003),
   ],
 });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Pressable,
@@ -14,31 +14,44 @@ import { colors } from "@gatepass/design-tokens";
 
 /** Runs one thing at a time and remembers why the last one failed. */
 export function useAction(work: () => Promise<void>) {
+  const running = useRef(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [fields, setFields] = useState<Record<string, string>>({});
   async function run() {
-    if (busy) return;
+    // Two taps can come before the screen shows that it is busy.
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
     setProblem(null);
+    setFields({});
     try {
       await work();
     } catch (error) {
+      if (error instanceof ApiError) setFields(error.fields);
       const message =
         error instanceof ApiError ? error.message : "Something went wrong. Try again in a minute.";
       setProblem(message);
       AccessibilityInfo.announceForAccessibility(message);
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }
-  return { run: () => void run(), busy, problem };
+  return { run: () => void run(), busy, problem, fields };
 }
+
+/** What to say about a request that failed. */
+export const reason = (error: Error | null) =>
+  error && (error instanceof ApiError ? error.message : "Something went wrong. Try again.");
 
 export function Problem({ message }: { message: string | null }) {
   if (!message) return null;
   return (
     <View style={styles.problem}>
-      <Text style={styles.body}>{message}</Text>
+      <Text selectable style={styles.body}>
+        {message}
+      </Text>
     </View>
   );
 }
@@ -46,31 +59,36 @@ export function Problem({ message }: { message: string | null }) {
 export function Field({
   label,
   hint,
+  problem,
   ...props
-}: TextInputProps & { label: string; hint?: string }) {
+}: TextInputProps & { label: string; hint?: string; problem?: string }) {
   return (
     <View>
       <Text style={styles.label}>{label}</Text>
       {hint && <Text style={styles.hint}>{hint}</Text>}
       <TextInput
         accessibilityLabel={label}
-        accessibilityHint={hint}
+        accessibilityHint={problem ?? hint}
         autoCapitalize="none"
         autoCorrect={false}
         {...props}
-        style={styles.input}
+        style={[styles.input, props.multiline && styles.lines, problem && styles.wrong]}
       />
+      {problem && <Text style={styles.fault}>{problem}</Text>}
     </View>
   );
 }
 
 export function Button({
   label,
+  hint,
   onPress,
   busy = false,
   look = "primary",
 }: {
   label: string;
+  /** What a screen reader adds where the label alone is not enough. */
+  hint?: string;
   onPress: () => void;
   busy?: boolean;
   look?: "primary" | "quiet";
@@ -79,6 +97,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityHint={hint}
       accessibilityState={{ busy, disabled: busy }}
       disabled={busy}
       onPress={onPress}
@@ -105,19 +124,25 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.muted,
     borderRadius: 10,
+    borderCurve: "continuous",
     paddingHorizontal: 12,
     fontSize: 17,
     color: colors.ink,
     backgroundColor: colors.card,
   },
+  lines: { minHeight: 90, paddingVertical: 12, textAlignVertical: "top" },
+  wrong: { borderColor: colors.danger, borderWidth: 2 },
+  fault: { marginTop: 4, fontSize: 15, color: colors.danger },
   button: {
     minHeight: 50,
     borderRadius: 10,
+    borderCurve: "continuous",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 20,
+    paddingVertical: 10,
   },
-  buttonText: { fontSize: 17, fontWeight: "600", color: colors.ink },
+  buttonText: { fontSize: 17, fontWeight: "600", color: colors.ink, textAlign: "center" },
   primary: { backgroundColor: colors.green },
   primaryPressed: { backgroundColor: colors.greenDark },
   primaryText: { color: colors.card },

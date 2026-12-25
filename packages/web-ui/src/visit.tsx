@@ -1,29 +1,19 @@
 "use client";
 
 import { ApiError, type Schemas } from "@gatepass/api-client";
+import {
+  fromInstant,
+  readTimes,
+  sameClock,
+  todayAt,
+  visitStates,
+  visitTime,
+} from "@gatepass/visits";
 
 import { Button, Field, Problem } from "./controls";
-import { fromInstant, momentAt, sameClock, todayAt, toInstant, visitTime } from "./time";
 import { useForm } from "./use-action";
 
 type Booking = Schemas["Booking"];
-
-export const visitStates: Record<Schemas["BookingStatus"], string> = {
-  pending_approval: "Waiting for an answer",
-  approved: "Approved",
-  rejected: "Declined",
-  cancelled: "Cancelled",
-  expired: "Expired without an answer",
-  no_show: "Nobody came",
-  completed: "Completed",
-};
-
-export const identityStates: Record<Schemas["BookingPerson"]["identity_status"], string> = {
-  not_required: "No document needed",
-  pending: "Identity not checked yet",
-  verified: "Identity verified",
-  rejected: "Document rejected",
-};
 
 export function VisitState({ status }: { status: Schemas["BookingStatus"] }) {
   const look = {
@@ -40,12 +30,6 @@ export function VisitState({ status }: { status: Schemas["BookingStatus"] }) {
       {visitStates[status]}
     </span>
   );
-}
-
-/** "Meera Nair and 2 more". */
-export function visitorNames({ people }: Booking) {
-  const main = people[0]?.full_name ?? "";
-  return people.length > 1 ? `${main} and ${people.length - 1} more` : main;
 }
 
 /** What a request asks for, if the visit was approved or requested for another time before. */
@@ -108,18 +92,6 @@ export function TimeFields({
       )}
     </fieldset>
   );
-}
-
-/** Reads the fields of TimeFields. */
-export function readTimes(values: Record<string, string>, zone: string) {
-  const { day = "", from = "", until = "" } = values;
-  const scheduled_start = toInstant(day, from, zone);
-  const scheduled_end = toInstant(day, until, zone);
-  if (scheduled_start && scheduled_end) return { scheduled_start, scheduled_end };
-  throw new ApiError(422, "INVALID_REQUEST", "Some details need to be corrected.", {
-    ...(!scheduled_start && { scheduled_start: "Choose a day and when the visit starts." }),
-    ...(!scheduled_end && { scheduled_end: "Choose when the visit ends." }),
-  });
 }
 
 /** Asks for another time. `note` says what happens next. */
@@ -199,6 +171,3 @@ export function RemarkForm({
     </form>
   );
 }
-
-export const answerBy = (visit: Booking) =>
-  visit.request && momentAt(visit.request.expires_at, visit.location.timezone);

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import * as SecureStore from "expo-secure-store";
 
 import { SessionProvider, useSession } from "@gatepass/api-client/react";
-import { AccountScreen, SignInScreen } from "@gatepass/mobile-ui";
+import { AccountDetails, SignedIn, SignInScreen } from "@gatepass/mobile-ui";
 
 import { session } from "./session";
 
@@ -39,7 +39,12 @@ beforeEach(() => {
 
 function App() {
   const { status } = useSession();
-  return status === "signed_in" ? <AccountScreen /> : <SignInScreen app="GatePass Security" />;
+  if (status !== "signed_in") return <SignInScreen app="GatePass Security" />;
+  return (
+    <SignedIn>
+      <AccountDetails />
+    </SignedIn>
+  );
 }
 
 test("signs in, keeps the token in secure storage and removes it at sign-out", async () => {

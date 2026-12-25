@@ -10,22 +10,31 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "bundle": "expo export --platform android --platform ios"
+    "bundle": "expo export --platform android --platform ios --output-dir dist/native",
+    "build:web": "EXPO_PUBLIC_API_ORIGIN= expo export --platform web --output-dir dist/web"
   },
   "dependencies": {
+    "@expo/ui": "~58.2.1",
     "@gatepass/api-client": "workspace:*",
+    "@gatepass/design-tokens": "workspace:*",
     "@gatepass/mobile-ui": "workspace:*",
+    "@gatepass/visits": "workspace:*",
+    "@tanstack/react-query": "catalog:",
     "expo": "~58.1.5",
     "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-dev-client": "~58.0.23",
     "expo-linking": "~58.0.18",
     "expo-router": "~58.1.2",
     "expo-secure-store": "~58.0.4",
     "expo-splash-screen": "~58.0.16",
     "expo-status-bar": "~58.0.6",
     "react": "catalog:",
+    "react-dom": "catalog:",
     "react-native": "0.88.2",
     "react-native-safe-area-context": "~5.11.1",
-    "react-native-screens": "~4.31.0"
+    "react-native-screens": "~4.31.0",
+    "react-native-web": "^0.21.4"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14",
@@ -42,7 +51,7 @@
   "jest": {
     "preset": "jest-expo",
     "transformIgnorePatterns": [
-      "node_modules/(?!(?:.pnpm/)?((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|standard-navigation|openapi-fetch))"
+      "node_modules/(?!(?:.pnpm/)?((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@expo\\+.*|standard-navigation|openapi-fetch))"
     ],
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/src/$1"

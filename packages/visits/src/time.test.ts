@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fromInstant, sameClock, toInstant, visitTime } from "./time";
+import { dayAt, fromInstant, sameClock, toInstant, visitTime } from "./time";
 
 describe("times at a location", () => {
   it.each([
@@ -19,6 +19,8 @@ describe("times at a location", () => {
   it("refuses what is not a time", () => {
     expect(toInstant("", "09:30", "UTC")).toBeUndefined();
     expect(toInstant("2027-01-31", "", "UTC")).toBeUndefined();
+    expect(toInstant("", "", "UTC")).toBeUndefined();
+    expect(toInstant("2027-02-41", "09:30", "UTC")).toBeUndefined();
   });
 
   it("knows a zone by its clock, not by its name", () => {
@@ -33,5 +35,16 @@ describe("times at a location", () => {
     const start = "2027-01-01T04:30:00Z";
     expect(days(visitTime(start, "2027-01-01T05:30:00Z", "Asia/Kolkata"))).toBe(1);
     expect(days(visitTime(start, "2027-01-02T05:30:00Z", "Asia/Kolkata"))).toBe(2);
+  });
+
+  it("names the days around today by the calendar at the location", () => {
+    const now = Date.parse("2027-01-01T20:00:00Z"); // It is 2 January in India.
+    const name = (instant: string) => dayAt(instant, "Asia/Kolkata", now);
+    expect(name("2027-01-01T18:00:00Z")).toBe("Yesterday");
+    expect(name("2027-01-01T19:00:00Z")).toBe("Today");
+    expect(name("2027-01-02T19:00:00Z")).toBe("Tomorrow");
+    expect(name("2027-01-08T10:00:00Z")).toMatch(/Jan/);
+    expect(name("2027-01-08T10:00:00Z")).not.toMatch(/2027/);
+    expect(name("2026-12-08T10:00:00Z")).toMatch(/2026/);
   });
 });

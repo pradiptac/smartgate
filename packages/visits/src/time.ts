@@ -29,6 +29,8 @@ function offset(moment: number, zone: string) {
 
 /** The moment at which clocks in a zone show a day (2027-01-31) and a time (09:30). */
 export function toInstant(day: string, time: string, zone: string): string | undefined {
+  // Engines make something of half a date, such as the year 2000 of nothing at all.
+  if (!/^\d{4}-\d\d-\d\d$/.test(day) || !/^\d\d:\d\d$/.test(time)) return undefined;
   const wall = Date.parse(`${day}T${time}:00Z`);
   if (Number.isNaN(wall)) return undefined;
   // The second step corrects a first guess on the other side of a clock change.
@@ -61,6 +63,20 @@ export const timeAt = (instant: string, zone: string) =>
 
 export const momentAt = (instant: string, zone: string) =>
   new Date(instant).toLocaleString(undefined, { ...dayFormat, ...timeFormat, timeZone: zone });
+
+/** "Today", "Tomorrow" or, for example, "Fri, 1 Jan". The year shows if it is another one. */
+export function dayAt(instant: string, zone: string, now = Date.now()) {
+  const { day } = fromInstant(instant, zone);
+  const today = fromInstant(now, zone).day;
+  const distance = Math.round((Date.parse(day) - Date.parse(today)) / 86_400_000);
+  const near = { "-1": "Yesterday", "0": "Today", "1": "Tomorrow" }[String(distance)];
+  if (near) return near;
+  return new Date(instant).toLocaleDateString(undefined, {
+    ...dayFormat,
+    ...(day.slice(0, 4) !== today.slice(0, 4) && { year: "numeric" }),
+    timeZone: zone,
+  });
+}
 
 /** For example "Fri, 1 Jan, 10:00 to 11:00". */
 export function visitTime(start: string, end: string, zone: string) {

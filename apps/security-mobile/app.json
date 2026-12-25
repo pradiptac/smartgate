@@ -4,14 +4,22 @@
     "slug": "gatepass-security",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "scheme": "gatepass-security",
     "userInterfaceStyle": "light",
     "backgroundColor": "#e8eceb",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.gatepass360.security"
     },
     "android": {
-      "allowBackup": false
+      "allowBackup": false,
+      "package": "com.gatepass360.security",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/monochrome-icon.png",
+        "backgroundColor": "#00473a"
+      }
     },
     "plugins": [
       "expo-router",
@@ -19,12 +27,18 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#e8eceb"
+          "backgroundColor": "#00473a",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
     }
   }
 }
