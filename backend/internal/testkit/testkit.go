@@ -26,6 +26,7 @@ import (
 	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/getkin/kin-openapi/routers"
 	"github.com/getkin/kin-openapi/routers/gorillamux"
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib" // Registers the driver for goose.
@@ -267,6 +268,8 @@ type Env struct {
 	router  routers.Router
 }
 
+const tokenKey = 3
+
 func key(b byte) string { return base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{b}, 32)) }
 
 // Box returns encryption keys for tests.
@@ -283,7 +286,7 @@ func New(t testing.TB) *Env {
 	d := NewDatabase(t)
 	// Whole seconds survive the trip through PostgreSQL and JWT unchanged.
 	e := &Env{Database: d, Box: Box(t), Clock: &Clock{now: time.Now().UTC().Truncate(time.Second)}, Store: Store(t)}
-	tokens, err := auth.NewTokens("test:" + key(3))
+	tokens, err := auth.NewTokens("test:" + key(tokenKey))
 	Must(t, err)
 	e.Handler = server.New(server.Dependencies{
 		DB: d.App, Box: e.Box, Store: e.Store, Tokens: tokens, Now: e.Clock.Now, PhoneRegion: "IN", SecureCookies: true,
@@ -336,6 +339,26 @@ type Option func(*http.Request)
 // Bearer adds an access token.
 func Bearer(token string) Option {
 	return func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+token) }
+}
+
+// Lasting keeps a session alive however far a test moves the clock.
+func (e *Env) Lasting(t testing.TB, session Option) Option {
+	t.Helper()
+	signingKey := bytes.Repeat([]byte{tokenKey}, 32)
+	return func(r *http.Request) {
+		session(r)
+		now, claims := e.Clock.Now(), jwt.MapClaims{}
+		_, _, err := jwt.NewParser().ParseUnverified(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), claims)
+		Must(t, err)
+		claims["iat"], claims["exp"] = now.Unix(), now.Add(time.Minute).Unix()
+		token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+		token.Header["kid"] = "test"
+		signed, err := token.SignedString(signingKey)
+		Must(t, err)
+		_, err = e.Owner.Exec(r.Context(), `UPDATE user_sessions SET expires_at = $2 WHERE id = $1`, claims["sid"], now.Add(time.Hour))
+		Must(t, err)
+		r.Header.Set("Authorization", "Bearer "+signed)
+	}
 }
 
 // CSV is a request body that is sent as it is.

@@ -12,6 +12,7 @@ import (
 
 	"github.com/pradiptac/smartgate/backend/internal/apperr"
 	"github.com/pradiptac/smartgate/backend/internal/audit"
+	"github.com/pradiptac/smartgate/backend/internal/booking"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
@@ -79,7 +80,7 @@ func (s *Service) SetRoles(ctx context.Context, p *rbac.Principal, id uuid.UUID,
 	if err := problems.Err(); err != nil {
 		return err
 	}
-	return s.manage(ctx, p, id, func(q *db.Queries, _ db.LockUserRow, before rbac.Grants) error {
+	return s.manage(ctx, p, id, func(q *db.Queries, target db.LockUserRow, before rbac.Grants) error {
 		after := rbac.Grants{}
 		for _, a := range assignments {
 			grant, err := s.resolve(ctx, q, p.TenantID, a)
@@ -100,6 +101,9 @@ func (s *Service) SetRoles(ctx context.Context, p *rbac.Principal, id uuid.UUID,
 			}
 		}
 		if err := s.signOut(ctx, q, p.TenantID, id, "roles_changed"); err != nil {
+			return err
+		}
+		if err := reroute(ctx, q, p.TenantID, target); err != nil {
 			return err
 		}
 		return s.record(ctx, q, p, "user.roles_changed", id, summarize(before), summarize(after))
@@ -184,8 +188,19 @@ func (s *Service) Suspend(ctx context.Context, p *rbac.Principal, id uuid.UUID) 
 		if err := s.signOut(ctx, q, p.TenantID, id, "user_suspended"); err != nil {
 			return err
 		}
-		return s.setStatus(ctx, q, p, target, "suspended", "user.suspended")
+		if err := s.setStatus(ctx, q, p, target, "suspended", "user.suspended"); err != nil {
+			return err
+		}
+		return reroute(ctx, q, p.TenantID, target)
 	})
+}
+
+// reroute passes on the requests that the user can no longer answer.
+func reroute(ctx context.Context, q *db.Queries, tenantID uuid.UUID, target db.LockUserRow) error {
+	if target.EmployeeID == nil {
+		return nil
+	}
+	return booking.Reroute(ctx, q, tenantID, *target.EmployeeID)
 }
 
 // Reactivate lifts a suspension.

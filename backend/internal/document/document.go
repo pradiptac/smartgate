@@ -68,14 +68,15 @@ var signatures = map[string][]byte{
 }
 
 var (
-	errMissing     = apperr.Conflict("UPLOAD_MISSING", "The file did not arrive. Upload it again.")
-	errWrongFile   = apperr.New(http.StatusUnprocessableEntity, "WRONG_FILE", "This is not a complete PDF, JPEG or PNG file. Choose another file.")
-	errNotReady    = apperr.Conflict("DOCUMENT_NOT_READY", "This file has not passed its safety check, so it cannot be opened or reviewed.")
-	errGone        = apperr.Conflict("DOCUMENT_DELETED", "This file has been deleted.")
-	errReplaced    = apperr.Conflict("DOCUMENT_REPLACED", "A newer version of this document has arrived. Review that one.")
-	errReviewed    = apperr.Conflict("ALREADY_REVIEWED", "This document has already been reviewed.")
-	errTooMany     = apperr.New(http.StatusTooManyRequests, "TOO_MANY_DOCUMENTS", "You have uploaded too many files. Verify your contact again to continue.")
-	errNotReplaced = apperr.Problems{"replaces": "The earlier document was not found."}.Err()
+	errMissing      = apperr.Conflict("UPLOAD_MISSING", "The file did not arrive. Upload it again.")
+	errWrongFile    = apperr.New(http.StatusUnprocessableEntity, "WRONG_FILE", "This is not a complete PDF, JPEG or PNG file. Choose another file.")
+	errNotReady     = apperr.Conflict("DOCUMENT_NOT_READY", "This file has not passed its safety check, so it cannot be opened or reviewed.")
+	errGone         = apperr.Conflict("DOCUMENT_DELETED", "This file has been deleted.")
+	errReplaced     = apperr.Conflict("DOCUMENT_REPLACED", "A newer version of this document has arrived. Review that one.")
+	errReviewed     = apperr.Conflict("ALREADY_REVIEWED", "This document has already been reviewed.")
+	errTooMany      = apperr.New(http.StatusTooManyRequests, "TOO_MANY_DOCUMENTS", "You have uploaded too many files. Verify your contact again to continue.")
+	errTooManyToday = apperr.New(http.StatusTooManyRequests, "TOO_MANY_DOCUMENTS", "You have uploaded too many files today. Bring your document to reception.")
+	errNotReplaced  = apperr.Problems{"replaces": "The earlier document was not found."}.Err()
 )
 
 // Service serves uploads and reviews.
@@ -104,14 +105,16 @@ func (o owner) owns(d db.VisitorDocument) bool {
 	return o.challengeID != nil && d.ContactChallengeID != nil && *d.ContactChallengeID == *o.challengeID
 }
 
-type file struct {
+// File is what the browser announces before it sends a file.
+type File struct {
 	DocumentType string     `json:"document_type"`
 	MimeType     string     `json:"mime_type"`
 	Size         int64      `json:"file_size_bytes"`
 	Replaces     *uuid.UUID `json:"replaces"`
 }
 
-func (f file) check() error {
+// Check refuses anything that is not an identity document in an accepted format.
+func (f File) Check() error {
 	problems := apperr.Problems{}
 	problems.Check(slices.Contains(kinds, f.DocumentType), "document_type", "Choose a type of document.")
 	_, known := signatures[f.MimeType]
@@ -121,7 +124,8 @@ func (f file) check() error {
 	return problems.Err()
 }
 
-type started struct {
+// Started tells the browser where to send the file.
+type Started struct {
 	ID      uuid.UUID      `json:"id"`
 	Version int32          `json:"version"`
 	Upload  storage.Upload `json:"upload"`
@@ -136,7 +140,7 @@ func finalKey(d db.VisitorDocument) string {
 }
 
 // start records a document that is about to be uploaded, and allows the upload.
-func (s *Service) start(ctx context.Context, q *db.Queries, tenantID uuid.UUID, by owner, f file) (started, error) {
+func (s *Service) start(ctx context.Context, q *db.Queries, tenantID uuid.UUID, by owner, f File) (Started, error) {
 	id := uuid.New()
 	params := db.InsertDocumentParams{
 		ID: id, TenantID: tenantID, VisitorID: by.visitorID, ContactChallengeID: by.challengeID, UploadedBy: by.userID,
@@ -146,29 +150,29 @@ func (s *Service) start(ctx context.Context, q *db.Queries, tenantID uuid.UUID, 
 	if f.Replaces != nil {
 		old, err := q.LockDocument(ctx, db.LockDocumentParams{TenantID: tenantID, ID: *f.Replaces})
 		if database.IsNotFound(err) || err == nil && !by.owns(old) {
-			return started{}, errNotReplaced
+			return Started{}, errNotReplaced
 		}
 		if err != nil {
-			return started{}, fmt.Errorf("lock earlier document: %w", err)
+			return Started{}, fmt.Errorf("lock earlier document: %w", err)
 		}
 		params.DocumentGroupID = old.DocumentGroupID
 		if params.Version, err = q.NextDocumentVersion(ctx, db.NextDocumentVersionParams{TenantID: tenantID, DocumentGroupID: old.DocumentGroupID}); err != nil {
-			return started{}, fmt.Errorf("next version: %w", err)
+			return Started{}, fmt.Errorf("next version: %w", err)
 		}
 	}
 	err := q.InsertDocument(ctx, params)
 	if database.IsUniqueViolation(err, "visitor_documents_tenant_id_document_group_id_version_key") {
-		return started{}, apperr.Conflict("DOCUMENT_REPLACED", "Somebody else is uploading a newer version of this document.")
+		return Started{}, apperr.Conflict("DOCUMENT_REPLACED", "Somebody else is uploading a newer version of this document.")
 	}
 	if err != nil {
-		return started{}, fmt.Errorf("insert document: %w", err)
+		return Started{}, fmt.Errorf("insert document: %w", err)
 	}
 	// Whatever happens next, somebody looks at this file again tomorrow.
 	if err := outbox.Add(ctx, q, s.Box, expiry(tenantID, id, s.Now().Add(abandonedAfter))); err != nil {
-		return started{}, err
+		return Started{}, err
 	}
 	upload, err := s.Store.PresignUpload(ctx, params.ObjectKey, f.MimeType, f.Size, uploadLink)
-	return started{ID: id, Version: params.Version, Upload: upload}, err
+	return Started{ID: id, Version: params.Version, Upload: upload}, err
 }
 
 type received struct {
@@ -236,6 +240,11 @@ func (s *Service) complete(ctx context.Context, d db.VisitorDocument, by owner) 
 		if err := outbox.Add(ctx, q, s.Box, next); err != nil {
 			return err
 		}
+		if got.good && by.visitorID != nil {
+			if err := attach(ctx, q, d, now); err != nil {
+				return err
+			}
+		}
 		return audit.Record(ctx, q, entry)
 	})
 	if err != nil {
@@ -245,6 +254,55 @@ func (s *Service) complete(ctx context.Context, d db.VisitorDocument, by owner) 
 		return "", errWrongFile
 	}
 	return quarantined, nil
+}
+
+// attach adds a new document to the visits of its visitor that are still ahead. Where an
+// earlier one was rejected, reception looks again.
+func attach(ctx context.Context, q *db.Queries, d db.VisitorDocument, now time.Time) error {
+	people, err := q.AttachToOpenBookings(ctx, db.AttachToOpenBookingsParams{TenantID: d.TenantID, VisitorID: *d.VisitorID, DocumentID: d.ID, Now: now})
+	if err != nil {
+		return fmt.Errorf("attach to bookings: %w", err)
+	}
+	if len(people) == 0 {
+		return nil
+	}
+	if err := q.ReopenIdentityReview(ctx, db.ReopenIdentityReviewParams{TenantID: d.TenantID, Ids: people}); err != nil {
+		return fmt.Errorf("reopen review: %w", err)
+	}
+	if err := q.KeepDocumentsUntilVisit(ctx, db.KeepDocumentsUntilVisitParams{TenantID: d.TenantID, DocumentID: &d.ID}); err != nil {
+		return fmt.Errorf("extend retention: %w", err)
+	}
+	return nil
+}
+
+// StartByVisitor allows the upload of a document by somebody who holds the link to a
+// booking of this visitor.
+func (s *Service) StartByVisitor(ctx context.Context, q *db.Queries, tenantID, visitorID uuid.UUID, f File) (Started, error) {
+	n, err := q.CountVisitorUploads(ctx, db.CountVisitorUploadsParams{TenantID: tenantID, VisitorID: visitorID, Since: s.Now().Add(-24 * time.Hour)})
+	if err != nil {
+		return Started{}, fmt.Errorf("count documents: %w", err)
+	}
+	if n >= maxPerContact {
+		return Started{}, errTooManyToday
+	}
+	return s.start(ctx, q, tenantID, owner{visitorID: &visitorID}, f)
+}
+
+// CompleteByVisitor is told that such an upload has finished.
+func (s *Service) CompleteByVisitor(ctx context.Context, tenantID, visitorID, id uuid.UUID) (string, error) {
+	by := owner{visitorID: &visitorID}
+	var d db.VisitorDocument
+	err := s.DB.InTenant(ctx, tenantID, func(q *db.Queries) (err error) {
+		d, err = q.GetDocument(ctx, db.GetDocumentParams{TenantID: tenantID, ID: id})
+		if database.IsNotFound(err) || err == nil && (!by.owns(d) || d.UploadedBy != nil) {
+			return apperr.NotFound
+		}
+		return err
+	})
+	if err != nil {
+		return "", err
+	}
+	return s.complete(ctx, d, by)
 }
 
 // reachable finds a document of a visitor whom the person may reach with a permission.
@@ -305,6 +363,18 @@ func (s *Service) open(ctx context.Context, p *rbac.Principal, id uuid.UUID) (op
 
 const maxReason = 300
 
+// EventIdentityRejected tells a visitor that reception did not accept the document for a visit.
+const EventIdentityRejected = "booking.identity_rejected"
+
+// IdentityRejected is the payload of EventIdentityRejected.
+type IdentityRejected struct {
+	BookingID uuid.UUID `json:"booking_id"`
+}
+
+func rejectedEvent(tenantID, bookingID uuid.UUID) outbox.Event {
+	return outbox.Event{TenantID: tenantID, Type: EventIdentityRejected, Payload: IdentityRejected{BookingID: bookingID}}
+}
+
 // review records a decision. A verified document can still be rejected, for example when it
 // turns out to be forged. A rejected one stays rejected: the visitor uploads another.
 func (s *Service) review(ctx context.Context, p *rbac.Principal, id uuid.UUID, decision, reason string) error {
@@ -332,11 +402,26 @@ func (s *Service) review(ctx context.Context, p *rbac.Principal, id uuid.UUID, d
 		if d.Replaced {
 			return errReplaced
 		}
-		if d.ReviewStatus != pending && (d.ReviewStatus != verified || decision != rejected) {
+		// A document that was verified for an earlier visit is verified again for the next.
+		if d.ReviewStatus == rejected || d.ReviewStatus == decision && !d.AwaitsReview {
 			return errReviewed
 		}
 		if err := q.ReviewDocument(ctx, db.ReviewDocumentParams{TenantID: p.TenantID, ID: id, ReviewStatus: decision}); err != nil {
 			return fmt.Errorf("review document: %w", err)
+		}
+		visits, err := q.RecordIdentityReview(ctx, db.RecordIdentityReviewParams{
+			TenantID: p.TenantID, DocumentID: id, Decision: decision, Reviewer: p.UserID, Now: params.Now,
+		})
+		if err != nil {
+			return fmt.Errorf("record identity review: %w", err)
+		}
+		for _, v := range visits {
+			if decision == rejected && v.IsPrimary {
+				// They can still send another before they come.
+				if err := outbox.Add(ctx, q, s.Box, rejectedEvent(p.TenantID, v.BookingID)); err != nil {
+					return err
+				}
+			}
 		}
 		if err := q.InsertDocumentReview(ctx, params); err != nil {
 			return fmt.Errorf("insert review: %w", err)

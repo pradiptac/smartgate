@@ -38,8 +38,8 @@ type Service struct {
 	Now      func() time.Time
 }
 
-// details is what reception enters.
-type details struct {
+// Details is what somebody enters about a visitor.
+type Details struct {
 	FullName     string  `json:"full_name"`
 	Organization *string `json:"organization"`
 	Mobile       *string `json:"mobile"`
@@ -57,7 +57,7 @@ type known struct {
 }
 
 // clean checks the details and returns the contacts in their canonical form.
-func (s *Service) clean(p apperr.Problems, tenantID uuid.UUID, in *details) []known {
+func (s *Service) clean(p apperr.Problems, tenantID uuid.UUID, in *Details) []known {
 	in.FullName = p.Text("full_name", in.FullName, 120)
 	in.Organization = p.OptionalText("organization", in.Organization, 120)
 	contacts := []known{}
@@ -115,7 +115,7 @@ func place(ctx context.Context, q *db.Queries, p *rbac.Principal, permission rba
 	return nil
 }
 
-func (s *Service) create(ctx context.Context, p *rbac.Principal, in details, locationID *uuid.UUID) (uuid.UUID, error) {
+func (s *Service) create(ctx context.Context, p *rbac.Principal, in Details, locationID *uuid.UUID) (uuid.UUID, error) {
 	if !p.Grants.CanSomewhere(rbac.VisitorCreate) {
 		return uuid.Nil, apperr.Forbidden
 	}
@@ -225,7 +225,7 @@ func lock(ctx context.Context, q *db.Queries, p *rbac.Principal, id uuid.UUID) (
 	return find(ctx, q, p, rbac.VisitorUpdate, id)
 }
 
-func (s *Service) update(ctx context.Context, p *rbac.Principal, id uuid.UUID, in details) error {
+func (s *Service) update(ctx context.Context, p *rbac.Principal, id uuid.UUID, in Details) error {
 	if !p.Grants.CanSomewhere(rbac.VisitorUpdate) {
 		return apperr.Forbidden
 	}

@@ -154,11 +154,11 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		// Only those who work with the visitor need to reach them.
-		var at rbac.Resource
-		if row.LocationID != nil {
-			at = rbac.Resource{CompanyID: *row.CompanyID, LocationID: *row.LocationID}
+		_, err = find(r.Context(), q, p, rbac.VisitorUpdate, id)
+		if err != nil && !errors.Is(err, apperr.NotFound) {
+			return err
 		}
-		views, err = s.views(r, q, p, p.Grants.Can(rbac.VisitorUpdate, at), []db.ListVisitorsRow{row})
+		views, err = s.views(r, q, p, err == nil, []db.ListVisitorsRow{row})
 		return err
 	})
 	if err != nil {
@@ -170,13 +170,13 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request) error {
 
 func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
-		details
+		Details
 		LocationID *uuid.UUID `json:"location_id"`
 	}
 	if err := httpx.DecodeJSON(w, r, &in); err != nil {
 		return err
 	}
-	id, err := s.create(r.Context(), rbac.FromContext(r.Context()), in.details, in.LocationID)
+	id, err := s.create(r.Context(), rbac.FromContext(r.Context()), in.Details, in.LocationID)
 	if err != nil {
 		return err
 	}
@@ -192,7 +192,7 @@ type match struct {
 // matches suggests visitors who may already be registered. It changes nothing: two people
 // can share a name, a family phone or an office address, so a person has to decide.
 func (s *Service) matches(w http.ResponseWriter, r *http.Request) error {
-	var in details
+	var in Details
 	if err := httpx.DecodeJSON(w, r, &in); err != nil {
 		return err
 	}
@@ -256,7 +256,7 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	var in details
+	var in Details
 	if err := httpx.DecodeJSON(w, r, &in); err != nil {
 		return err
 	}

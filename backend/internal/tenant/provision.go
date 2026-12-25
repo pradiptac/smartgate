@@ -52,6 +52,8 @@ func Provision(ctx context.Context, d *database.DB, box *secrets.Box, in NewTena
 	_, zoneErr := time.LoadLocation(in.Timezone)
 	problems := apperr.Problems{}
 	problems.Check(slugPattern.MatchString(in.Slug), "slug", "Use 3 to 63 lower-case letters, digits and hyphens.")
+	// These follow /public/ in the addresses of the API.
+	problems.Check(in.Slug != "bookings" && in.Slug != "passes", "slug", "This name is reserved. Choose another.")
 	problems.Check(strings.TrimSpace(in.Name) != "", "name", "Enter a name.")
 	problems.Check(strings.TrimSpace(in.AdminName) != "", "admin_name", "Enter a name.")
 	problems.Check(emailOK, "admin_email", "Enter a valid email address.")

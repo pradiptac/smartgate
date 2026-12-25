@@ -9,10 +9,14 @@ import (
 	"log/slog"
 
 	"github.com/pradiptac/smartgate/backend/internal/auth"
+	"github.com/pradiptac/smartgate/backend/internal/booking"
 	"github.com/pradiptac/smartgate/backend/internal/contact"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/document"
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
+	"github.com/pradiptac/smartgate/backend/internal/secrets"
+	"github.com/pradiptac/smartgate/backend/internal/visitor"
 )
 
 // Message is ready to send.
@@ -35,13 +39,20 @@ type Service struct {
 	Email       Sender
 	SMS         Sender
 	AdminWebURL string
+	// VisitorWebURL, Box and Visitors serve messages about bookings.
+	VisitorWebURL string
+	Box           *secrets.Box
+	Visitors      *visitor.Service
 }
 
 // Handlers lists the events that this package handles.
 func (s *Service) Handlers() map[string]outbox.Handler {
 	return map[string]outbox.Handler{
-		contact.EventChallenge: s.contactChallenge,
-		auth.EventPasswordLink: s.passwordLink,
+		contact.EventChallenge:         s.contactChallenge,
+		auth.EventPasswordLink:         s.passwordLink,
+		booking.EventTellHost:          s.tellHost,
+		booking.EventTellVisitor:       s.tellVisitor,
+		document.EventIdentityRejected: s.identityRejected,
 	}
 }
 

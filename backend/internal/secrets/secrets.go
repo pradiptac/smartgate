@@ -140,7 +140,15 @@ func NewTenantToken(tenantID uuid.UUID) (token string, hash []byte) {
 	return token, HashToken(token)
 }
 
-// TokenTenant reads the tenant ID from a token made by NewTenantToken. It only says where
+// DerivedTenantToken is a tenant token that can be made again from the same purpose and ID,
+// so a message can carry it later although only its hash is stored. Nobody can make one
+// without the lookup key.
+func (b *Box) DerivedTenantToken(tenantID uuid.UUID, purpose string, id uuid.UUID) (token string, hash []byte) {
+	token = hex.EncodeToString(tenantID[:]) + "." + base64.RawURLEncoding.EncodeToString(b.Lookup(tenantID, purpose, id.String()))
+	return token, HashToken(token)
+}
+
+// TokenTenant reads the tenant ID from a token with one in front. It only says where
 // to look the token up; it proves nothing.
 func TokenTenant(token string) (uuid.UUID, bool) {
 	prefix, _, ok := strings.Cut(token, ".")

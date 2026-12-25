@@ -1,15 +1,18 @@
-// Command worker does the work in the outbox: it sends messages, and checks and deletes files.
+// Command worker does the work in the outbox: it sends messages, and closes visits
+// whose time has passed, and checks and deletes files.
 package main
 
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"os"
 	"os/signal"
 	"sync"
 	"syscall"
 	"time"
 
+	"github.com/pradiptac/smartgate/backend/internal/booking"
 	"github.com/pradiptac/smartgate/backend/internal/config"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/document"
@@ -18,6 +21,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 	"github.com/pradiptac/smartgate/backend/internal/storage"
+	"github.com/pradiptac/smartgate/backend/internal/visitor"
 )
 
 func main() {
@@ -51,7 +55,10 @@ func run(log *slog.Logger) error {
 		Address: cfg.SMTPAddress, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, From: cfg.SMTPFrom,
 		AllowPlaintext: cfg.Environment == config.Development,
 	}
-	service := &notification.Service{DB: db, Email: email, AdminWebURL: cfg.AdminWebURL}
+	service := &notification.Service{
+		DB: db, Email: email, AdminWebURL: cfg.AdminWebURL, VisitorWebURL: cfg.VisitorWebURL,
+		Box: box, Visitors: &visitor.Service{DB: db, Box: box, Region: cfg.PhoneRegion, Now: time.Now},
+	}
 	if cfg.SMSProvider == "mailbox" {
 		service.SMS = &notification.MailboxSMS{SMTP: email}
 	} else {
@@ -64,10 +71,12 @@ func run(log *slog.Logger) error {
 		files.Scanner = malware.Development{}
 		log.Warn("no malware scanner is configured; only the EICAR test file will be found")
 	}
+	handlers := service.Handlers()
+	maps.Copy(handlers, (&booking.Worker{DB: db, Box: box, Now: time.Now}).Handlers())
 	// Two loops, so that a sign-in code never waits for a scan.
 	var loops sync.WaitGroup
 	for _, worker := range []*outbox.Worker{
-		{DB: db, Box: box, Handlers: service.Handlers(), Log: log, Now: time.Now},
+		{DB: db, Box: box, Handlers: handlers, Log: log, Now: time.Now},
 		{DB: db, Box: box, Handlers: files.Handlers(), Log: log, Now: time.Now, Timeout: document.HandlerTimeout},
 	} {
 		loops.Go(func() { worker.Run(ctx) })

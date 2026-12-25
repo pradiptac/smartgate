@@ -15,6 +15,7 @@ import (
 
 	"github.com/pradiptac/smartgate/backend/internal/apperr"
 	"github.com/pradiptac/smartgate/backend/internal/auth"
+	"github.com/pradiptac/smartgate/backend/internal/booking"
 	"github.com/pradiptac/smartgate/backend/internal/contact"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/device"
@@ -59,13 +60,17 @@ func New(d Dependencies) *chi.Mux {
 	visitors := &visitor.Service{DB: d.DB, Box: d.Box, Store: d.Store, Contacts: contacts, Region: d.PhoneRegion, Now: d.Now}
 	documents := &document.Service{DB: d.DB, Box: d.Box, Store: d.Store, Limiter: limiter, Tenants: tenants, Contacts: contacts, Now: d.Now}
 
+	bookings := &booking.Service{
+		DB: d.DB, Box: d.Box, Limiter: limiter, Tenants: tenants, Contacts: contacts, Visitors: visitors, Documents: documents, Now: d.Now,
+	}
+
 	r := chi.NewRouter()
 	r.Use(httpx.RequestDetails(d.TrustedProxies), httpx.Log, httpx.Recover, httpx.SecurityHeaders, middleware.Timeout(20*time.Second))
 	if len(d.AllowedOrigins) > 0 {
 		r.Use(cors.Handler(cors.Options{
 			AllowedOrigins: d.AllowedOrigins, AllowCredentials: true, MaxAge: 600,
 			AllowedMethods: []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete},
-			AllowedHeaders: []string{"Authorization", "Content-Type", "X-GatePass-Client"},
+			AllowedHeaders: []string{"Authorization", "Content-Type", "Idempotency-Key", "X-GatePass-Client"},
 			ExposedHeaders: []string{"X-Request-Id"},
 		}))
 	}
@@ -96,6 +101,7 @@ func New(d Dependencies) *chi.Mux {
 			units.PublicRoutes(r)
 			employees.PublicRoutes(r)
 			documents.PublicRoutes(r)
+			bookings.PublicRoutes(r)
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(authService.Require(true))
@@ -109,6 +115,7 @@ func New(d Dependencies) *chi.Mux {
 			employees.Routes(r)
 			visitors.Routes(r)
 			documents.Routes(r)
+			bookings.Routes(r)
 			(&role.Service{DB: d.DB}).Routes(r)
 			(&user.Service{DB: d.DB, Now: d.Now}).Routes(r)
 			(&device.Service{DB: d.DB, Now: d.Now}).Routes(r)

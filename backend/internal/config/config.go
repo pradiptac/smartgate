@@ -33,6 +33,7 @@ type Config struct {
 	TrustedProxies []netip.Prefix
 	AllowedOrigins []string
 	AdminWebURL    string
+	VisitorWebURL  string
 	PhoneRegion    string
 	SMTPAddress    string
 	SMTPUsername   string
@@ -72,6 +73,7 @@ func Load(binary Binary) (*Config, error) {
 		Environment:   optional("GATEPASS_ENV", Development),
 		ListenAddress: optional("GATEPASS_LISTEN", ":8080"),
 		AdminWebURL:   optional("GATEPASS_ADMIN_WEB_URL", "http://localhost:3000"),
+		VisitorWebURL: optional("GATEPASS_VISITOR_WEB_URL", "http://localhost:3002"),
 		PhoneRegion:   optional("GATEPASS_PHONE_REGION", "IN"),
 		SMTPAddress:   os.Getenv("GATEPASS_SMTP_ADDRESS"),
 		SMTPUsername:  os.Getenv("GATEPASS_SMTP_USERNAME"),

@@ -1,0 +1,206 @@
+package booking
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/pradiptac/smartgate/backend/internal/database"
+	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/outbox"
+	"github.com/pradiptac/smartgate/backend/internal/secrets"
+)
+
+// Events for the worker.
+const (
+	// EventTellHost sends a message to the meeting person, or to whoever answers for them.
+	EventTellHost = "booking.tell_host"
+	// EventTellVisitor sends a message to the visitor.
+	EventTellVisitor = "booking.tell_visitor"
+	// EventExpire closes a request that nobody answered.
+	EventExpire = "booking.expire"
+	// EventClose looks after the end of a visit whether anybody came.
+	EventClose = "booking.close"
+)
+
+// What a message is about.
+const (
+	AboutRequest   = "request"
+	AboutWaiting   = "waiting"
+	AboutCancelled = "cancelled"
+	AboutReceived  = "received"
+	AboutInvited   = "invited"
+	AboutApproved  = "approved"
+	AboutMoved     = "moved"
+	AboutRejected  = "rejected"
+	AboutExpired   = "expired"
+	AboutReminder  = "reminder"
+)
+
+const (
+	// jobAttempts keeps trying for about half a day.
+	jobAttempts = 40
+	// closeAfter leaves time for somebody who is late.
+	closeAfter = time.Hour
+)
+
+// HostMessage is the payload of EventTellHost. It names nobody: the worker reads who and
+// what when it sends, so that a message never says something that has changed meanwhile.
+type HostMessage struct {
+	BookingID  uuid.UUID `json:"booking_id"`
+	About      string    `json:"about"`
+	ApprovalID uuid.UUID `json:"approval_id,omitzero"`
+	// UserID is set when somebody has to answer in place of the meeting person.
+	UserID uuid.UUID `json:"user_id,omitzero"`
+}
+
+// VisitorMessage is the payload of EventTellVisitor.
+type VisitorMessage struct {
+	BookingID uuid.UUID `json:"booking_id"`
+	About     string    `json:"about"`
+	// Start is set on a reminder, which is dropped if the visit has moved.
+	Start time.Time `json:"start,omitzero"`
+}
+
+type expiry struct {
+	ApprovalID uuid.UUID `json:"approval_id"`
+}
+
+type closing struct {
+	BookingID uuid.UUID `json:"booking_id"`
+	End       time.Time `json:"end"`
+}
+
+func hostEvent(tenantID uuid.UUID, m HostMessage, notBefore, expires time.Time) outbox.Event {
+	return outbox.Event{TenantID: tenantID, Type: EventTellHost, Payload: m, NotBefore: notBefore, ExpiresAt: expires}
+}
+
+func tellVisitor(ctx context.Context, q *db.Queries, box *secrets.Box, tenantID, id uuid.UUID, about string) error {
+	return outbox.Add(ctx, q, box, outbox.Event{TenantID: tenantID, Type: EventTellVisitor, Payload: VisitorMessage{BookingID: id, About: about}})
+}
+
+// planVisit arranges what happens around an approved visit: a reminder a day before, or two
+// hours before if it is sooner, and a look afterwards whether anybody came.
+func (s *Service) planVisit(ctx context.Context, q *db.Queries, tenantID, id uuid.UUID, start, end time.Time) error {
+	for _, ahead := range []time.Duration{24 * time.Hour, 2 * time.Hour} {
+		at := start.Add(-ahead)
+		if at.Before(s.Now().Add(time.Hour)) {
+			continue // They have only just heard that the visit is approved.
+		}
+		if err := outbox.Add(ctx, q, s.Box, outbox.Event{
+			TenantID: tenantID, Type: EventTellVisitor, Payload: VisitorMessage{BookingID: id, About: AboutReminder, Start: start}, NotBefore: at, ExpiresAt: start,
+		}); err != nil {
+			return err
+		}
+		break
+	}
+	return outbox.Add(ctx, q, s.Box, outbox.Event{
+		TenantID: tenantID, Type: EventClose, Payload: closing{BookingID: id, End: end}, NotBefore: end.Add(closeAfter), MaxAttempts: jobAttempts,
+	})
+}
+
+// Reroute sends the open requests of a meeting person who can no longer answer to whoever
+// does so in their place. Call it after a change to their status or roles.
+func Reroute(ctx context.Context, q *db.Queries, tenantID, employeeID uuid.UUID) error {
+	open, err := q.ListUnanswerable(ctx, db.ListUnanswerableParams{TenantID: tenantID, EmployeeID: employeeID})
+	if err != nil {
+		return fmt.Errorf("list open requests: %w", err)
+	}
+	for _, o := range open {
+		m := HostMessage{BookingID: o.BookingID, About: AboutRequest, ApprovalID: o.ApprovalID}
+		if err := outbox.Add(ctx, q, nil, hostEvent(tenantID, m, time.Time{}, o.ExpiresAt)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Worker closes requests and visits whose time has passed.
+type Worker struct {
+	DB  *database.DB
+	Box *secrets.Box
+	Now func() time.Time
+}
+
+// Handlers returns what the worker can do.
+func (w *Worker) Handlers() map[string]outbox.Handler {
+	return map[string]outbox.Handler{EventExpire: w.expire, EventClose: w.close}
+}
+
+func (w *Worker) expire(ctx context.Context, d outbox.Delivery) error {
+	var in expiry
+	if err := json.Unmarshal(d.Payload, &in); err != nil {
+		return outbox.Permanent(fmt.Errorf("decode payload: %w", err))
+	}
+	return w.DB.InTenant(ctx, d.TenantID, func(q *db.Queries) error {
+		a, err := q.GetApproval(ctx, db.GetApprovalParams{TenantID: d.TenantID, ID: in.ApprovalID})
+		if err != nil {
+			return fmt.Errorf("find approval: %w", err)
+		}
+		b, err := lock(ctx, q, d.TenantID, a.BookingID)
+		if err != nil {
+			return err
+		}
+		// It may have been answered or replaced while this waited for the lock.
+		if a, err = q.GetApproval(ctx, db.GetApprovalParams{TenantID: d.TenantID, ID: in.ApprovalID}); err != nil {
+			return fmt.Errorf("read approval: %w", err)
+		}
+		if a.Decision != "pending" || b.Status != Pending {
+			return nil
+		}
+		if err := closeRequest(ctx, q, b, "withdrawn", nil, w.Now()); err != nil {
+			return err
+		}
+		if err := w.end(ctx, q, b, Expired, "expired"); err != nil {
+			return err
+		}
+		return tellVisitor(ctx, q, w.Box, d.TenantID, b.ID, AboutExpired)
+	})
+}
+
+func (w *Worker) close(ctx context.Context, d outbox.Delivery) error {
+	var in closing
+	if err := json.Unmarshal(d.Payload, &in); err != nil {
+		return outbox.Permanent(fmt.Errorf("decode payload: %w", err))
+	}
+	return w.DB.InTenant(ctx, d.TenantID, func(q *db.Queries) error {
+		b, err := lock(ctx, q, d.TenantID, in.BookingID)
+		if err != nil {
+			return err
+		}
+		if b.Status != Approved || !b.ScheduledEnd.Equal(in.End) {
+			return nil // Cancelled, or moved: then another event does this later.
+		}
+		came, err := q.HasVisitSession(ctx, db.HasVisitSessionParams{TenantID: d.TenantID, BookingID: b.ID})
+		if err != nil || came {
+			return err
+		}
+		return w.end(ctx, q, b, NoShow, "no_show")
+	})
+}
+
+func (w *Worker) end(ctx context.Context, q *db.Queries, b db.LockBookingRow, status, action string) error {
+	if err := q.SetBookingStatus(ctx, db.SetBookingStatusParams{TenantID: b.TenantID, ID: b.ID, Status: status}); err != nil {
+		return fmt.Errorf("set status: %w", err)
+	}
+	by := actor{kind: bySystem}
+	if err := addHistory(ctx, q, b.TenantID, b.ID, &b.Status, status, by, nil, w.Now()); err != nil {
+		return err
+	}
+	return by.record(ctx, q, b.TenantID, b.ID, action, map[string]any{"status": b.Status}, map[string]any{"status": status})
+}
+
+// closeRequest withdraws the open question to the meeting person, and ends a request for
+// another time that belongs to it.
+func closeRequest(ctx context.Context, q *db.Queries, b db.LockBookingRow, reschedule string, by *uuid.UUID, now time.Time) error {
+	if err := q.SupersedeApproval(ctx, db.SupersedeApprovalParams{TenantID: b.TenantID, BookingID: b.ID}); err != nil {
+		return fmt.Errorf("supersede approval: %w", err)
+	}
+	if err := q.CloseReschedule(ctx, db.CloseRescheduleParams{TenantID: b.TenantID, BookingID: b.ID, Status: reschedule, DecidedBy: by, Now: now}); err != nil {
+		return fmt.Errorf("close reschedule: %w", err)
+	}
+	return nil
+}

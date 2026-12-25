@@ -12,6 +12,7 @@ import (
 
 	"github.com/pradiptac/smartgate/backend/internal/apperr"
 	"github.com/pradiptac/smartgate/backend/internal/audit"
+	"github.com/pradiptac/smartgate/backend/internal/booking"
 	"github.com/pradiptac/smartgate/backend/internal/contact"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
@@ -347,6 +348,11 @@ func (s *Service) setStatus(ctx context.Context, p *rbac.Principal, id uuid.UUID
 		}
 		if status != active && row.UserID != nil {
 			if err := s.endAccess(ctx, q, p.TenantID, *row.UserID, "employee_"+status); err != nil {
+				return err
+			}
+		}
+		if status != active {
+			if err := booking.Reroute(ctx, q, p.TenantID, id); err != nil {
 				return err
 			}
 		}

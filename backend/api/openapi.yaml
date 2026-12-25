@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: GatePass 360 API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     The only copy of the API contract. Client types are generated from it, and the
     backend tests check every response against it.
@@ -729,6 +729,194 @@ paths:
                   items: { type: array, items: { $ref: '#/components/schemas/MeetingPerson' } }
                   more: { type: boolean, description: More people match. Type more of the name }
         default: { $ref: '#/components/responses/Error' }
+  /public/{tenantSlug}/categories:
+    get:
+      tags: [visitor]
+      operationId: listPublicCategories
+      summary: Types of visit to choose from
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/TenantSlug' }
+      responses:
+        '200':
+          description: Types
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/VisitCategory' } }
+        default: { $ref: '#/components/responses/Error' }
+  /public/{tenantSlug}/bookings:
+    post:
+      tags: [visitor]
+      operationId: submitBooking
+      summary: Ask for a visit
+      description: |
+        Takes the documents that were uploaded with the same verification into the visitor's
+        record. The answer never says whether the visitor was known already.
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/TenantSlug' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [location_id, meeting_employee_id, visitor, purpose, scheduled_start, scheduled_end]
+              properties:
+                location_id: { type: string, format: uuid }
+                purpose: { type: string, maxLength: 200 }
+                scheduled_start: { type: string, format: date-time }
+                scheduled_end: { type: string, format: date-time }
+                category_id: { type: string, format: uuid, nullable: true, description: The type of visit. It decides whether an identity document is needed }
+                companions:
+                  type: array
+                  maxItems: 10
+                  description: People who come along
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [full_name]
+                    properties:
+                      full_name: { type: string, maxLength: 120 }
+                meeting_employee_id: { type: string, format: uuid }
+                visitor:
+                  type: object
+                  additionalProperties: false
+                  required: [full_name, contact]
+                  properties:
+                    full_name: { type: string, maxLength: 120 }
+                    organization_name: { type: string, maxLength: 120, nullable: true }
+                    contact:
+                      type: object
+                      additionalProperties: false
+                      required: [type, value, verification_token]
+                      properties:
+                        type: { $ref: '#/components/schemas/ContactType' }
+                        value: { type: string }
+                        verification_token: { type: string, description: From the verification of this contact. It works once }
+                document_ids: { type: array, maxItems: 5, items: { type: string, format: uuid } }
+                privacy_notice_version: { type: integer, format: int32, nullable: true, description: The notice that the visitor accepted. Needed if there is one }
+      responses:
+        '201':
+          description: The request was sent to the meeting person
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [public_token]
+                properties:
+                  public_token: { type: string, description: The key to this booking. Whoever has it can follow and change the visit }
+        default: { $ref: '#/components/responses/Error' }
+  /public/bookings/{publicToken}:
+    get:
+      tags: [visitor]
+      operationId: getPublicBooking
+      summary: Follow a visit
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/PublicToken' }
+      responses:
+        '200':
+          description: The visit, without anybody's contact details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicBooking'
+        default: { $ref: '#/components/responses/Error' }
+  /public/bookings/{publicToken}/cancel:
+    post:
+      tags: [visitor]
+      operationId: cancelPublicBooking
+      summary: Call a visit off
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/PublicToken' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason: { type: string, maxLength: 300, nullable: true }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /public/bookings/{publicToken}/reschedule:
+    post:
+      tags: [visitor]
+      operationId: reschedulePublicBooking
+      summary: Ask for another time
+      description: |
+        The meeting person has to agree again, also if the visit was approved.
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/PublicToken' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reschedule'
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /public/bookings/{publicToken}/documents:
+    post:
+      tags: [visitor]
+      operationId: startBookingDocument
+      summary: Start the upload of an identity document for a visit
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/PublicToken' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [document_type, mime_type, file_size_bytes]
+              properties:
+                document_type: { $ref: '#/components/schemas/DocumentType' }
+                mime_type: { $ref: '#/components/schemas/DocumentMimeType' }
+                file_size_bytes: { type: integer, format: int64, minimum: 1, maximum: 10485760 }
+                replaces: { type: string, format: uuid }
+                privacy_notice_version: { type: integer, format: int32, nullable: true, description: Needed while privacy_notice of the booking is set }
+      responses:
+        '201':
+          description: Where to send the file
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentUpload'
+        default: { $ref: '#/components/responses/Error' }
+  /public/bookings/{publicToken}/documents/{id}/complete:
+    post:
+      tags: [visitor]
+      operationId: completeBookingDocument
+      summary: Tell that the file has been sent
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/PublicToken' }
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Where the file is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentStatus'
+        default: { $ref: '#/components/responses/Error' }
   /public/{tenantSlug}/documents/presign:
     post:
       tags: [visitor]
@@ -1134,6 +1322,392 @@ paths:
       responses:
         '204': { description: Done }
         default: { $ref: '#/components/responses/Error' }
+  /employee/bookings:
+    get:
+      tags: [employees]
+      operationId: listOwnBookings
+      summary: The caller's visits, the latest first (booking.read.own)
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: A page of visits
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Booking' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /employee/bookings/pending:
+    get:
+      tags: [employees]
+      operationId: listOwnPendingBookings
+      summary: Requests that wait for the caller's answer (booking.read.own)
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: A page of requests, the soonest visit first
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Booking' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /employee/visitors/upcoming:
+    get:
+      tags: [employees]
+      operationId: listOwnUpcomingBookings
+      summary: Approved visits still to come (booking.read.own)
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: A page of visits, the soonest first
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Booking' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /employee/bookings/{id}:
+    get:
+      tags: [employees]
+      operationId: getOwnBooking
+      summary: One of the caller's visits (booking.read.own)
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: The visit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDetail'
+        default: { $ref: '#/components/responses/Error' }
+  /employee/bookings/{id}/approve:
+    post:
+      tags: [employees]
+      operationId: approveBooking
+      summary: Approve a visit (booking.approve.own)
+      description: |
+        Only the meeting person can answer here.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingAnswer'
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /employee/bookings/{id}/reject:
+    post:
+      tags: [employees]
+      operationId: rejectBooking
+      summary: Decline a visit, with a reason (booking.reject.own)
+      description: |
+        Only the meeting person can answer here.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingAnswer'
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /employee/bookings/{id}/cancel:
+    post:
+      tags: [employees]
+      operationId: cancelOwnBooking
+      summary: Call a visit off (booking.reject.own)
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 300, description: The visitor sees it }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /employee/bookings/{id}/reschedule:
+    post:
+      tags: [employees]
+      operationId: rescheduleOwnBooking
+      summary: Move a visit (booking.approve.own)
+      description: |
+        The visit is approved at the new time.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reschedule'
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/bookings:
+    get:
+      tags: [reception]
+      operationId: listBookings
+      summary: Visits at the caller's locations (booking.read)
+      parameters:
+        - { name: from, in: query, description: Visits that end after this, schema: { type: string, format: date-time } }
+        - { name: to, in: query, description: Visits that start before this, schema: { type: string, format: date-time } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/BookingStatus' } }
+        - { name: location_id, in: query, schema: { type: string, format: uuid } }
+        - { name: visitor_id, in: query, schema: { type: string, format: uuid } }
+        - { name: needs_fallback, in: query, description: Only requests whose meeting person cannot answer, schema: { type: boolean } }
+        - { name: search, in: query, description: 'Part of the name of a visitor, an organization or a meeting person', schema: { type: string } }
+        - { name: order, in: query, schema: { type: string, enum: [soonest, newest] } }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: A page of visits
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Booking' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/bookings/{id}:
+    get:
+      tags: [reception]
+      operationId: getBooking
+      summary: One visit (booking.read)
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: The visit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDetail'
+        default: { $ref: '#/components/responses/Error' }
+  /reception/bookings/{id}/approve:
+    post:
+      tags: [reception]
+      operationId: approveBookingForHost
+      summary: Approve a visit (booking.approve.override)
+      description: |
+        For a meeting person who cannot answer. The comment is required, and says why.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingAnswer'
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/bookings/{id}/reject:
+    post:
+      tags: [reception]
+      operationId: rejectBookingForHost
+      summary: Decline a visit, with a reason (booking.approve.override)
+      description: |
+        For a meeting person who cannot answer. The comment is required, and says why.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingAnswer'
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/bookings/{id}/cancel:
+    post:
+      tags: [reception]
+      operationId: cancelBooking
+      summary: Call a visit off (booking.cancel)
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 300, description: The visitor sees it }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/bookings/{id}/reschedule:
+    post:
+      tags: [reception]
+      operationId: rescheduleBooking
+      summary: Move a visit (booking.update)
+      description: |
+        The meeting person has to agree again, also if the visit was approved.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reschedule'
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /employee/invitations:
+    post:
+      tags: [employees]
+      operationId: inviteVisitor
+      summary: Invite a visitor (booking.create and booking.approve.own)
+      description: |
+        The visit is approved at once. The visitor gets a link to send an identity document.
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [location_id, purpose, scheduled_start, scheduled_end, visitor]
+              properties:
+                location_id: { type: string, format: uuid }
+                purpose: { type: string, maxLength: 200 }
+                scheduled_start: { type: string, format: date-time }
+                scheduled_end: { type: string, format: date-time }
+                category_id: { type: string, format: uuid, nullable: true, description: The type of visit. It decides whether an identity document is needed }
+                companions:
+                  type: array
+                  maxItems: 10
+                  description: People who come along
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [full_name]
+                    properties:
+                      full_name: { type: string, maxLength: 120 }
+                visitor: { $ref: '#/components/schemas/VisitorFields' }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/walk-ins:
+    post:
+      tags: [reception]
+      operationId: createWalkIn
+      summary: Book a registered visitor (booking.create and visitor.create)
+      description: |
+        The meeting person still has to approve the visit.
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [location_id, purpose, scheduled_end, visitor_id, meeting_employee_id]
+              properties:
+                location_id: { type: string, format: uuid }
+                purpose: { type: string, maxLength: 200 }
+                scheduled_start: { type: string, format: date-time, nullable: true, description: Leave it out for a visitor who is here now }
+                scheduled_end: { type: string, format: date-time }
+                category_id: { type: string, format: uuid, nullable: true, description: The type of visit. It decides whether an identity document is needed }
+                companions:
+                  type: array
+                  maxItems: 10
+                  description: People who come along
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [full_name]
+                    properties:
+                      full_name: { type: string, maxLength: 120 }
+                visitor_id: { type: string, format: uuid }
+                meeting_employee_id: { type: string, format: uuid }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/visit-categories:
+    get:
+      tags: [reception]
+      operationId: listVisitCategories
+      summary: Types of visit to choose from (booking.create)
+      responses:
+        '200':
+          description: Types
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/VisitCategory' } }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/booking-policy:
+    get:
+      tags: [organization]
+      operationId: getBookingPolicy
+      summary: Rules for booking visits (settings.manage)
+      responses:
+        '200':
+          description: The rules
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingPolicy'
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      tags: [organization]
+      operationId: updateBookingPolicy
+      summary: Change the rules for booking visits (settings.manage)
+      description: |
+        A changed privacy notice becomes a new version, which visitors accept from then on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingPolicy'
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
   /admin/roles:
     get:
       tags: [access]
@@ -1412,6 +1986,14 @@ components:
     TenantSlug: { name: tenantSlug, in: path, required: true, schema: { type: string } }
     Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     Cursor: { name: cursor, in: query, description: next_cursor of the previous page, schema: { type: string } }
+    PublicToken: { name: publicToken, in: path, required: true, schema: { type: string } }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: |
+        A random value, the same when a request is repeated because its answer got lost. The
+        repeated request then finds the booking of the first one. It works for 24 hours.
+      schema: { type: string, minLength: 8, maxLength: 200 }
   requestBodies:
     Login:
       required: true
@@ -1710,7 +2292,7 @@ components:
     VisitorDocument:
       type: object
       additionalProperties: false
-      required: [id, group_id, version, document_type, mime_type, file_size_bytes, scan_status, review_status, replaced, reviews, uploaded_at, retention_until, deleted_at, created_at]
+      required: [id, group_id, version, document_type, mime_type, file_size_bytes, scan_status, review_status, replaced, awaits_review, reviews, uploaded_at, retention_until, deleted_at, created_at]
       properties:
         id: { type: string, format: uuid }
         group_id: { type: string, format: uuid, description: The same for every version of a document }
@@ -1721,6 +2303,7 @@ components:
         scan_status: { $ref: '#/components/schemas/ScanStatus' }
         review_status: { $ref: '#/components/schemas/ReviewStatus' }
         replaced: { type: boolean, description: A newer version passed its safety check }
+        awaits_review: { type: boolean, description: 'It was never reviewed, or was verified before a visit that is still to come was booked' }
         reviews: { type: array, items: { $ref: '#/components/schemas/DocumentReview' } }
         uploaded_at: { type: string, format: date-time, nullable: true }
         retention_until: { type: string, format: date-time, nullable: true }
@@ -1748,6 +2331,211 @@ components:
         mime_type: { $ref: '#/components/schemas/DocumentMimeType' }
         uploaded_at: { type: string, format: date-time }
         location_name: { type: string, nullable: true }
+    VisitCategory:
+      type: object
+      additionalProperties: false
+      required: [id, name, requires_document]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        requires_document: { type: boolean }
+    BookingStatus: { type: string, enum: [pending_approval, approved, rejected, cancelled, expired, no_show, completed] }
+    Booking:
+      type: object
+      additionalProperties: false
+      required: [id, status, source, purpose, category, scheduled_start, scheduled_end, location, meeting_person, organization, people, request, needs_fallback, decision, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/BookingStatus' }
+        source: { type: string, enum: [online, invitation, reception, walk_in] }
+        purpose: { type: string }
+        category: { type: string, nullable: true }
+        scheduled_start: { type: string, format: date-time }
+        scheduled_end: { type: string, format: date-time }
+        location:
+          type: object
+          additionalProperties: false
+          required: [id, name, timezone]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            timezone: { type: string }
+        meeting_person:
+          type: object
+          additionalProperties: false
+          required: [id, full_name, department]
+          properties:
+            id: { type: string, format: uuid }
+            full_name: { type: string }
+            department: { type: string, nullable: true }
+        organization: { type: string, nullable: true, description: Of the main visitor }
+        people: { type: array, items: { $ref: '#/components/schemas/BookingPerson' } }
+        request: { $ref: '#/components/schemas/BookingRequest' }
+        needs_fallback: { type: boolean, description: 'The meeting person cannot answer, so somebody else has to' }
+        decision: { $ref: '#/components/schemas/BookingDecision' }
+        created_at: { type: string, format: date-time }
+    BookingDetail:
+      type: object
+      additionalProperties: false
+      required: [id, status, source, purpose, category, scheduled_start, scheduled_end, location, meeting_person, organization, people, request, needs_fallback, decision, created_at, history]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/BookingStatus' }
+        source: { type: string, enum: [online, invitation, reception, walk_in] }
+        purpose: { type: string }
+        category: { type: string, nullable: true }
+        scheduled_start: { type: string, format: date-time }
+        scheduled_end: { type: string, format: date-time }
+        location:
+          type: object
+          additionalProperties: false
+          required: [id, name, timezone]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            timezone: { type: string }
+        meeting_person:
+          type: object
+          additionalProperties: false
+          required: [id, full_name, department]
+          properties:
+            id: { type: string, format: uuid }
+            full_name: { type: string }
+            department: { type: string, nullable: true }
+        organization: { type: string, nullable: true, description: Of the main visitor }
+        people: { type: array, items: { $ref: '#/components/schemas/BookingPerson' } }
+        request: { $ref: '#/components/schemas/BookingRequest' }
+        needs_fallback: { type: boolean, description: 'The meeting person cannot answer, so somebody else has to' }
+        decision: { $ref: '#/components/schemas/BookingDecision' }
+        created_at: { type: string, format: date-time }
+        history:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [from_status, to_status, changed_by, reason, created_at]
+            properties:
+              from_status: { type: string, nullable: true }
+              to_status: { type: string }
+              changed_by: { type: string, nullable: true, description: Empty for the visitor and for the system }
+              reason: { type: string, nullable: true }
+              created_at: { type: string, format: date-time }
+    BookingPerson:
+      type: object
+      additionalProperties: false
+      required: [visitor_id, full_name, is_primary, identity_status]
+      properties:
+        visitor_id: { type: string, format: uuid }
+        full_name: { type: string }
+        is_primary: { type: boolean, description: The one who booked or was invited }
+        identity_status: { type: string, enum: [not_required, pending, verified, rejected], description: The check of the identity document for this visit }
+    BookingRequest:
+      type: object
+      nullable: true
+      description: The question that waits for the meeting person's answer
+      additionalProperties: false
+      required: [id, expires_at, moved]
+      properties:
+        id: { type: string, format: uuid }
+        expires_at: { type: string, format: date-time }
+        moved:
+          type: object
+          nullable: true
+          description: Set if the question is about another time
+          additionalProperties: false
+          required: [from_start, from_end, by, reason]
+          properties:
+            from_start: { type: string, format: date-time }
+            from_end: { type: string, format: date-time }
+            by: { type: string, enum: [visitor, staff] }
+            reason: { type: string, nullable: true }
+    BookingDecision:
+      type: object
+      nullable: true
+      description: The latest answer. After a move, it was about the earlier time
+      additionalProperties: false
+      required: [decision, comment, decided_by, is_override, decided_at]
+      properties:
+        decision: { type: string, enum: [approved, rejected] }
+        comment: { type: string, nullable: true }
+        decided_by: { type: string }
+        is_override: { type: boolean, description: Somebody else answered for the meeting person }
+        decided_at: { type: string, format: date-time }
+    BookingAnswer:
+      type: object
+      additionalProperties: false
+      required: [request_id]
+      properties:
+        request_id: { type: string, format: uuid, description: 'The request that the person saw. If the visit has moved since, the answer is refused' }
+        comment: { type: string, maxLength: 300, nullable: true, description: The visitor sees it }
+    Reschedule:
+      type: object
+      additionalProperties: false
+      required: [scheduled_start, scheduled_end]
+      properties:
+        scheduled_start: { type: string, format: date-time }
+        scheduled_end: { type: string, format: date-time }
+        reason: { type: string, maxLength: 300, nullable: true }
+    PublicBooking:
+      type: object
+      additionalProperties: false
+      required: [status, tenant, location, meeting_person, purpose, scheduled_start, scheduled_end, people, answer_by, comment, changeable, identity, privacy_notice]
+      properties:
+        status: { $ref: '#/components/schemas/BookingStatus' }
+        tenant:
+          type: object
+          additionalProperties: false
+          required: [name, slug, brand_color]
+          properties:
+            name: { type: string }
+            slug: { type: string }
+            brand_color: { type: string, nullable: true }
+        location:
+          type: object
+          additionalProperties: false
+          required: [name, address, timezone]
+          properties:
+            name: { type: string }
+            address: { $ref: '#/components/schemas/Address' }
+            timezone: { type: string }
+        meeting_person:
+          type: object
+          additionalProperties: false
+          required: [full_name, designation]
+          properties:
+            full_name: { type: string }
+            designation: { type: string, nullable: true }
+        purpose: { type: string }
+        scheduled_start: { type: string, format: date-time }
+        scheduled_end: { type: string, format: date-time }
+        people: { type: integer, format: int64 }
+        answer_by: { type: string, format: date-time, nullable: true, description: When the request expires }
+        comment: { type: string, nullable: true, description: From whoever answered }
+        changeable: { type: boolean, description: Whether the visit can still be moved or cancelled }
+        identity:
+          type: object
+          additionalProperties: false
+          required: [state, reason]
+          properties:
+            state: { type: string, enum: [not_required, missing, checking, waiting, refused, verified, rejected], description: refused means that the file failed its safety check }
+            reason: { type: string, nullable: true }
+        privacy_notice:
+          type: object
+          nullable: true
+          description: What the visitor has to accept before sending a document
+          additionalProperties: false
+          required: [text, version]
+          properties:
+            text: { type: string }
+            version: { type: integer, format: int32 }
+    BookingPolicy:
+      type: object
+      additionalProperties: false
+      required: [booking_enabled, approval_expiry_hours, privacy_notice]
+      properties:
+        booking_enabled: { type: boolean, description: Whether visitors can book online }
+        approval_expiry_hours: { type: integer, format: int32, minimum: 1, maximum: 720 }
+        privacy_notice: { type: string, maxLength: 5000, nullable: true }
     VisitorPolicy:
       type: object
       additionalProperties: false

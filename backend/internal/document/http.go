@@ -49,7 +49,7 @@ func (s *Service) contactOwner(ctx context.Context, q *db.Queries, tenantID uuid
 
 func (s *Service) publicStart(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
-		file
+		File
 		Token string `json:"verification_token"`
 	}
 	if err := s.Limiter.Check(r.Context(), publicUploadIP, audit.RequestFrom(r.Context()).IP.String()); err != nil {
@@ -62,10 +62,10 @@ func (s *Service) publicStart(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.DecodeJSON(w, r, &in); err != nil {
 		return err
 	}
-	if err := in.check(); err != nil {
+	if err := in.Check(); err != nil {
 		return err
 	}
-	var out started
+	var out Started
 	err = s.DB.InTenant(r.Context(), t.ID, func(q *db.Queries) error {
 		by, err := s.contactOwner(r.Context(), q, t.ID, in.Token)
 		if err != nil {
@@ -78,7 +78,7 @@ func (s *Service) publicStart(w http.ResponseWriter, r *http.Request) error {
 		if n >= maxPerContact {
 			return errTooMany
 		}
-		out, err = s.start(r.Context(), q, t.ID, by, in.file)
+		out, err = s.start(r.Context(), q, t.ID, by, in.File)
 		return err
 	})
 	if err != nil {
@@ -166,15 +166,15 @@ func (s *Service) staffStart(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	var in file
+	var in File
 	if err := httpx.DecodeJSON(w, r, &in); err != nil {
 		return err
 	}
-	if err := in.check(); err != nil {
+	if err := in.Check(); err != nil {
 		return err
 	}
 	p := rbac.FromContext(r.Context())
-	var out started
+	var out Started
 	err = s.DB.InTenant(r.Context(), p.TenantID, func(q *db.Queries) error {
 		if err := visitor(r.Context(), q, p, rbac.VisitorUpdate, visitorID); err != nil {
 			return err
@@ -226,6 +226,7 @@ type documentView struct {
 	ScanStatus     string       `json:"scan_status"`
 	ReviewStatus   string       `json:"review_status"`
 	Replaced       bool         `json:"replaced"`
+	AwaitsReview   bool         `json:"awaits_review"`
 	Reviews        []reviewView `json:"reviews"`
 	UploadedAt     *time.Time   `json:"uploaded_at"`
 	RetentionUntil *time.Time   `json:"retention_until"`
@@ -268,7 +269,8 @@ func (s *Service) history(w http.ResponseWriter, r *http.Request) error {
 			item := documentView{
 				ID: d.ID, GroupID: d.DocumentGroupID, Version: d.Version, DocumentType: d.DocumentType, MimeType: d.MimeType,
 				FileSizeBytes: d.FileSizeBytes, ScanStatus: d.ScanStatus, ReviewStatus: d.ReviewStatus, Replaced: d.Replaced,
-				Reviews: []reviewView{}, UploadedAt: d.UploadedAt, RetentionUntil: d.RetentionUntil, DeletedAt: d.DeletedAt, CreatedAt: d.CreatedAt,
+				AwaitsReview: d.AwaitsReview && !d.Replaced && usable(d) == nil,
+				Reviews:      []reviewView{}, UploadedAt: d.UploadedAt, RetentionUntil: d.RetentionUntil, DeletedAt: d.DeletedAt, CreatedAt: d.CreatedAt,
 			}
 			item.Reviews = append(item.Reviews, of[d.ID]...)
 			items = append(items, item)
