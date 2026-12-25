@@ -40,6 +40,8 @@ The number on the pass, such as `BP9J-X6ZD`, is for reading out to reception. It
 | Reception replaces a pass | The old code stops working in the same transaction |
 | Reception withdraws a pass | It stops working. The visit stays approved |
 | Somebody comes in | Used. It works again only for leaving |
+| They leave | Over. It works no more ([ADR-0010](ADR-0010-gates.md)) |
+| The visitor is put on the restriction list | Withdrawn |
 | The visit is over and the pass was not used | Expired |
 
 The database refuses to move or cancel a booking that still has a working pass, and to issue a

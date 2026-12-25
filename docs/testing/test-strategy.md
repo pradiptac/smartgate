@@ -7,6 +7,7 @@
 | Files | Go, VersityGW | Links, uploads and deletion against a real storage service |
 | Client packages | Vitest | Session renewal, sign-in forms, times in other time zones, colour contrast, security headers |
 | Passes | Go, Playwright, jsQR | Every state of a pass, double use in parallel, printed names in twelve scripts, and the code on the screen read back by a scanner library |
+| Gates | Go, Playwright | Every refusal, 20 entries and exits in parallel, entry against withdrawal, repeated requests, devices, exceptions, restrictions, and a pass read by a simulated camera |
 | Mobile | Jest | Sign-in and secure storage |
 | End to end | Playwright | Real API, worker, database, mailbox, storage, ClamAV and browser, with accessibility checks |
 

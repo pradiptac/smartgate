@@ -41,6 +41,8 @@ in such cases.
 | 8 | Contact verification is at both `/auth/visitor/challenge` (11.1) and `/public/{slug}/visitor-challenge` (11.2) | Two contracts for one operation | Kept 11.1 |
 | 9 | OpenAPI lives in `backend/api/` (10.1) and `docs/api/` (24.2) | Two sources drift | `backend/api/openapi.yaml` is the only copy |
 | 10 | `registered_devices` and `gate_devices` both appear (9.2) without a definition | Ambiguous | The first is a phone or browser that signs in; the second is a peripheral at a gate |
+| 11 | A supervisor may authorize an exception (6.5), but not which checks it may skip, and no permission for it (8) | An exception could let in anybody | It replaces the scan and no other check. Added `gate.exception.authorize`. [ADR-0010](../decisions/ADR-0010-gates.md) |
+| 12 | Who is inside is at both `/reception/visitors/inside` (11.4) and `/gate/current-inside` (11.5) | Two contracts for one list | Kept the second. Reception may read it too |
 
 ### Missing from the blueprint, added when the phase arrives
 

@@ -10,7 +10,7 @@ names. The backend decides; menus that hide a button are a convenience.
 | HR administrator | | Employees, and reading visits |
 | Reception | | Visitors, documents, bookings, passes, gate work |
 | Security | | Gate work at assigned gates |
-| Security supervisor | | Security, plus devices and manual exits |
+| Security supervisor | | Security, plus devices and entries and exits without a scan |
 | Employee | | Own invitations and approvals |
 | Auditor | | Reads everything, changes nothing |
 
@@ -41,4 +41,11 @@ The exact lists are in `backend/internal/rbac/permissions.go`. Tenants can add r
 - Whoever has the code of a pass sees that pass. The code cannot move or cancel the visit.
 - Reception replaces, withdraws and prints passes at its own locations. Designs and the times
   at which passes work belong to administrators.
+- Scanning needs three things: the permission, a role that covers the gate, and a device that was
+  approved for that gate.
+- Letting somebody in or out without a scan needs a permission of its own and a reason. It skips
+  no other check.
+- Reception and guards see that a visitor is restricted. Only administrators see why, and only they
+  change the list.
+- An employee sees which of their own visitors are inside.
 - Every change is in the audit log with who, what, before and after.

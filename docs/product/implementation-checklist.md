@@ -111,15 +111,40 @@ Left out on purpose:
 - A logo on passes. It needs an upload and its checks; the organization's name and colour are
   there.
 - Another design for each type of visit. Types of visit have no screen yet.
-- Opening a gate. `pass.Service.Use` spends a pass and is tested; Phase 6 calls it.
+
+## Phase 6: reception and gates (Prompt 8)
+
+- [x] Scan and decision are separate: a scan alone lets nobody in ([how](../decisions/ADR-0010-gates.md))
+- [x] Photo, host, purpose and times are shown before the decision
+- [x] Entry and exit in one transaction each, tried 20 times in parallel
+- [x] A repeated confirmation counts once
+- [x] Each kind of refusal has its own message, and is recorded
+- [x] Permission, assigned gate and approved device are checked for every scan
+- [x] Browsers as gate devices, approved and revoked by a supervisor
+- [x] Code reader and camera. The end-to-end test reads a pass with a simulated camera
+- [x] Entry and exit without a scan, with a permission and a reason. No other check is skipped
+- [x] People who come without a booking: registered, approved by the host and let in
+- [x] A visit cannot be cancelled or moved once somebody is inside, enforced by the database
+- [x] Leaving completes the visit
+- [x] Restriction list, checked when booking, approving, issuing passes and at the gate
+- [x] Putting somebody on the list withdraws their passes
+- [x] Today's visitors and who is inside, for reception
+- [x] Emergency register that prints and says how old it is
+- [x] Search visits by contact and pass number
+- [x] Activity at the gates, and audit entries
+
+Left out on purpose:
+
+- Telling the host that a visitor has arrived, and warnings about visitors who stay too long.
+  They come with notifications (Prompt 13). Late visitors are marked on the lists.
+- Different rules for each gate, and supervisors signing off exceptions. The tables exist.
+- A warning when one code is scanned at two gates at once. Only one gets in, and the other scan is
+  in the activity list.
+- Working without a connection. A gate that cannot reach the server lets nobody in through
+  GatePass.
 
 ## Later phases
 
-- [ ] Phase 6: reception and gates (Prompt 8), with the emergency register
-  - A visit cannot be cancelled or moved once somebody is inside
-  - Leaving completes the visit. Until then, visits without an entry end as "nobody came"
-  - Check the restriction list when a visitor books and at the gate
-  - Withdraw the passes of somebody who is put on the restriction list
 - [ ] Phase 7: full portals and apps (Prompts 9 to 12)
 - [ ] Phase 8: reports, billing
 - [ ] Phase 9: hardening and deployment. Write `docs/operations/backup-recovery.md` and

@@ -2,8 +2,8 @@
 
 Covers what is built: sign-in, access control, visitor contact verification, messages and
 tenant isolation, organization and employee management,
-visitors and their documents ([details](document-security.md)), booking and approval, and
-visitor passes. Gates are added with Phase 6. Open risks are in
+visitors and their documents ([details](document-security.md)), booking and approval, visitor
+passes, and gates. Open risks are in
 the [risk register](risk-register.md).
 
 | Attacker | Tries to | Stopped by | Test |
@@ -29,6 +29,12 @@ the [risk register](risk-register.md).
 | Anyone | Guess or alter the code of a pass | 256-bit token, limits per address, the same answer for every wrong code | `pass_test.go` |
 | Somebody with a picture of an old code | Come in with it | Replaced, withdrawn, expired and used passes are refused. The database allows one working pass per person | `pass_test.go`, `rules_test.go`, `passes.spec.ts` |
 | Two people with the same code | Come in at the same moment | Spending a pass is one conditional update, tried 20 times in parallel | `pass_test.go` |
+| Two gates | Let in one pass at the same moment | The booking is locked, unique indexes behind it, 20 scans in parallel | `gate_test.go` |
+| Guard | Scan at home, at another gate or on a private phone | Role for the gate, and a device approved for it. Both are read again for each scan | `gate_test.go` |
+| Thief of a gate device | Go on scanning | Revoking ends its sessions at once | `gate_test.go`, `gate.spec.ts` |
+| Supervisor | Let in somebody who should be refused, as an exception | An exception replaces only the scan. Reason and name are kept | `gate_test.go` |
+| Blocked visitor | Book again, or use a pass they have | Checked when booking, approving, issuing and at the gate. The database refuses the entry | `gate_test.go`, `rules_test.go` |
+| Guard | Try codes until one works | 300 scans in 5 minutes for each person, 256-bit tokens, every refusal recorded | `gate_test.go` |
 | Finder of a pass | Learn about the visitor | No contacts, photograph or document. After the visit, no name either | `pass_test.go` |
 | Visitor without an identity check | Get a visitor card | Printing is refused until reception has checked the document | `pass_test.go` |
 | Holder of a database copy | Use tokens or codes from it | Hashes only; pending messages are encrypted | `auth_test.go`, `visitor_test.go` |
@@ -36,10 +42,11 @@ the [risk register](risk-register.md).
 ## Known limits
 
 - Whoever has the code of a pass can use it until somebody else does. The operator has to
-  compare the person with the pass (Phase 6).
+  compare the person with the photograph. GatePass shows it and cannot check that they did.
+- A visitor without a photograph can be let in. The screen says that there is none.
 - Somebody with a database copy and `GATEPASS_LOOKUP_KEY` can compute links and codes.
-- Blocked visitors can still book: restrictions exist in the database but nothing checks them
-  yet.
+- A blocked visitor can come back with another number and address, or as somebody's companion
+  under any name. Reception sees visitors with the same name.
 - Verification codes are limited to 30 an hour from one address. A busy reception desk that
   verifies every visitor shares that limit with the visitors on its network.
 - An attacker inside the 10-second grace period can use a stolen refresh token once

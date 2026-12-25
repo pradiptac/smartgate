@@ -8,14 +8,15 @@ a map. Tables without an API yet are marked.
 | `00002` tenants and billing | tenants, settings, domains, plans, subscriptions, invoices | Public settings only |
 | `00003` organization | companies, locations, buildings, floors, departments, employees, gates, desks | Yes, except gates and desks |
 | `00004` identity and access | users, sessions, MFA, roles, scopes, devices, contact challenges | Yes |
-| `00005` visitors | visitors, contacts, documents, reviews, restrictions | Yes, except restrictions |
+| `00005` visitors | visitors, contacts, documents, reviews, restrictions | Yes |
 | `00006` bookings and passes | bookings, visitors on a booking, approvals, passes, templates | Yes |
-| `00007` physical access | visit sessions, gate events, policies, gate hardware | Phase 6 |
+| `00007` physical access | visit sessions, gate events, policies, gate hardware | Visits and events |
 | `00008` platform services | audit, outbox, notifications, webhooks, privacy requests | Audit, outbox and email |
 | `00009` organization rules | None. Adds floor status and the approver rule | Yes |
 | `00010` visitor documents | None. Adds the owner of an upload and the rules below | Yes |
 | `00011` booking rules | None. Adds the rules below and the order of the history | Yes |
 | `00012` pass rules | None. Adds why a pass was withdrawn and the rules below | Yes |
+| `00013` gate rules | None. Adds a permission, a hint for restricted contacts and the rules below | Yes |
 
 ## Rules that the database itself enforces
 
@@ -35,4 +36,8 @@ a map. Tables without an API yet are marked.
   ([ADR-0009](../decisions/ADR-0009-visitor-passes.md)).
 - The file of a checked document cannot change, and a document cannot move to another
   visitor. Checks and reviews change only along the allowed paths.
+- An entry needs a pass that was spent on it, an approved visit at that location, a checked
+  identity, an open gate for entries and a visitor who is not blocked. It never changes
+  afterwards, and a visit ends once ([ADR-0010](../decisions/ADR-0010-gates.md)).
+- Once somebody has come in, a booking can only be completed, and only when nobody is inside.
 - A rejection, a manual exit and an exception need a reason.

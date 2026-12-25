@@ -13,6 +13,8 @@ counsel before launch.
 | A replaced photograph | Not at all | Deleted within seconds |
 | Bookings, their purpose and comments | No limit yet | To decide with the legal review |
 | Passes and their history, with the remarks of staff | No limit yet | To decide with the legal review |
+| Entries, exits and refused scans | No limit yet | To decide with the legal review |
+| Restriction list with its reasons, past entries too | No limit yet | To decide with the legal review |
 | Audit log | No limit yet | To decide with the legal review |
 
 A changed period applies to documents that are uploaded afterwards.
@@ -37,6 +39,10 @@ notice, nothing is asked. GatePass supplies no text: what it must say is a legal
   the rest.
 - The code of a pass contains no personal data. The page behind it shows a name, host and place
   while the pass is good, and none of them afterwards. A saved or printed pass keeps them.
+- The restriction list keeps a hash and a hint such as `t•••@example.com`, not the contact. The
+  reason is a free text about a person: administrators should write only what is needed.
+- The emergency register shows names and photographs of visitors who are inside, to reception and
+  guards. Printed copies have to be destroyed by whoever printed them.
 - The audit log says which fields of a visitor changed, never what they contained, because
   it can never be erased.
 
