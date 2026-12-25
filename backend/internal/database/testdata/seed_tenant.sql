@@ -58,7 +58,7 @@ BEGIN
 
     INSERT INTO visitor_bookings (tenant_id, visitor_id, employee_id, location_id, category_id, source, purpose, scheduled_start, scheduled_end, status, submitted_at, decided_at)
         VALUES (t, vis, emp, loc, cat, 'online', 'Meeting', now(), now() + interval '1 hour', 'approved', now(), now()) RETURNING id INTO bk;
-    INSERT INTO booking_visitors (tenant_id, booking_id, visitor_id, is_primary) VALUES (t, bk, vis, true) RETURNING id INTO bv;
+    INSERT INTO booking_visitors (tenant_id, booking_id, visitor_id, is_primary, identity_review_status) VALUES (t, bk, vis, true, 'not_required') RETURNING id INTO bv;
     INSERT INTO booking_approvals (tenant_id, booking_id, approver_employee_id, expires_at) VALUES (t, bk, emp, now() + interval '1 day');
     INSERT INTO booking_status_history (tenant_id, booking_id, to_status) VALUES (t, bk, 'approved');
     INSERT INTO booking_attachments (tenant_id, booking_visitor_id, document_id) VALUES (t, bv, doc);
@@ -74,6 +74,7 @@ BEGIN
     INSERT INTO gate_device_assignments (tenant_id, device_id, gate_id, assigned_by) VALUES (t, dev, gate, usr);
     INSERT INTO access_policies (tenant_id, name) VALUES (t, 'Policy') RETURNING id INTO pol;
     INSERT INTO access_policy_rules (tenant_id, policy_id, effect) VALUES (t, pol, 'allow');
+    UPDATE visitor_passes SET status = 'consumed' WHERE id = pass;
     INSERT INTO visit_sessions (tenant_id, booking_id, booking_visitor_id, pass_id, location_id, checked_in_at, checked_in_gate_id)
         VALUES (t, bk, bv, pass, loc, now(), gate) RETURNING id INTO visit;
     INSERT INTO gate_events (tenant_id, event_type, direction, decision_code, visit_session_id, booking_id, pass_id, gate_id, operator_user_id)

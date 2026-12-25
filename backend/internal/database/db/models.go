@@ -862,6 +862,7 @@ type VisitorRestriction struct {
 	LiftedAt        *time.Time
 	LiftedBy        *uuid.UUID
 	CreatedAt       time.Time
+	ContactHint     *string
 }
 
 type VisitorVehicle struct {

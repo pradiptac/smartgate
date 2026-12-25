@@ -103,12 +103,14 @@ type Reach struct {
 	Companies   []uuid.UUID
 	Locations   []uuid.UUID
 	Departments []uuid.UUID
+	// Gates are single gates. They say nothing about people or bookings, so only lists of
+	// what happened at gates use them.
+	Gates []uuid.UUID
 }
 
-// Reach returns where the user holds a permission. A scope of one gate is left out: it
-// says nothing about people or bookings.
+// Reach returns where the user holds a permission.
 func (g Grants) Reach(p Permission) Reach {
-	reach := Reach{Companies: []uuid.UUID{}, Locations: []uuid.UUID{}, Departments: []uuid.UUID{}}
+	reach := Reach{Companies: []uuid.UUID{}, Locations: []uuid.UUID{}, Departments: []uuid.UUID{}, Gates: []uuid.UUID{}}
 	for _, grant := range g {
 		if !slices.Contains(grant.Permissions, p) {
 			continue
@@ -123,6 +125,24 @@ func (g Grants) Reach(p Permission) Reach {
 			case DepartmentScope:
 				reach.Departments = append(reach.Departments, s.ID)
 			case GateScope:
+				reach.Gates = append(reach.Gates, s.ID)
+			}
+		}
+	}
+	return reach
+}
+
+// Around is Reach for lists of who is inside. Somebody who works at one gate has to know
+// about everybody at its location.
+func (g Grants) Around(p Permission) Reach {
+	reach := g.Reach(p)
+	for _, grant := range g {
+		if !slices.Contains(grant.Permissions, p) {
+			continue
+		}
+		for _, s := range grant.Scopes {
+			if s.Type == GateScope {
+				reach.Locations = append(reach.Locations, s.within.LocationID)
 			}
 		}
 	}

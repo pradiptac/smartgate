@@ -16,7 +16,7 @@ import (
 const checkIn = `
 	INSERT INTO visit_sessions (tenant_id, booking_id, booking_visitor_id, pass_id, location_id, checked_in_at, checked_in_gate_id)
 	SELECT p.tenant_id, p.booking_id, p.booking_visitor_id, p.id, g.location_id, now(), g.id
-	FROM visitor_passes p JOIN gates g ON g.tenant_id = p.tenant_id WHERE p.status = 'active'`
+	FROM visitor_passes p JOIN gates g ON g.tenant_id = p.tenant_id WHERE p.pass_number = 'P-1'`
 
 func TestOnlyOneOfManySimultaneousEntriesSucceeds(t *testing.T) {
 	t.Parallel()
@@ -62,10 +62,11 @@ func TestEveryoneOnABookingCanBeInside(t *testing.T) {
 	seed(t, d.Owner, "tenant-a")
 	exec(t, d.Owner, `
 		WITH friend AS (INSERT INTO visitors (tenant_id, full_name) SELECT tenant_id, 'Friend' FROM visitors RETURNING id, tenant_id),
-		     person AS (INSERT INTO booking_visitors (tenant_id, booking_id, visitor_id)
-		                SELECT f.tenant_id, b.id, f.id FROM friend f JOIN visitor_bookings b ON b.tenant_id = f.tenant_id RETURNING *)
+		     person AS (INSERT INTO booking_visitors (tenant_id, booking_id, visitor_id, identity_review_status)
+		                SELECT f.tenant_id, b.id, f.id, 'not_required' FROM friend f JOIN visitor_bookings b ON b.tenant_id = f.tenant_id RETURNING *)
 		INSERT INTO visitor_passes (tenant_id, booking_id, booking_visitor_id, pass_number, token_hash, valid_from, valid_until)
 		SELECT tenant_id, booking_id, id, 'P-2', sha256('friend'), now(), now() + interval '1 hour' FROM person`)
+	exec(t, d.Owner, "UPDATE visitor_passes SET status = 'consumed' WHERE pass_number = 'P-2'")
 	exec(t, d.Owner, `
 		INSERT INTO visit_sessions (tenant_id, booking_id, booking_visitor_id, pass_id, location_id, checked_in_at, checked_in_gate_id)
 		SELECT p.tenant_id, p.booking_id, p.booking_visitor_id, p.id, g.location_id, now(), g.id
@@ -113,12 +114,62 @@ func TestDatabaseRejectsInvalidChanges(t *testing.T) {
 		"document outside the tenant's folder":   {"UPDATE visitor_documents SET object_key = 'tenant/other/visitor-documents/1'", checkViolation},
 		"entry event without a pass":             {"INSERT INTO gate_events (tenant_id, event_type, direction, decision_code, gate_id, operator_user_id) SELECT g.tenant_id, 'entry', 'entry', 'OK', g.id, u.id FROM gates g, users u", checkViolation},
 		"finished outbox event keeps its secret": {"UPDATE outbox_events SET status = 'delivered', finished_at = now(), secret_ciphertext = 'x'", checkViolation},
+		"exit through another location's gate":   {branch + "UPDATE visit_sessions SET status = 'checked_out', checked_out_at = now(), checked_out_gate_id = (SELECT id FROM gates WHERE name = 'Elsewhere')", checkViolation},
+		"exit through a gate for entries":        {"UPDATE gates SET gate_type = 'entry'; UPDATE visit_sessions SET status = 'checked_out', checked_out_at = now(), checked_out_gate_id = checked_in_gate_id", checkViolation},
+		"time of an entry changed":               {"UPDATE visit_sessions SET checked_in_at = checked_in_at - interval '1 hour'", checkViolation},
+		"visit cancelled after somebody came":    {"UPDATE visitor_bookings SET status = 'cancelled'", checkViolation},
+		"visit moved after somebody came":        {"UPDATE visitor_bookings SET scheduled_end = scheduled_end + interval '1 day'", checkViolation},
+		"visit completed with somebody inside":   {"UPDATE visitor_bookings SET status = 'completed'", checkViolation},
+		"restriction by contact without a hint":  {"INSERT INTO visitor_restrictions (tenant_id, contact_hmac, restriction_type, reason, created_by) SELECT tenant_id, sha256('x'), 'blocked', 'Test', id FROM users", checkViolation},
 		"role scope without a unit":              {"INSERT INTO role_scopes (tenant_id, user_role_id) SELECT tenant_id, id FROM user_roles", checkViolation},
 	} {
 		t.Run(name, func(t *testing.T) {
 			// Several statements in one Exec form one transaction.
 			if _, err := d.Owner.Exec(context.Background(), test.sql); code(err) != test.code {
 				t.Fatalf("got %v, want code %s", err, test.code)
+			}
+		})
+	}
+}
+
+// branch adds a second location with a gate.
+const branch = `WITH l AS (INSERT INTO locations (tenant_id, company_id, name, timezone) SELECT tenant_id, id, 'Branch', 'UTC' FROM companies RETURNING id, tenant_id)
+	INSERT INTO gates (tenant_id, location_id, name, gate_type) SELECT tenant_id, id, 'Elsewhere', 'both' FROM l; `
+
+// The rules for an entry hold whatever the code above the database does.
+func TestDatabaseRejectsEntries(t *testing.T) {
+	t.Parallel()
+	d := testkit.NewDatabase(t)
+	seed(t, d.Owner, "tenant-a")
+	exec(t, d.Owner, "ALTER TABLE gate_events DISABLE TRIGGER append_only; DELETE FROM gate_event_reviews; DELETE FROM gate_events; DELETE FROM visit_sessions")
+	const enter = "; INSERT INTO visit_sessions (tenant_id, booking_id, booking_visitor_id, pass_id, location_id, checked_in_at, checked_in_gate_id) " +
+		"SELECT p.tenant_id, p.booking_id, p.booking_visitor_id, p.id, b.location_id, now(), g.id " +
+		"FROM visitor_passes p JOIN visitor_bookings b ON b.id = p.booking_id JOIN gates g ON g.tenant_id = p.tenant_id WHERE g.name "
+	const blocked = "UPDATE visitor_restrictions SET restriction_type = 'blocked'"
+	const byContact = `INSERT INTO visitor_restrictions (tenant_id, contact_hmac, contact_hint, restriction_type, reason, created_by)
+		SELECT c.tenant_id, c.lookup_hmac, 'x', 'blocked', 'Test', u.id FROM visitor_contacts c, users u`
+	for name, test := range map[string]struct {
+		sql, gate string
+		ok        bool
+	}{
+		"allowed":                    {"SELECT 1", "<> 'Elsewhere'", true},
+		"identity not checked":       {"UPDATE booking_visitors SET identity_review_status = 'pending'", "<> 'Elsewhere'", false},
+		"gate for exits":             {"UPDATE gates SET gate_type = 'exit'", "<> 'Elsewhere'", false},
+		"gate out of use":            {"UPDATE gates SET is_active = false", "<> 'Elsewhere'", false},
+		"gate of another location":   {branch, "= 'Elsewhere'", false},
+		"blocked":                    {blocked, "<> 'Elsewhere'", false},
+		"blocked by contact":         {byContact, "<> 'Elsewhere'", false},
+		"blocked until earlier":      {blocked + ", starts_at = now() - interval '2 days', ends_at = now() - interval '1 day'", "<> 'Elsewhere'", true},
+		"blocked, and lifted":        {blocked + ", lifted_at = now(), lifted_by = created_by", "<> 'Elsewhere'", true},
+		"cancelled visit, used pass": {"UPDATE visitor_bookings SET status = 'cancelled'", "<> 'Elsewhere'", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tx, err := d.Owner.Begin(context.Background())
+			testkit.Must(t, err)
+			defer func() { _ = tx.Rollback(context.Background()) }()
+			_, err = tx.Exec(context.Background(), test.sql+enter+test.gate)
+			if test.ok != (err == nil) || err != nil && code(err) != checkViolation {
+				t.Fatalf("got %v", err)
 			}
 		})
 	}

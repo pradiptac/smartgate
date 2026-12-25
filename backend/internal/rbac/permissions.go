@@ -42,6 +42,7 @@ const (
 	GateScan               Permission = "gate.scan"
 	GateEntryAuthorize     Permission = "gate.entry.authorize"
 	GateExitAuthorize      Permission = "gate.exit.authorize"
+	GateExceptionAuthorize Permission = "gate.exception.authorize"
 	GateEventRead          Permission = "gate.event.read"
 	DeviceRegister         Permission = "device.register"
 	DeviceManage           Permission = "device.manage"
@@ -61,7 +62,7 @@ var All = []Permission{
 	BookingRead, BookingReadOwn, BookingUpdate, BookingCancel, BookingApproveOwn,
 	BookingRejectOwn, BookingApproveOverride, PassRead, PassIssue, PassRevoke,
 	PassTemplateManage, GateManage, GateScan, GateEntryAuthorize, GateExitAuthorize,
-	GateEventRead, DeviceRegister, DeviceManage, EmergencyRead, ReportRead, ReportExport,
+	GateExceptionAuthorize, GateEventRead, DeviceRegister, DeviceManage, EmergencyRead, ReportRead, ReportExport,
 	AuditRead, BillingManage,
 }
 
@@ -120,8 +121,8 @@ var SystemRoles = []SystemRole{
 	},
 	{
 		Key: RoleSecuritySupervisor, Name: "Security supervisor",
-		Description: "Security, plus devices and visits that need a manual exit.",
-		Permissions: append([]Permission{PassRead, DeviceManage, VisitorManualCheckout, ReportRead}, gateOperator...),
+		Description: "Security, plus devices and people who come or leave without a scan.",
+		Permissions: append([]Permission{PassRead, DeviceManage, GateExceptionAuthorize, VisitorManualCheckout, ReportRead}, gateOperator...),
 	},
 	{
 		Key: RoleEmployee, Name: "Employee",
