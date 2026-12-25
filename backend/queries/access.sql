@@ -94,6 +94,9 @@ WHERE u.tenant_id = @tenant_id
 ORDER BY lower(u.display_name), u.id
 LIMIT @page_size;
 
+-- name: GetUser :one
+SELECT id, display_name, status, employee_id FROM users WHERE tenant_id = @tenant_id AND id = @id;
+
 -- name: LockUser :one
 SELECT id, display_name, status, employee_id FROM users
 WHERE tenant_id = @tenant_id AND id = @id

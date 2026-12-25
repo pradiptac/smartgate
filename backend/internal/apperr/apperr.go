@@ -2,7 +2,13 @@
 // reported as INTERNAL and its text goes only to the log.
 package apperr
 
-import "net/http"
+import (
+	"net/http"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
 
 // Error is an expected failure with a stable code.
 type Error struct {
@@ -40,6 +46,25 @@ func (p Problems) Check(ok bool, field, message string) {
 	if _, exists := p[field]; !ok && !exists {
 		p[field] = message
 	}
+}
+
+// Text tidies the spaces in a line of text, and records a problem if it is empty, too
+// long, or holds line breaks or other characters that cannot be seen.
+func (p Problems) Text(field, value string, limit int) string {
+	value = strings.TrimSpace(value)
+	p.Check(utf8.ValidString(value) && !strings.ContainsFunc(value, unicode.IsControl), field, "Remove line breaks and hidden characters.")
+	value = strings.Join(strings.Fields(value), " ")
+	p.Check(value != "" && utf8.RuneCountInString(value) <= limit, field, "Enter up to "+strconv.Itoa(limit)+" characters.")
+	return value
+}
+
+// OptionalText is Text for something that may be left out. Blank text counts as left out.
+func (p Problems) OptionalText(field string, value *string, limit int) *string {
+	if value == nil || strings.TrimSpace(*value) == "" {
+		return nil
+	}
+	text := p.Text(field, *value, limit)
+	return &text
 }
 
 // Err returns nil when nothing was recorded.

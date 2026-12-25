@@ -158,6 +158,34 @@ func (q *Queries) GetLocationResource(ctx context.Context, arg GetLocationResour
 	return i, err
 }
 
+const getUser = `-- name: GetUser :one
+SELECT id, display_name, status, employee_id FROM users WHERE tenant_id = $1 AND id = $2
+`
+
+type GetUserParams struct {
+	TenantID uuid.UUID
+	ID       uuid.UUID
+}
+
+type GetUserRow struct {
+	ID          uuid.UUID
+	DisplayName string
+	Status      string
+	EmployeeID  *uuid.UUID
+}
+
+func (q *Queries) GetUser(ctx context.Context, arg GetUserParams) (GetUserRow, error) {
+	row := q.db.QueryRow(ctx, getUser, arg.TenantID, arg.ID)
+	var i GetUserRow
+	err := row.Scan(
+		&i.ID,
+		&i.DisplayName,
+		&i.Status,
+		&i.EmployeeID,
+	)
+	return i, err
+}
+
 const insertRole = `-- name: InsertRole :one
 INSERT INTO roles (tenant_id, key, name, description, is_system, requires_mfa)
 VALUES ($1, $2, $3, $4, $5, $6)

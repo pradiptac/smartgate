@@ -109,6 +109,33 @@ func TestDatabaseRejectsInvalidChanges(t *testing.T) {
 	}
 }
 
+// decide records what the meeting person decided about the seeded booking.
+const decide = "UPDATE booking_approvals SET decision = 'approved', decided_at = now(), decided_by = "
+
+func TestOnlyTheActiveMeetingPersonApproves(t *testing.T) {
+	t.Parallel()
+	d := testkit.NewDatabase(t)
+	seed(t, d.Owner, "tenant-a")
+	ctx := context.Background()
+	const link = "UPDATE users SET employee_id = (SELECT id FROM employees LIMIT 1); "
+	const undo = "; UPDATE booking_approvals SET decision = 'pending', decided_at = NULL, decided_by = NULL, is_override = false, comment = NULL"
+	user := "(SELECT id FROM users LIMIT 1)"
+	exec(t, d.Owner, link+decide+user+undo)
+	for name, sql := range map[string]string{
+		"inactive employee":  "UPDATE employees SET status = 'inactive'; " + decide + user,
+		"suspended employee": "UPDATE employees SET status = 'suspended'; " + decide + user,
+		"somebody else":      "UPDATE users SET employee_id = NULL; " + decide + user,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := d.Owner.Exec(ctx, sql); code(err) != checkViolation {
+				t.Fatalf("got %v, want code %s", err, checkViolation)
+			}
+		})
+	}
+	// An administrator can step in, but only openly.
+	exec(t, d.Owner, "UPDATE employees SET status = 'inactive'; "+decide+user+", is_override = true, comment = 'Host has left'")
+}
+
 func TestUnknownCodeCanBeRecordedAsDenied(t *testing.T) {
 	t.Parallel()
 	d := testkit.NewDatabase(t)

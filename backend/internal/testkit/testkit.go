@@ -312,18 +312,24 @@ func Bearer(token string) Option {
 	return func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+token) }
 }
 
+// CSV is a request body that is sent as it is.
+type CSV string
+
 // Do calls the API and checks the response against the contract.
 func (e *Env) Do(t testing.TB, method, path string, body any, options ...Option) *Response {
 	t.Helper()
 	var payload []byte
-	if body != nil {
+	contentType := "application/json"
+	if text, ok := body.(CSV); ok {
+		payload, contentType = []byte(text), "text/csv"
+	} else if body != nil {
 		var err error
 		payload, err = json.Marshal(body)
 		Must(t, err)
 	}
 	r := httptest.NewRequestWithContext(t.Context(), method, "/api/v1"+path, bytes.NewReader(payload))
 	if body != nil {
-		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Content-Type", contentType)
 	}
 	for _, option := range options {
 		option(r)
@@ -382,7 +388,7 @@ func (tn *Tenant) NewUser(t testing.TB, name, role string, scopes ...rbac.Scope)
 	hash := passwordHash()
 	owner := db.New(tn.env.Owner)
 	var err error
-	u.EmployeeID, err = owner.InsertEmployee(ctx, db.InsertEmployeeParams{TenantID: tn.TenantID, CompanyID: tn.CompanyID, FullName: name, WorkEmail: &u.Email})
+	u.EmployeeID, err = owner.InsertEmployee(ctx, db.InsertEmployeeParams{TenantID: tn.TenantID, CompanyID: tn.CompanyID, FullName: name, WorkEmail: &u.Email, AcceptsVisitors: true})
 	Must(t, err)
 	u.ID, err = owner.InsertUser(ctx, db.InsertUserParams{
 		TenantID: tn.TenantID, DisplayName: name, Status: "active", PasswordHash: &hash, EmployeeID: &u.EmployeeID,

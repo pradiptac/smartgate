@@ -13,34 +13,37 @@ import (
 )
 
 const insertCompany = `-- name: InsertCompany :one
-INSERT INTO companies (tenant_id, name) VALUES ($1, $2) RETURNING id
+INSERT INTO companies (tenant_id, name, legal_name) VALUES ($1, $2, $3) RETURNING id
 `
 
 type InsertCompanyParams struct {
-	TenantID uuid.UUID
-	Name     string
+	TenantID  uuid.UUID
+	Name      string
+	LegalName *string
 }
 
 func (q *Queries) InsertCompany(ctx context.Context, arg InsertCompanyParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, insertCompany, arg.TenantID, arg.Name)
+	row := q.db.QueryRow(ctx, insertCompany, arg.TenantID, arg.Name, arg.LegalName)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
 }
 
 const insertEmployee = `-- name: InsertEmployee :one
-INSERT INTO employees (tenant_id, company_id, department_id, full_name, designation, work_email, work_mobile)
-VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id
+INSERT INTO employees (tenant_id, company_id, department_id, employee_code, full_name, designation, work_email, work_mobile, accepts_visitors)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id
 `
 
 type InsertEmployeeParams struct {
-	TenantID     uuid.UUID
-	CompanyID    uuid.UUID
-	DepartmentID *uuid.UUID
-	FullName     string
-	Designation  *string
-	WorkEmail    *string
-	WorkMobile   *string
+	TenantID        uuid.UUID
+	CompanyID       uuid.UUID
+	DepartmentID    *uuid.UUID
+	EmployeeCode    *string
+	FullName        string
+	Designation     *string
+	WorkEmail       *string
+	WorkMobile      *string
+	AcceptsVisitors bool
 }
 
 func (q *Queries) InsertEmployee(ctx context.Context, arg InsertEmployeeParams) (uuid.UUID, error) {
@@ -48,10 +51,12 @@ func (q *Queries) InsertEmployee(ctx context.Context, arg InsertEmployeeParams) 
 		arg.TenantID,
 		arg.CompanyID,
 		arg.DepartmentID,
+		arg.EmployeeCode,
 		arg.FullName,
 		arg.Designation,
 		arg.WorkEmail,
 		arg.WorkMobile,
+		arg.AcceptsVisitors,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -82,14 +87,17 @@ func (q *Queries) InsertGate(ctx context.Context, arg InsertGateParams) (uuid.UU
 }
 
 const insertLocation = `-- name: InsertLocation :one
-INSERT INTO locations (tenant_id, company_id, name, timezone) VALUES ($1, $2, $3, $4) RETURNING id
+INSERT INTO locations (tenant_id, company_id, name, code, timezone, address)
+VALUES ($1, $2, $3, $4, $5, $6) RETURNING id
 `
 
 type InsertLocationParams struct {
 	TenantID  uuid.UUID
 	CompanyID uuid.UUID
 	Name      string
+	Code      *string
 	Timezone  string
+	Address   json.RawMessage
 }
 
 func (q *Queries) InsertLocation(ctx context.Context, arg InsertLocationParams) (uuid.UUID, error) {
@@ -97,7 +105,9 @@ func (q *Queries) InsertLocation(ctx context.Context, arg InsertLocationParams) 
 		arg.TenantID,
 		arg.CompanyID,
 		arg.Name,
+		arg.Code,
 		arg.Timezone,
+		arg.Address,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)

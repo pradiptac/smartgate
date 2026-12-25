@@ -98,7 +98,7 @@ func demo(ctx context.Context, d *database.DB, box *secrets.Box, actor string) e
 	}, func(q *db.Queries, p tenant.Provisioned) error {
 		for _, person := range people {
 			employeeID, err := q.InsertEmployee(ctx, db.InsertEmployeeParams{
-				TenantID: p.TenantID, CompanyID: p.CompanyID, FullName: person.name, WorkEmail: &person.email,
+				TenantID: p.TenantID, CompanyID: p.CompanyID, FullName: person.name, WorkEmail: &person.email, AcceptsVisitors: true,
 			})
 			if err != nil {
 				return err

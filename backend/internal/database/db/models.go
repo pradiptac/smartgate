@@ -244,6 +244,7 @@ type Floor struct {
 	Level      int32
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+	Status     string
 }
 
 type Gate struct {

@@ -55,7 +55,9 @@ func (s *Service) register(ctx context.Context, p *rbac.Principal, in registrati
 		if err != nil {
 			return fmt.Errorf("find location: %w", err)
 		}
-		if !s.worksAt(p, location) {
+		// Someone who is limited to a single gate of the location may ask too. Registering
+		// grants nothing, since a supervisor still has to approve.
+		if !p.Grants.CanWithin(rbac.DeviceRegister, rbac.Resource{CompanyID: location.CompanyID, LocationID: location.LocationID}) {
 			return apperr.Forbidden
 		}
 		if id, err = q.InsertDevice(ctx, db.InsertDeviceParams{
@@ -70,20 +72,6 @@ func (s *Service) register(ctx context.Context, p *rbac.Principal, in registrati
 		return s.record(ctx, q, p, "device.registered", id, in)
 	})
 	return id, credential, err
-}
-
-// worksAt also accepts someone who is limited to a single gate of the location.
-// Registering grants nothing, since a supervisor still has to approve.
-func (s *Service) worksAt(p *rbac.Principal, location db.GetLocationResourceRow) bool {
-	at := rbac.Resource{CompanyID: location.CompanyID, LocationID: location.LocationID}
-	if p.Grants.Can(rbac.DeviceRegister, at) {
-		return true
-	}
-	return slices.ContainsFunc(p.Grants, func(g rbac.Grant) bool {
-		return slices.Contains(g.Permissions, rbac.DeviceRegister) && slices.ContainsFunc(g.Scopes, func(scope rbac.Scope) bool {
-			return scope.Resource().LocationID == location.LocationID
-		})
-	})
 }
 
 func (s *Service) lock(ctx context.Context, q *db.Queries, p *rbac.Principal, id uuid.UUID) (db.LockDeviceRow, error) {

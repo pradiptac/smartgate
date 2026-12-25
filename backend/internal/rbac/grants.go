@@ -79,6 +79,56 @@ func (g Grants) Can(p Permission, r Resource) bool {
 	})
 }
 
+// CanWithin reports whether the user holds a permission for a unit or for something inside
+// it. Use it to show the units around the ones that a user works with.
+func (g Grants) CanWithin(p Permission, r Resource) bool {
+	return g.Can(p, r) || slices.ContainsFunc(g, func(grant Grant) bool {
+		return slices.Contains(grant.Permissions, p) &&
+			slices.ContainsFunc(grant.Scopes, func(s Scope) bool { return r.contains(s.within) })
+	})
+}
+
+// contains reports whether other lies in r: everything known about r is true of other.
+func (r Resource) contains(other Resource) bool {
+	return r != Resource{} &&
+		(r.CompanyID == uuid.Nil || r.CompanyID == other.CompanyID) &&
+		(r.LocationID == uuid.Nil || r.LocationID == other.LocationID) &&
+		(r.DepartmentID == uuid.Nil || r.DepartmentID == other.DepartmentID) &&
+		(r.GateID == uuid.Nil || r.GateID == other.GateID)
+}
+
+// Reach is where a permission applies, in a form that a query can use as a filter.
+type Reach struct {
+	Everywhere  bool
+	Companies   []uuid.UUID
+	Locations   []uuid.UUID
+	Departments []uuid.UUID
+}
+
+// Reach returns where the user holds a permission. A scope of one gate is left out: it
+// says nothing about people or bookings.
+func (g Grants) Reach(p Permission) Reach {
+	reach := Reach{Companies: []uuid.UUID{}, Locations: []uuid.UUID{}, Departments: []uuid.UUID{}}
+	for _, grant := range g {
+		if !slices.Contains(grant.Permissions, p) {
+			continue
+		}
+		reach.Everywhere = reach.Everywhere || grant.TenantWide
+		for _, s := range grant.Scopes {
+			switch s.Type {
+			case CompanyScope:
+				reach.Companies = append(reach.Companies, s.ID)
+			case LocationScope:
+				reach.Locations = append(reach.Locations, s.ID)
+			case DepartmentScope:
+				reach.Departments = append(reach.Departments, s.ID)
+			case GateScope:
+			}
+		}
+	}
+	return reach
+}
+
 // CanSomewhere reports whether the user holds a permission for anything at all. Use it to
 // reject a request early, never as the only check on a particular resource.
 func (g Grants) CanSomewhere(p Permission) bool {
