@@ -29,8 +29,8 @@ A test fails if any table with a `tenant_id` column lacks RLS or a policy.
   only selects where credentials are checked; it grants nothing.
 - **Refresh tokens** contain the tenant ID as a prefix. The hash covers the whole
   string, so changing the prefix makes the token unknown.
-- **Pass tokens** must be opaque, so they will need a second narrow definer function
-  in Phase 5.
+- **Links to bookings and pass tokens** begin with the tenant ID in the same way. It is random
+  and names nobody ([ADR-0009](ADR-0009-visitor-passes.md)).
 
 ## Consequences
 

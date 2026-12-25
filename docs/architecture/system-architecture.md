@@ -1,6 +1,6 @@
 # System architecture
 
-What exists after Phase 4. The target is blueprint sections 4, 10, 12 and 13; the reasons
+What exists after Phase 5. The target is blueprint sections 4, 10, 12 and 13; the reasons
 are in the [decision records](../decisions).
 
 ```text
@@ -33,6 +33,9 @@ rules and its handlers and calls sqlc queries inside `database.DB.InTenant`, whi
 transaction and sets the tenant. Business changes, their audit entry and their outbox
 events are written in that same transaction.
 
+`internal/paper` draws passes and cards as PDF and SVG. It turns text into outlines with the
+fonts it carries, so names in Indian scripts look right on every printer.
+
 Every request passes, in order: request ID and client address, panic recovery, security
 headers, authentication, permission and scope check, handler. Errors have one shape and
 carry the request ID that appears in the logs.
@@ -42,7 +45,7 @@ carry the request ID that appears in the logs.
 | Package | Holds |
 | --- | --- |
 | `packages/api-client` | Types generated from `openapi.yaml`, error handling, the session |
-| `packages/web-ui` | Sign-in, page header and navigation, account page, form controls, uploads, times at a location, theme, security headers |
+| `packages/web-ui` | Sign-in, page header and navigation, account page, form controls, uploads, times at a location, codes, list of passes, theme, security headers |
 | `packages/design-tokens` | Colours shared with the mobile apps |
 
 - The access token lives in memory. After a reload the session is renewed from the
@@ -52,6 +55,8 @@ carry the request ID that appears in the logs.
   that handle files may connect to the storage.
 - A visitor follows a booking at `/{tenant}/booking#{token}`. The token is behind the `#`, so
   the web server never sees it ([ADR-0008](../decisions/ADR-0008-booking-and-approval.md)).
+  A pass is at `/p#{token}`, which is also what its code says
+  ([ADR-0009](../decisions/ADR-0009-visitor-passes.md)).
 - Times of a visit are entered and shown as clocks show them at the location, wherever the
   reader is.
 - Forms that edit records in `admin-web` use React Hook Form and Zod. The server checks

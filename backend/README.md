@@ -10,6 +10,7 @@ are in [docs/decisions](../docs/decisions).
 | `api/openapi.yaml` | The API contract. Tests check every response against it. |
 | `migrations/` | The schema, applied in order. Never edit one that has been released. |
 | `queries/` | SQL that sqlc turns into `internal/database/db`. |
+| `internal/paper` | Draws PDF and SVG pages. Its fonts, Archivo and Noto, are under the SIL Open Font License, in `fonts/OFL.txt`. |
 | `internal/<feature>` | One package per feature: rules, HTTP handlers, tests. |
 
 ## Rules that tests enforce

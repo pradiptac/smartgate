@@ -1,8 +1,8 @@
 # GatePass 360
 
-Visitor management and digital gate passes for organizations. Phases 1 to 4 of the
+Visitor management and digital gate passes for organizations. Phases 1 to 5 of the
 plan are built: sign-in, access control, the organization and its employees, visitors with
-their identity documents, and booking and approving visits. Passes and gate scanning come
+their identity documents, booking and approving visits, and visitor passes. Gate scanning comes
 next; see the [checklist](docs/product/implementation-checklist.md).
 
 ## Run it

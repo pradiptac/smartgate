@@ -6,6 +6,7 @@
 | API | Go, PostgreSQL | Behaviour through HTTP, with every action tried in every state of a booking. Every response is checked against `openapi.yaml` |
 | Files | Go, VersityGW | Links, uploads and deletion against a real storage service |
 | Client packages | Vitest | Session renewal, sign-in forms, times in other time zones, colour contrast, security headers |
+| Passes | Go, Playwright, jsQR | Every state of a pass, double use in parallel, printed names in twelve scripts, and the code on the screen read back by a scanner library |
 | Mobile | Jest | Sign-in and secure storage |
 | End to end | Playwright | Real API, worker, database, mailbox, storage, ClamAV and browser, with accessibility checks |
 
@@ -18,5 +19,5 @@ Principles:
   after another.
 - Never skip a failing test to get a green build.
 
-Not covered yet: Amazon S3 itself, a real camera, the mobile apps on a device or simulator, load, and browsers other than
+Not covered yet: Amazon S3 itself, a real camera or gate scanner, a real card printer, the mobile apps on a device or simulator, load, and browsers other than
 Chromium.

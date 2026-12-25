@@ -12,6 +12,7 @@ counsel before launch.
 | Visitor details and photograph | 365 days, recorded with the visitor | **Not deleted automatically yet** (Phase 9) |
 | A replaced photograph | Not at all | Deleted within seconds |
 | Bookings, their purpose and comments | No limit yet | To decide with the legal review |
+| Passes and their history, with the remarks of staff | No limit yet | To decide with the legal review |
 | Audit log | No limit yet | To decide with the legal review |
 
 A changed period applies to documents that are uploaded afterwards.
@@ -34,6 +35,8 @@ notice, nothing is asked. GatePass supplies no text: what it must say is a legal
   only a whole number or address can be searched.
 - Lists hide most of a number or address. People who only read visitor records never see
   the rest.
+- The code of a pass contains no personal data. The page behind it shows a name, host and place
+  while the pass is good, and none of them afterwards. A saved or printed pass keeps them.
 - The audit log says which fields of a visitor changed, never what they contained, because
   it can never be erased.
 

@@ -37,5 +37,8 @@ The exact lists are in `backend/internal/rbac/permissions.go`. Tenants can add r
 - Moving a visit asks the person to meet again, unless they moved it themselves.
 - The meeting employee sees whether identity was verified, never the document.
 - Whoever has the link to a booking can follow, move and cancel it and add a document. They
-  never see a name of a visitor, a contact or a document.
+  never see a contact or a document. Once the visit is approved they see the names on its passes.
+- Whoever has the code of a pass sees that pass. The code cannot move or cancel the visit.
+- Reception replaces, withdraws and prints passes at its own locations. Designs and the times
+  at which passes work belong to administrators.
 - Every change is in the audit log with who, what, before and after.

@@ -2,8 +2,8 @@
 
 Covers what is built: sign-in, access control, visitor contact verification, messages and
 tenant isolation, organization and employee management,
-visitors and their documents ([details](document-security.md)), booking and approval. Passes and gates are added
-with their phases. Open risks are in
+visitors and their documents ([details](document-security.md)), booking and approval, and
+visitor passes. Gates are added with Phase 6. Open risks are in
 the [risk register](risk-register.md).
 
 | Attacker | Tries to | Stopped by | Test |
@@ -26,10 +26,18 @@ the [risk register](risk-register.md).
 | Two people | Give two answers to one request at once | The booking is locked while it is decided. An answer names the request it is about | `booking_test.go` |
 | Visitor | Get a time approved, then change it | A move asks the host again | `booking_test.go`, `visitor.spec.ts` |
 | Anyone | Guess the link to a booking | 256-bit token, only its hash is stored, limits per address, the same answer for every wrong link | `booking_test.go` |
+| Anyone | Guess or alter the code of a pass | 256-bit token, limits per address, the same answer for every wrong code | `pass_test.go` |
+| Somebody with a picture of an old code | Come in with it | Replaced, withdrawn, expired and used passes are refused. The database allows one working pass per person | `pass_test.go`, `rules_test.go`, `passes.spec.ts` |
+| Two people with the same code | Come in at the same moment | Spending a pass is one conditional update, tried 20 times in parallel | `pass_test.go` |
+| Finder of a pass | Learn about the visitor | No contacts, photograph or document. After the visit, no name either | `pass_test.go` |
+| Visitor without an identity check | Get a visitor card | Printing is refused until reception has checked the document | `pass_test.go` |
 | Holder of a database copy | Use tokens or codes from it | Hashes only; pending messages are encrypted | `auth_test.go`, `visitor_test.go` |
 
 ## Known limits
 
+- Whoever has the code of a pass can use it until somebody else does. The operator has to
+  compare the person with the pass (Phase 6).
+- Somebody with a database copy and `GATEPASS_LOOKUP_KEY` can compute links and codes.
 - Blocked visitors can still book: restrictions exist in the database but nothing checks them
   yet.
 - Verification codes are limited to 30 an hour from one address. A busy reception desk that

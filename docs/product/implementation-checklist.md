@@ -90,15 +90,36 @@ Left out on purpose:
 - Checking the restriction list. It comes with its own screens in Phase 6.
 - Pushing requests to a phone. Hosts get an email until the employee app is built (Phase 7).
 
+## Phase 5: passes and QR (Prompt 7)
+
+- [x] A pass for each person as soon as a visit is approved
+- [x] 256-bit tokens, of which only the hash is stored ([how](../decisions/ADR-0009-visitor-passes.md))
+- [x] Codes without any personal data, read back by a scanner library in the end-to-end test
+- [x] Validity with a margin before and after the visit, set by the organization
+- [x] Withdraw and replace a pass. The old code stops working at once
+- [x] Cancelling or moving a visit withdraws its passes, enforced by the database
+- [x] A location with visits to come cannot be deactivated
+- [x] Replay, expiry, withdrawal and double use, also in parallel
+- [x] Pass page for the visitor, and the pass as a PDF file
+- [x] Visitor card for reception to print, only after the identity check
+- [x] Card designs for each organization, with versions
+- [x] Links to passes in messages, and a message when a pass is replaced or withdrawn
+- [x] History of each pass, and a list to find a pass by its number
+
+Left out on purpose:
+
+- A logo on passes. It needs an upload and its checks; the organization's name and colour are
+  there.
+- Another design for each type of visit. Types of visit have no screen yet.
+- Opening a gate. `pass.Service.Use` spends a pass and is tested; Phase 6 calls it.
+
 ## Later phases
 
-- [ ] Phase 5: passes and QR (Prompt 7)
-  - Decide what happens to passes for a location that is deactivated
-  - Cancelling or moving a visit must revoke its passes
 - [ ] Phase 6: reception and gates (Prompt 8), with the emergency register
   - A visit cannot be cancelled or moved once somebody is inside
   - Leaving completes the visit. Until then, visits without an entry end as "nobody came"
   - Check the restriction list when a visitor books and at the gate
+  - Withdraw the passes of somebody who is put on the restriction list
 - [ ] Phase 7: full portals and apps (Prompts 9 to 12)
 - [ ] Phase 8: reports, billing
 - [ ] Phase 9: hardening and deployment. Write `docs/operations/backup-recovery.md` and

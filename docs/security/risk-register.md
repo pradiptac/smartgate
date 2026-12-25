@@ -6,8 +6,8 @@ belongs to a later phase and the risk is not yet mitigated.
 | ID | Risk | L | I | Control | Status |
 | --- | --- | --- | --- | --- | --- |
 | R1 | Cross-tenant data leak | M | Critical | Tenant filter, RLS, composite keys, isolation tests | Phase 1 |
-| R2 | Two gates admit the same pass at once | M | High | Unique indexes in the schema; row locks and concurrency tests with the gate module | Schema in Phase 1, open until 6 |
-| R3 | Copied QR code used by someone else | H | High | Photo check by the operator, single entry, short validity, revocation | Open, Phases 5 and 6. Residual: relies on the operator |
+| R2 | Two gates admit the same pass at once | M | High | One conditional update spends a pass, and unique indexes back it up. Tested in parallel | Phases 1 and 5. The gate itself comes in Phase 6 |
+| R3 | Copied QR code used by someone else | H | High | Photo check by the operator, single entry, short validity, revocation | Partly, Phase 5: single use, validity, withdrawal. Photo check in Phase 6. Residual: relies on the operator |
 | R4 | Identity document exposed | M | Critical | Private bucket, links that end after a minute, audited access, deletion after 90 days | Phase 3. Residual: people who may open a document can copy it |
 | R5 | Malicious upload | M | High | Quarantine, signature check, malware scan, scanned bytes only | Phase 3. Residual: unknown malware and PDFs with a password |
 | R6 | Stolen refresh token | M | High | Rotation, reuse detection, secure storage | Phase 1 |
@@ -20,5 +20,6 @@ belongs to a later phase and the risk is not yet mitigated.
 | R13 | Evacuation register unavailable in an outage | L | Critical | Show data age, printed fallback procedure | Open, Phase 8 |
 | R14 | Personal data kept too long | M | High | Documents are deleted on time. Visitor records have a date but no job yet | Partly, Phase 3. Rest in Phase 9. Needs legal review |
 | R15 | Malware scanner down, so documents cannot be reviewed | M | Medium | Files wait and are tried again for about half a day. Reception can look at the original | Phase 3. Alert on it in Phase 9 |
-| R16 | Link to a booking forwarded or found | M | Medium | It can move, cancel or add a document, and shows no names of visitors, contacts or files. Moving needs a new approval | Phase 4. Residual: somebody with the link can cancel the visit |
+| R16 | Link to a booking forwarded or found | M | Medium | It can move, cancel or add a document, and shows no contacts or files. After approval it opens the passes. Moving needs a new approval | Phase 4. Residual: somebody with the link can cancel the visit or use a pass. Reception can replace a pass |
 | R17 | Hosts flooded with false requests | M | Medium | Verified contact for every request, 30 requests an hour per address, online booking can be turned off | Phase 4. CAPTCHA still to decide |
+| R18 | Key for links and passes leaks together with a database copy | L | High | Key in a secret manager, apart from the database and its backups | Procedure open, Phase 9 |

@@ -49,9 +49,11 @@ All settings are listed in [.env.example](../../.env.example). For production:
   minutes for `GATEPASS_JWT_KEYS`. Nothing re-encrypts stored values yet, so keep old
   `GATEPASS_ENCRYPTION_KEYS`.
 - `GATEPASS_VISITOR_WEB_URL` and `GATEPASS_ADMIN_WEB_URL` are the public addresses of those
-  apps. Links in messages start with them.
+  apps. Links in messages start with them, and so do the codes on passes: the API and the worker
+  need the same value, and changing it breaks codes that are already printed or sent.
 - Never change `GATEPASS_LOOKUP_KEY`: visitors would no longer be found by their number, and
-  links in new messages would not open earlier bookings.
+  links in new messages would not open earlier bookings and passes. Keep it apart from database
+  backups: with both, somebody could compute the codes of passes.
 - `GATEPASS_CLAMAV_ADDRESS` is required. The worker does not start without it.
 - `GATEPASS_TRUSTED_PROXIES` must list the web apps and load balancer, and nothing wider.
   Otherwise rate limits see one address for everybody, or an address that callers invent.
