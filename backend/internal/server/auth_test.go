@@ -382,6 +382,20 @@ func TestInvitationAndPasswordReset(t *testing.T) {
 	e.Do(t, http.MethodPost, "/auth/login", loginBody("acme", admin, "second good password")).Want(200, "")
 }
 
+func TestExpiredInvitationCanBeReplaced(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.NewTenant(t, "acme")
+	invitation := linkToken(t, e, auth.Invitation)
+	e.Clock.Advance(8 * 24 * time.Hour)
+	body := map[string]string{"token": invitation, "password": "first good password"}
+	e.Do(t, http.MethodPost, "/auth/password/set", body).Want(422, "INVALID_LINK")
+	e.Do(t, http.MethodPost, "/auth/password/forgot", map[string]string{"tenant": "acme", "identifier": "admin@acme.example"}).Want(202, "")
+	body["token"] = linkToken(t, e, auth.PasswordReset)
+	e.Do(t, http.MethodPost, "/auth/password/set", body).Want(204, "")
+	e.Do(t, http.MethodPost, "/auth/login", loginBody("acme", "admin@acme.example", "first good password")).Want(200, "")
+}
+
 func TestPasswordResetEndsSessions(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)

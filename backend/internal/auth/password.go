@@ -83,7 +83,8 @@ func (s *Service) ForgotPassword(ctx context.Context, tenantSlug, identifier str
 	}
 	return s.DB.InTenant(ctx, tenant.ID, func(q *db.Queries) error {
 		user, err := q.FindLoginUser(ctx, db.FindLoginUserParams{TenantID: tenant.ID, IdentityType: string(kind), Value: value})
-		if database.IsNotFound(err) || err == nil && (user.Status != "active" || !user.EmployeeActive) {
+		// Somebody whose invitation ran out gets a new link here too.
+		if database.IsNotFound(err) || err == nil && (user.Status == "suspended" || !user.EmployeeActive) {
 			return nil
 		}
 		if err != nil {
