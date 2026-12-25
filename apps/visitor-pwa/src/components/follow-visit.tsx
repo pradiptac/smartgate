@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
 import {
@@ -19,22 +19,15 @@ import {
 } from "@gatepass/web-ui";
 
 import { api } from "./api";
+import { Facts, Fact, Place } from "./facts";
+import { useFragment } from "./fragment";
 import { Notice } from "./notice";
 
 type Booking = Schemas["PublicBooking"];
 
-const onHashChange = (listen: () => void) => {
-  window.addEventListener("hashchange", listen);
-  return () => window.removeEventListener("hashchange", listen);
-};
-
 /** Where a visit stands, for whoever has the link to it. */
 export function FollowVisit({ tenant }: { tenant: string }) {
-  const token = useSyncExternalStore(
-    onHashChange,
-    () => window.location.hash.slice(1),
-    () => undefined,
-  );
+  const token = useFragment();
   if (token === undefined) return null;
   // Also the first moment after a booking, until the address has changed.
   if (!token) return <WrongLink />;
@@ -82,15 +75,6 @@ function Follow({ tenant, token }: { tenant: string; token: string }) {
     setOpen(undefined);
   };
   const zone = booking.location.timezone;
-  const { address } = booking.location;
-  const lines = address
-    ? [
-        address.line1,
-        address.line2,
-        [address.city, address.postal_code].filter(Boolean).join(" "),
-        address.state,
-      ].filter(Boolean)
-    : [];
   return (
     <PassCard
       issuer={booking.tenant.name}
@@ -102,7 +86,8 @@ function Follow({ tenant, token }: { tenant: string; token: string }) {
       {booking.comment && (
         <blockquote className="mt-4 border-l-4 border-strap pl-3">{booking.comment}</blockquote>
       )}
-      <dl className="mt-6 grid gap-4">
+      <Passes passes={booking.passes} />
+      <Facts>
         <Fact name="Time">{visitTime(booking.scheduled_start, booking.scheduled_end, zone)}</Fact>
         <Fact name="Person to meet">
           {booking.meeting_person.full_name}
@@ -110,17 +95,10 @@ function Follow({ tenant, token }: { tenant: string; token: string }) {
             <span className="block text-muted">{booking.meeting_person.designation}</span>
           )}
         </Fact>
-        <Fact name="Place">
-          {booking.location.name}
-          {lines.map((line) => (
-            <span key={line} className="block text-muted">
-              {line}
-            </span>
-          ))}
-        </Fact>
+        <Place {...booking.location} />
         <Fact name="Purpose">{booking.purpose}</Fact>
         {booking.people > 1 && <Fact name="People">{booking.people}</Fact>}
-      </dl>
+      </Facts>
       {booking.changeable && booking.identity.state !== "not_required" && (
         <Identity booking={booking} onSend={() => setOpen("document")} />
       )}
@@ -206,7 +184,7 @@ function explain(b: Booking) {
     case "approved":
       return b.identity.state === "missing" || b.identity.state === "rejected"
         ? "Send your identity document before you come, so that you don't have to wait at reception."
-        : "Show this page at reception when you arrive.";
+        : "Show your pass when you arrive.";
     case "rejected":
       return `${host} can't receive you at this time.`;
     case "expired":
@@ -218,12 +196,38 @@ function explain(b: Booking) {
   }
 }
 
-function Fact({ name, children }: { name: string; children: ReactNode }) {
+function Passes({ passes }: { passes: Booking["passes"] }) {
+  const [only, another] = passes;
+  if (!only) return null;
+  // Not a Link: the page of a pass reads its key from the address when it loads.
+  if (!another) {
+    return (
+      <p className="mt-5">
+        <a href={`/p#${only.token}`} className={buttonLook()}>
+          Open your pass
+        </a>
+      </p>
+    );
+  }
   return (
-    <div>
-      <dt className="text-sm text-muted">{name}</dt>
-      <dd>{children}</dd>
-    </div>
+    <section aria-labelledby="passes" className="mt-6">
+      <h2 id="passes" className="text-xl">
+        Passes
+      </h2>
+      <p className="text-muted">Each person needs their own. Open it and send it to them.</p>
+      <ul className="mt-2 divide-y divide-line border-y border-line">
+        {passes.map((pass) => (
+          <li key={pass.token}>
+            <a
+              href={`/p#${pass.token}`}
+              className="flex min-h-11 items-center py-2 text-green underline"
+            >
+              Pass for {pass.full_name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

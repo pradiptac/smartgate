@@ -23,6 +23,8 @@ import {
   visitTime,
 } from "@gatepass/web-ui";
 
+import { VisitPasses } from "./visit-passes";
+
 type Detail = Schemas["BookingDetail"];
 
 const sources: Record<Detail["source"], string> = {
@@ -149,6 +151,7 @@ export function Visit({ id }: { id: string }) {
               ))}
             </ul>
           </section>
+          {can("pass.read") && <VisitPasses id={id} zone={zone} />}
           <section aria-labelledby="history" className="mt-12">
             <h2 id="history" className="text-2xl">
               What happened

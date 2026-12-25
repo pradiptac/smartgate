@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import jsQR from "jsqr";
 
 export const admin = "http://localhost:3000";
 export const reception = "http://localhost:3001";
@@ -122,4 +123,23 @@ function oneTimeCode(secret: string) {
   const sum = createHmac("sha1", key).update(counter).digest();
   const value = sum.readUInt32BE(sum.at(-1)! & 0xf) & 0x7fffffff;
   return String(value % 1_000_000).padStart(6, "0");
+}
+
+/** What a scanner reads from a code on the screen. */
+export async function scan(code: Locator) {
+  const picture = (await code.screenshot()).toString("base64");
+  // The browser turns the picture into pixels.
+  const { width, height, pixels } = await code.page().evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    // As small as a camera may see it, which also keeps the transfer short.
+    const width = 360;
+    const height = Math.round((image.height / image.width) * width);
+    const context = new OffscreenCanvas(width, height).getContext("2d")!;
+    context.drawImage(image, 0, 0, width, height);
+    const pixels = Array.from(context.getImageData(0, 0, width, height).data);
+    return { width, height, pixels };
+  }, picture);
+  return jsQR(Uint8ClampedArray.from(pixels), width, height)?.data;
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 
 import { ApiError, createPublicClient, unwrap } from "@gatepass/api-client";
@@ -8,6 +7,7 @@ import { useSession } from "@gatepass/api-client/react";
 
 import { Button, CodeField, Field, Problem } from "./controls";
 import { PassCard } from "./pass-card";
+import { QrCode } from "./qr-code";
 import { useAction, useForm } from "./use-action";
 
 const TENANT_KEY = "gatepass-organization";
@@ -144,7 +144,11 @@ function Enroll({ app }: { app: string }) {
       </p>
       {secret ? (
         <div className="mt-5 grid gap-5">
-          <QrCode text={secret.otpauth_url} label="QR code for your authenticator app" />
+          <QrCode
+            className="mx-auto w-52"
+            text={secret.otpauth_url}
+            label="QR code for your authenticator app"
+          />
           <p>
             Scan this with the app. If you can&apos;t scan, enter this key:{" "}
             <span className="font-semibold break-all">
@@ -162,24 +166,6 @@ function Enroll({ app }: { app: string }) {
         </div>
       )}
     </PassCard>
-  );
-}
-
-function QrCode({ text, label }: { text: string; label: string }) {
-  const { size, data } = QRCode.create(text).modules;
-  let path = "";
-  data.forEach((dark, i) => {
-    if (dark) path += `M${i % size} ${Math.floor(i / size)}h1v1h-1z`;
-  });
-  return (
-    <svg
-      role="img"
-      aria-label={label}
-      viewBox={`-2 -2 ${size + 4} ${size + 4}`}
-      className="mx-auto w-52"
-    >
-      <path d={path} />
-    </svg>
   );
 }
 
