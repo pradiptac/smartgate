@@ -65,7 +65,7 @@ afterEach(() => {
 const app = () =>
   render(
     <StaffApp app="Reception">
-      <Account app="Reception" />
+      <Account />
     </StaffApp>,
   );
 

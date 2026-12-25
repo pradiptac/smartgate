@@ -1,0 +1,9 @@
+import type { Metadata } from "next";
+
+import { Organization } from "@/components/organization";
+
+export const metadata: Metadata = { title: "Organization, GatePass administration" };
+
+export default function Page() {
+  return <Organization />;
+}

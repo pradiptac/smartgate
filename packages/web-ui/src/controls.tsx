@@ -51,7 +51,7 @@ export function Field({
         aria-describedby={
           [hint && `${id}-hint`, problem && `${id}-problem`].filter(Boolean).join(" ") || undefined
         }
-        className="mt-1.5 block min-h-11 w-full rounded-lg border border-muted bg-card px-3 text-base aria-invalid:border-danger"
+        className="mt-1.5 block min-h-11 w-full rounded-lg border border-muted bg-card px-3 text-base file:my-1.5 file:-ml-1 file:mr-3 file:rounded-md file:border file:border-line file:bg-concrete file:px-3 file:py-0.5 aria-invalid:border-danger"
       />
       {problem && (
         <p id={`${id}-problem`} className="mt-1 text-sm text-danger">
@@ -59,6 +59,104 @@ export function Field({
         </p>
       )}
     </div>
+  );
+}
+
+export function Select({
+  label,
+  hint,
+  problem,
+  ...props
+}: ComponentProps<"select"> & { label: string; hint?: ReactNode; problem?: string }) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="font-semibold">
+        {label}
+      </label>
+      {hint && (
+        <p id={`${id}-hint`} className="text-sm text-muted">
+          {hint}
+        </p>
+      )}
+      <select
+        {...props}
+        id={id}
+        aria-invalid={problem ? true : undefined}
+        aria-describedby={
+          [hint && `${id}-hint`, problem && `${id}-problem`].filter(Boolean).join(" ") || undefined
+        }
+        className="mt-1.5 block min-h-11 w-full rounded-lg border border-muted bg-card px-2.5 text-base aria-invalid:border-danger"
+      />
+      {problem && (
+        <p id={`${id}-problem`} className="mt-1 text-sm text-danger">
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function Checkbox({
+  label,
+  hint,
+  ...props
+}: ComponentProps<"input"> & { label: ReactNode; hint?: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="flex gap-3">
+      <input
+        {...props}
+        type="checkbox"
+        id={id}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        className="my-2.5 size-6 shrink-0 accent-green"
+      />
+      <div className="py-2.5">
+        <label htmlFor={id}>{label}</label>
+        {hint && (
+          <p id={`${id}-hint`} className="text-sm text-muted">
+            {hint}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A window over the page. Mount it to open it; Escape closes it. */
+export function Dialog({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    // Closing gives the focus back to the button that opened it.
+    return () => dialog?.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={id}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="m-auto w-full max-w-lg rounded-2xl border border-line bg-card p-6 text-ink backdrop:bg-ink/60 sm:p-8"
+    >
+      <h2 id={id} className="text-2xl">
+        {title}
+      </h2>
+      <div className="mt-5">{children}</div>
+    </dialog>
   );
 }
 

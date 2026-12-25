@@ -11,9 +11,13 @@
   "dependencies": {
     "@gatepass/api-client": "workspace:*",
     "@gatepass/web-ui": "workspace:*",
+    "@hookform/resolvers": "^7.0.29",
+    "@tanstack/react-query": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "react-hook-form": "^7.94.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "catalog:",
