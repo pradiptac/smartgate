@@ -178,6 +178,12 @@ func (w *Worker) expire(ctx context.Context, d outbox.Delivery) error {
 	}
 	now := w.Now()
 	if due := dueForDeletion(doc); doc.DeletedAt == nil && now.Before(due) {
+		if doc.ScanStatus == clean {
+			// Whatever is in quarantine now was sent after the check, while the link still worked.
+			if err := w.Store.Delete(ctx, quarantineKey(doc.TenantID, doc.ID)); err != nil {
+				return err
+			}
+		}
 		return w.DB.InTenant(ctx, doc.TenantID, func(q *db.Queries) error {
 			return outbox.Add(ctx, q, w.Box, expiry(doc.TenantID, doc.ID, due))
 		})
@@ -186,7 +192,7 @@ func (w *Worker) expire(ctx context.Context, d outbox.Delivery) error {
 	if err := w.Store.Delete(ctx, quarantineKey(doc.TenantID, doc.ID), finalKey(doc)); err != nil {
 		return err
 	}
-	return w.DB.InTenant(ctx, doc.TenantID, func(q *db.Queries) error {
+	err = w.DB.InTenant(ctx, doc.TenantID, func(q *db.Queries) error {
 		n, err := q.MarkDocumentDeleted(ctx, db.MarkDocumentDeletedParams{TenantID: doc.TenantID, ID: doc.ID, Now: now})
 		if err != nil || n == 0 {
 			return err
@@ -196,4 +202,10 @@ func (w *Worker) expire(ctx context.Context, d outbox.Delivery) error {
 			After: map[string]any{"scan_status": doc.ScanStatus, "retention_until": doc.RetentionUntil},
 		})
 	})
+	if err != nil {
+		return err
+	}
+	// Once more: a check that ran at the same time may have stored the file in between. From
+	// now on it sees that the document is deleted and cleans up after itself.
+	return w.Store.Delete(ctx, finalKey(doc))
 }

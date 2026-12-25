@@ -399,6 +399,11 @@ func TestDocumentsAreDeletedInTime(t *testing.T) {
 	send(t, abandoned, cleanPDF)
 	runFiles(t, d.Env, nil)
 	d.act(t, kept.ID, "verify", nil).Want(204, "")
+	send(t, kept, strings.ToUpper(cleanPDF))
+	late := "tenant/" + d.acme.TenantID.String() + "/quarantine/" + kept.ID.String()
+	if !d.exists(t, late) {
+		t.Fatal("the late file did not arrive, so this test proves nothing")
+	}
 
 	d.Clock.Advance(25 * time.Hour)
 	runFiles(t, d.Env, nil)
@@ -406,6 +411,9 @@ func TestDocumentsAreDeletedInTime(t *testing.T) {
 	expect(t, "after a day", d.history(t), "v1 awaiting_upload pending deleted; v1 clean verified [verified ]")
 	if d.exists(t, d.objectKey(t, abandoned.ID)) {
 		t.Error("the abandoned upload is still there")
+	}
+	if d.exists(t, late) {
+		t.Error("a file that was sent after the check is still there")
 	}
 	expect(t, "late completion", scanStatus(t, d.act(t, abandoned.ID, "complete", nil).Want(200, "")), "awaiting_upload")
 
@@ -423,6 +431,25 @@ func TestDocumentsAreDeletedInTime(t *testing.T) {
 	d.act(t, kept.ID, "open", nil).Want(409, "DOCUMENT_DELETED")
 	expect(t, "the record stays", d.history(t), "v1 awaiting_upload pending deleted; v1 clean verified deleted [verified ]")
 	expect(t, "audit", first(auditTrail(t, d.Env, kept.ID)), "visitor.document.uploaded, visitor.document.verified, visitor.document.deleted")
+}
+
+// TestDeletionDuringTheCheck deletes a document while the scanner looks at it.
+func TestDeletionDuringTheCheck(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	u := d.uploaded(t, cleanPDF, nil)
+	runFiles(t, d.Env, scannerFunc(func([]byte) (string, error) {
+		_, err := d.Owner.Exec(context.Background(), `UPDATE visitor_documents SET deleted_at = now()`)
+		return "", err
+	}))
+	folder := "tenant/" + d.acme.TenantID.String()
+	var group uuid.UUID
+	testkit.Must(t, d.Owner.QueryRow(context.Background(), `SELECT document_group_id FROM visitor_documents WHERE id = $1`, u.ID).Scan(&group))
+	for _, key := range []string{folder + "/quarantine/" + u.ID.String(), folder + "/visitor-documents/" + group.String() + "/1"} {
+		if d.exists(t, key) {
+			t.Errorf("%s is still there", key)
+		}
+	}
 }
 
 func TestDocumentAccess(t *testing.T) {
