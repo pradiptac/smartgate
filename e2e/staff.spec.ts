@@ -7,7 +7,7 @@ test("reception signs in, stays signed in after a reload, and signs out", async 
   context,
 }) => {
   const checkConsole = watchConsole(page);
-  await page.goto(reception);
+  await page.goto(`${reception}/account`);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expectAccessible(page);
 

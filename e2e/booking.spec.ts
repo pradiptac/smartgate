@@ -62,7 +62,7 @@ test("an invited visitor sends a document and reception prepares the visit", asy
   await desk.goto(`${reception}/visits`);
   await signIn(desk, "demo", "reception@demo.example", "gatepass-demo-1");
   await desk.getByLabel("Day").fill(day);
-  await desk.getByLabel("Visitor, organization or person to meet").fill(name);
+  await desk.getByLabel("Name, mobile number, email or pass number").fill(name);
   await expect(desk.getByRole("main").getByRole("listitem")).toHaveCount(1);
   await expect(desk.getByText("Identity not checked yet")).toBeVisible();
   await expectAccessible(desk);

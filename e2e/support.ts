@@ -125,21 +125,26 @@ function oneTimeCode(secret: string) {
   return String(value % 1_000_000).padStart(6, "0");
 }
 
-/** What a scanner reads from a code on the screen. */
-export async function scan(code: Locator) {
-  const picture = (await code.screenshot()).toString("base64");
+/** The pixels of something on the screen, as large as a camera may see it. */
+export async function pixels(what: Locator) {
+  const picture = (await what.screenshot()).toString("base64");
   // The browser turns the picture into pixels.
-  const { width, height, pixels } = await code.page().evaluate(async (data) => {
+  const { width, height, data } = await what.page().evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;
     await image.decode();
-    // As small as a camera may see it, which also keeps the transfer short.
+    // Small, which also keeps the transfer short.
     const width = 360;
     const height = Math.round((image.height / image.width) * width);
     const context = new OffscreenCanvas(width, height).getContext("2d")!;
     context.drawImage(image, 0, 0, width, height);
-    const pixels = Array.from(context.getImageData(0, 0, width, height).data);
-    return { width, height, pixels };
+    return { width, height, data: Array.from(context.getImageData(0, 0, width, height).data) };
   }, picture);
-  return jsQR(Uint8ClampedArray.from(pixels), width, height)?.data;
+  return { width, height, data: Uint8ClampedArray.from(data) };
+}
+
+/** What a scanner reads from a code on the screen. */
+export async function scan(code: Locator) {
+  const { data, width, height } = await pixels(code);
+  return jsQR(data, width, height)?.data;
 }
