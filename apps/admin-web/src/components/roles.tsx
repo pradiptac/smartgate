@@ -181,8 +181,14 @@ function Places({
       name: d.name,
       note: "Department",
     })),
+    ...units.gates.map((g) => ({
+      type: "gate" as const,
+      id: g.id,
+      name: g.name,
+      note: `Gate at ${units.locations.find((l) => l.id === g.location_id)?.name ?? "a location"}`,
+    })),
   ];
-  // Gates cannot be listed yet. Keep them, so that saving does not take them away unseen.
+  // Keep what this person may not see, so that saving does not take it away unseen.
   const others = scopes
     .filter((scope) => !known.some((place) => place.id === scope.id))
     .map((scope) => ({ ...scope, name: `One ${scope.type}`, note: undefined }));

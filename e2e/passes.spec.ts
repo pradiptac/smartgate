@@ -37,7 +37,7 @@ test("a visitor gets a pass, and reception replaces and withdraws it", async ({
   const mark = started.getTime();
   const name = `Imran Sheikh ${mark}`;
   const email = `imran-${mark}@example.com`;
-  await host.goto(`${admin}/visits/new`);
+  await host.goto(`${admin}/hosting/new`);
   await signIn(host, "demo", "asha@demo.example", "gatepass-demo-1");
   await host.getByLabel("Visitor’s full name").fill(name);
   await host.getByLabel("Email").fill(email);
@@ -46,7 +46,7 @@ test("a visitor gets a pass, and reception replaces and withdraws it", async ({
   await host.getByLabel("Until").fill("10:15");
   await host.getByLabel("Purpose").fill("Contract review");
   await host.getByRole("button", { name: "Send invitation" }).click();
-  await expect(host).toHaveURL(`${admin}/visits`);
+  await expect(host).toHaveURL(`${admin}/hosting`);
 
   const phone = await browser.newContext({ ...devices["Pixel 7"], acceptDownloads: true });
   const guest = await phone.newPage();

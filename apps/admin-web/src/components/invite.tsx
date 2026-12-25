@@ -84,12 +84,12 @@ export function Invite() {
       }),
     );
     await queries.invalidateQueries({ queryKey: ["visits"] });
-    router.push("/visits");
+    router.push("/hosting");
   });
   const problems = form.error instanceof ApiError ? form.error.fields : {};
   return (
     <>
-      <Link href="/visits" className="inline-flex min-h-11 items-center text-green underline">
+      <Link href="/hosting" className="inline-flex min-h-11 items-center text-green underline">
         Your visitors
       </Link>
       <h1 className="mt-1 text-4xl">Invite a visitor</h1>

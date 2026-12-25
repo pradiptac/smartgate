@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
@@ -39,6 +40,18 @@ function Issued() {
         Issued passes
       </h2>
       <IssuedPasses
+        name={(pass) =>
+          can("booking.read") ? (
+            <Link
+              href={`/visits/${pass.booking_id}`}
+              className="font-semibold underline-offset-4 hover:underline"
+            >
+              {pass.full_name}
+            </Link>
+          ) : (
+            <p className="font-semibold">{pass.full_name}</p>
+          )
+        }
         action={(pass) =>
           can("pass.revoke") &&
           passWorks(pass) && (

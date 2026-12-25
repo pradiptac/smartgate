@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { GateActivity } from "@/components/gate-activity";
+import { GateActivity } from "@gatepass/web-ui/desk";
+
+import { GateHeading } from "@/components/gate-heading";
 
 export const metadata: Metadata = { title: "Gate activity, GatePass reception" };
 
 export default function Page() {
   return (
-    <Suspense>
-      <GateActivity />
-    </Suspense>
+    <>
+      <GateHeading title="Gate activity" />
+      <Suspense>
+        <GateActivity />
+      </Suspense>
+    </>
   );
 }

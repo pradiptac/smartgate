@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Visit } from "@/components/visit";
+import { Visit } from "@gatepass/web-ui/desk";
 
 export const metadata: Metadata = { title: "Visit, GatePass reception" };
 

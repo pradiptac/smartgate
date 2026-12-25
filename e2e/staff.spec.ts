@@ -37,6 +37,11 @@ test("an invited administrator sets a password and two-step verification", async
 }) => {
   const checkConsole = watchConsole(page);
   await joinAsAdministrator(page, request);
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /there is no privacy notice/ })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("link", { name: "Your account" }).click();
   await expect(page.getByRole("heading", { name: "Meera Rao" })).toBeVisible();
+  await expectAccessible(page);
   checkConsole();
 });

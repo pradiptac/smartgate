@@ -71,7 +71,7 @@ async function arrive(desk: Page, boss: Page, request: APIRequestContext, name: 
   await dialog.getByRole("button", { name: "Verify" }).click();
   await expect(dialog).toBeHidden();
 
-  await boss.goto(`${admin}/visits`);
+  await boss.goto(`${admin}/hosting`);
   const asked = boss
     .getByRole("region", { name: "Waiting for your answer" })
     .getByRole("listitem")
@@ -129,14 +129,14 @@ test("visitors come in and go out", async ({ request, browser }, info) => {
   };
   const desk = await open("reception", reception);
   const checkDesk = watchConsole(desk, /status of (401|422)|ERR_INTERNET_DISCONNECTED/);
-  const boss = await open("asha", `${admin}/visits`);
+  const boss = await open("asha", `${admin}/hosting`);
   const first = { name: `Meera Nair ${mark}` };
   const second = { name: `Vikram Rao ${mark}` };
   const [one, two] = await Promise.all([
     arrive(desk, boss, request, first.name),
     arrive(
       await open("reception", reception),
-      await open("asha", `${admin}/visits`),
+      await open("asha", `${admin}/hosting`),
       request,
       second.name,
     ),

@@ -46,6 +46,7 @@ test("an administrator sets up the organization and its people", async ({
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
+  await page.getByRole("link", { name: "Settings" }).click();
   await page.getByLabel("Days to keep identity documents").fill("0");
   await page.getByRole("button", { name: "Save rules" }).click();
   await expect(page.getByText(/^Enter a number of days/)).toBeVisible();
@@ -74,7 +75,8 @@ test("an administrator sets up the organization and its people", async ({
   const theirs = await (await browser.newContext()).newPage();
   await acceptInvitation(theirs, request, email, invited);
   await signIn(theirs, slug, email, password);
-  await expect(theirs.getByRole("heading", { name: "Nila Bose" })).toBeVisible();
+  // Somebody who only receives visitors starts with those.
+  await expect(theirs.getByRole("heading", { name: "Your visitors" })).toBeVisible();
   await expect(theirs.getByRole("link", { name: "Employees" })).toBeHidden();
 
   // A second role, at one place only.

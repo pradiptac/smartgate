@@ -73,7 +73,7 @@ test("a visitor books, moves and follows a visit", async ({ page, request, brows
   // The person to meet approves, and the visitor gets a link with the answer.
   const office = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   const host = await office.newPage();
-  await host.goto(`${admin}/visits`);
+  await host.goto(`${admin}/hosting`);
   await signIn(host, "demo", "asha@demo.example", "gatepass-demo-1");
   const asked = host
     .getByRole("region", { name: "Waiting for your answer" })
@@ -124,7 +124,7 @@ test("a visitor books, moves and follows a visit", async ({ page, request, brows
 test("a visitor cancels, and a wrong link says what to do", async ({ page, request }) => {
   const started = new Date();
   const email = `cancel-${started.getTime()}@example.com`;
-  await page.goto(`${admin}/visits/new`);
+  await page.goto(`${admin}/hosting/new`);
   await signIn(page, "demo", "asha@demo.example", "gatepass-demo-1");
   await page.getByLabel("Visitor’s full name").fill("Ira Paul");
   await page.getByLabel("Email").fill(email);
@@ -133,7 +133,7 @@ test("a visitor cancels, and a wrong link says what to do", async ({ page, reque
   await page.getByLabel("Until").fill("09:30");
   await page.getByLabel("Purpose").fill("Interview");
   await page.getByRole("button", { name: "Send invitation" }).click();
-  await expect(page).toHaveURL(`${admin}/visits`);
+  await expect(page).toHaveURL(`${admin}/hosting`);
   const link = /http\S+\/booking#\S+/.exec(await newestMessage(request, email, started))![0];
   await page.goto(link);
   await page.getByRole("button", { name: "Cancel visit" }).click();

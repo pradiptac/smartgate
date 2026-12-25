@@ -297,7 +297,7 @@ type gate struct {
 	GateType   string    `json:"gate_type"`
 }
 
-// A gate can close while people are inside: a supervisor can record their exit at a closed one.
+// A gate can close while people are inside: they leave through another, or it opens again.
 var gates = &kind{
 	name: "gate", path: "/admin/gates", manage: rbac.GateManage, parent: locations, parentField: "location_id",
 	empty: func() fields { return &gate{} },

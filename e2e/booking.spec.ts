@@ -25,7 +25,7 @@ test("an invited visitor sends a document and reception prepares the visit", asy
   const name = `Leela Das ${mark}`;
   const email = `leela-${mark}@example.com`;
   const day = dayAhead(2);
-  await page.goto(`${admin}/visits`);
+  await page.goto(`${admin}/hosting`);
   await signIn(page, "demo", "asha@demo.example", "gatepass-demo-1");
   await page.getByRole("link", { name: "Invite a visitor" }).click();
   await page.getByRole("button", { name: "Send invitation" }).click();
@@ -40,7 +40,7 @@ test("an invited visitor sends a document and reception prepares the visit", asy
   await expectAccessible(page);
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send invitation" }).click();
-  await expect(page).toHaveURL(`${admin}/visits`);
+  await expect(page).toHaveURL(`${admin}/hosting`);
   await expect(page.getByRole("button", { name })).toBeVisible();
 
   const elsewhere = await browser.newContext();
@@ -128,7 +128,7 @@ test("reception books somebody at the desk and moves the visit", async ({ page, 
 
   const office = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   const boss = await office.newPage();
-  await boss.goto(`${admin}/visits`);
+  await boss.goto(`${admin}/hosting`);
   await signIn(boss, "demo", "asha@demo.example", "gatepass-demo-1");
   const asked = boss
     .getByRole("region", { name: "Waiting for your answer" })
@@ -159,7 +159,7 @@ test("reception books somebody at the desk and moves the visit", async ({ page, 
 test("an administrator sets the booking rules", async ({ page, request }) => {
   test.setTimeout(90_000);
   const slug = await joinAsAdministrator(page, request);
-  await page.goto(`${admin}/organization`);
+  await page.goto(`${admin}/settings`);
   await page.getByLabel("Hours to answer a request").fill("0");
   await page.getByRole("button", { name: "Save booking rules" }).click();
   await expect(page.getByText("Enter a number of hours from 1 to 720.")).toBeVisible();
@@ -171,7 +171,7 @@ test("an administrator sets the booking rules", async ({ page, request }) => {
   await page.goto(`${visitor}/${slug}`);
   await expect(page.getByRole("heading", { name: "How can we reach you?" })).toBeVisible();
 
-  await page.goto(`${admin}/organization`);
+  await page.goto(`${admin}/settings`);
   await page.getByLabel("Visitors can book online").uncheck();
   await page.getByRole("button", { name: "Save booking rules" }).click();
   await expect(page.getByText("Booking rules saved.")).toBeVisible();
@@ -202,7 +202,7 @@ test("an administrator answers for somebody without an account", async ({ page, 
   await expect(page.getByText(/Nikhil Shah can't answer at the moment/)).toBeVisible();
   await expectAccessible(page);
 
-  await page.goto(`${admin}/visits`);
+  await page.goto(`${admin}/hosting`);
   const asked = page
     .getByRole("region", { name: "Nobody else can answer these" })
     .getByRole("listitem");

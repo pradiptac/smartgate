@@ -1,5 +1,9 @@
-import { Account } from "@gatepass/web-ui";
+import type { Metadata } from "next";
+
+import { Dashboard } from "@/components/dashboard";
+
+export const metadata: Metadata = { title: "Dashboard, GatePass administration" };
 
 export default function Page() {
-  return <Account />;
+  return <Dashboard />;
 }

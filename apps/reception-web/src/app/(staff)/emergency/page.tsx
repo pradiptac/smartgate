@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { EmergencyRegister } from "@/components/emergency";
+import { EmergencyRegister } from "@gatepass/web-ui/desk";
 
 export const metadata: Metadata = { title: "Emergency register, GatePass reception" };
 
