@@ -1,0 +1,133 @@
+package database_test
+
+import (
+	"context"
+	"sync"
+	"sync/atomic"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/pradiptac/smartgate/backend/internal/database"
+	"github.com/pradiptac/smartgate/backend/internal/testkit"
+)
+
+// checkIn records an entry for the seeded booking.
+const checkIn = `
+	INSERT INTO visit_sessions (tenant_id, booking_id, booking_visitor_id, pass_id, location_id, checked_in_at, checked_in_gate_id)
+	SELECT p.tenant_id, p.booking_id, p.booking_visitor_id, p.id, g.location_id, now(), g.id
+	FROM visitor_passes p JOIN gates g ON g.tenant_id = p.tenant_id WHERE p.status = 'active'`
+
+func TestOnlyOneOfManySimultaneousEntriesSucceeds(t *testing.T) {
+	t.Parallel()
+	d := testkit.NewDatabase(t)
+	seed(t, d.Owner, "tenant-a")
+	ctx := context.Background()
+	exec(t, d.Owner, "ALTER TABLE gate_events DISABLE TRIGGER append_only; DELETE FROM gate_event_reviews; DELETE FROM gate_events; DELETE FROM visit_sessions")
+
+	var succeeded atomic.Int32
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for range 20 {
+		wg.Go(func() {
+			<-start
+			_, err := d.Owner.Exec(ctx, checkIn)
+			if err == nil {
+				succeeded.Add(1)
+			} else if code(err) != uniqueViolation {
+				t.Errorf("unexpected error: %v", err)
+			}
+		})
+	}
+	close(start)
+	wg.Wait()
+	if succeeded.Load() != 1 {
+		t.Fatalf("%d entries succeeded, want 1", succeeded.Load())
+	}
+}
+
+func TestPassWorksForOneEntryOnly(t *testing.T) {
+	t.Parallel()
+	d := testkit.NewDatabase(t)
+	seed(t, d.Owner, "tenant-a")
+	exec(t, d.Owner, "UPDATE visit_sessions SET status = 'checked_out', checked_out_at = now(), checked_out_gate_id = checked_in_gate_id")
+	if _, err := d.Owner.Exec(context.Background(), checkIn); !database.IsUniqueViolation(err, "one_entry_per_pass") {
+		t.Fatalf("second entry on one pass: %v", err)
+	}
+}
+
+func TestEveryoneOnABookingCanBeInside(t *testing.T) {
+	t.Parallel()
+	d := testkit.NewDatabase(t)
+	seed(t, d.Owner, "tenant-a")
+	exec(t, d.Owner, `
+		WITH friend AS (INSERT INTO visitors (tenant_id, full_name) SELECT tenant_id, 'Friend' FROM visitors RETURNING id, tenant_id),
+		     person AS (INSERT INTO booking_visitors (tenant_id, booking_id, visitor_id)
+		                SELECT f.tenant_id, b.id, f.id FROM friend f JOIN visitor_bookings b ON b.tenant_id = f.tenant_id RETURNING *)
+		INSERT INTO visitor_passes (tenant_id, booking_id, booking_visitor_id, pass_number, token_hash, valid_from, valid_until)
+		SELECT tenant_id, booking_id, id, 'P-2', sha256('friend'), now(), now() + interval '1 hour' FROM person`)
+	exec(t, d.Owner, `
+		INSERT INTO visit_sessions (tenant_id, booking_id, booking_visitor_id, pass_id, location_id, checked_in_at, checked_in_gate_id)
+		SELECT p.tenant_id, p.booking_id, p.booking_visitor_id, p.id, g.location_id, now(), g.id
+		FROM visitor_passes p JOIN gates g ON g.tenant_id = p.tenant_id WHERE p.pass_number = 'P-2'`)
+	var inside int
+	testkit.Must(t, d.Owner.QueryRow(context.Background(), "SELECT count(*) FROM visit_sessions WHERE status = 'inside'").Scan(&inside))
+	if inside != 2 {
+		t.Fatalf("%d people inside, want 2", inside)
+	}
+}
+
+func TestDatabaseRejectsInvalidChanges(t *testing.T) {
+	t.Parallel()
+	d := testkit.NewDatabase(t)
+	seed(t, d.Owner, "tenant-a")
+	for name, test := range map[string]struct{ sql, code string }{
+		"approved booking back to draft":         {"UPDATE visitor_bookings SET status = 'draft'", checkViolation},
+		"reopened visit":                         {"UPDATE visit_sessions SET status = 'checked_out', checked_out_at = now(), checked_out_gate_id = checked_in_gate_id; UPDATE visit_sessions SET status = 'inside', checked_out_at = NULL", checkViolation},
+		"revived pass":                           {"UPDATE visitor_passes SET status = 'expired'; UPDATE visitor_passes SET status = 'active'", checkViolation},
+		"device active without approval":         {"UPDATE registered_devices SET status = 'active'", checkViolation},
+		"revoked device back in use":             {"UPDATE registered_devices SET status = 'revoked', revoked_at = now(); UPDATE registered_devices SET status = 'active', revoked_at = NULL, approved_at = now()", checkViolation},
+		"checkout without a gate":                {"UPDATE visit_sessions SET status = 'checked_out', checked_out_at = now()", checkViolation},
+		"exception without a reason":             {"UPDATE visit_sessions SET status = 'exception_closed', checked_out_at = now()", checkViolation},
+		"rejection without a reason":             {"UPDATE booking_approvals SET decision = 'rejected', decided_at = now(), decided_by = (SELECT id FROM users)", checkViolation},
+		"document rejected without a reason":     {"INSERT INTO visitor_document_reviews (tenant_id, document_id, reviewer_user_id, decision) SELECT d.tenant_id, d.id, u.id, 'rejected' FROM visitor_documents d, users u", checkViolation},
+		"manual exception without a reason":      {"INSERT INTO gate_events (tenant_id, event_type, direction, decision_code, visit_session_id, booking_id, pass_id, gate_id, operator_user_id) SELECT tenant_id, 'manual_exception', 'exit', 'OK', visit_session_id, booking_id, pass_id, gate_id, operator_user_id FROM gate_events", checkViolation},
+		"blank reason":                           {"UPDATE visit_sessions SET status = 'exception_closed', checked_out_at = now(), closed_reason = '  '", checkViolation},
+		"second active pass for a person":        {"INSERT INTO visitor_passes (tenant_id, booking_id, booking_visitor_id, pass_number, token_hash, valid_from, valid_until) SELECT tenant_id, booking_id, booking_visitor_id, 'P-9', sha256('x'), valid_from, valid_until FROM visitor_passes", uniqueViolation},
+		"review of a file that was not scanned":  {"UPDATE visitor_documents SET review_status = 'verified', scan_status = 'quarantined'", checkViolation},
+		"document outside the tenant's folder":   {"UPDATE visitor_documents SET object_key = 'tenant/other/visitor-documents/1'", checkViolation},
+		"entry event without a pass":             {"INSERT INTO gate_events (tenant_id, event_type, direction, decision_code, gate_id, operator_user_id) SELECT g.tenant_id, 'entry', 'entry', 'OK', g.id, u.id FROM gates g, users u", checkViolation},
+		"finished outbox event keeps its secret": {"UPDATE outbox_events SET status = 'delivered', finished_at = now(), secret_ciphertext = 'x'", checkViolation},
+		"role scope without a unit":              {"INSERT INTO role_scopes (tenant_id, user_role_id) SELECT tenant_id, id FROM user_roles", checkViolation},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Several statements in one Exec form one transaction.
+			if _, err := d.Owner.Exec(context.Background(), test.sql); code(err) != test.code {
+				t.Fatalf("got %v, want code %s", err, test.code)
+			}
+		})
+	}
+}
+
+func TestUnknownCodeCanBeRecordedAsDenied(t *testing.T) {
+	t.Parallel()
+	d := testkit.NewDatabase(t)
+	seed(t, d.Owner, "tenant-a")
+	exec(t, d.Owner, `INSERT INTO gate_events (tenant_id, event_type, direction, decision_code, gate_id, operator_user_id)
+		SELECT g.tenant_id, 'denied', 'entry', 'PASS_UNKNOWN', g.id, u.id FROM gates g, users u`)
+}
+
+func TestLoginThatBypassesRowSecurityIsRefused(t *testing.T) {
+	t.Parallel()
+	d := testkit.NewDatabase(t)
+	if opened, err := database.Open(context.Background(), d.Owner.Config().ConnString()); err == nil {
+		opened.Close()
+		t.Fatal("the owner's login was accepted")
+	}
+}
+
+func exec(t *testing.T, pool *pgxpool.Pool, sql string) {
+	t.Helper()
+	_, err := pool.Exec(context.Background(), sql)
+	testkit.Must(t, err)
+}
