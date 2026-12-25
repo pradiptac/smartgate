@@ -1,0 +1,63 @@
+# Local development only: the passwords and keys here are public.
+#   docker compose up -d --wait           PostgreSQL, Redis and a mailbox
+#   docker compose --profile app up -d    the API and worker as well
+name: gatepass
+
+x-backend: &backend
+  build: ./backend
+  image: gatepass-backend
+  profiles: [app]
+  env_file: .env.example
+  environment:
+    GATEPASS_OWNER_DATABASE_URL: postgres://postgres:postgres@postgres:5432/gatepass?sslmode=disable
+    GATEPASS_API_DATABASE_URL: postgres://dev_api:dev@postgres:5432/gatepass?sslmode=disable
+    GATEPASS_WORKER_DATABASE_URL: postgres://dev_worker:dev@postgres:5432/gatepass?sslmode=disable
+    GATEPASS_PLATFORM_DATABASE_URL: postgres://dev_platform:dev@postgres:5432/gatepass?sslmode=disable
+    GATEPASS_REDIS_URL: redis://redis:6379/0
+    GATEPASS_SMTP_ADDRESS: mailbox:1025
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./deploy/dev-database.sql:/docker-entrypoint-initdb.d/dev-database.sql:ro
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: pg_isready -U postgres -d gatepass -h 127.0.0.1
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+
+  # Emails and text messages end up here: http://localhost:8025
+  mailbox:
+    image: axllent/mailpit
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+
+  migrate:
+    <<: *backend
+    command: [/migrate, up]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    command: [/api]
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+
+  worker:
+    <<: *backend
+    command: [/worker]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  postgres:
