@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { StaffApp, StaffPage } from "@gatepass/web-ui";
 
 const pages = [
+  { href: "/visits", label: "Your visitors", permission: "booking.read.own" },
   { href: "/employees", label: "Employees", permission: "employee.read" },
   { href: "/organization", label: "Organization", permission: "organization.read" },
   { href: "/", label: "Your account" },

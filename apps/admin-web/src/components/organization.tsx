@@ -6,6 +6,7 @@ import { Button, Problem, useCan } from "@gatepass/web-ui";
 
 import { UnitDialog, type Draft } from "./unit-dialog";
 import { useUnits, type Building, type Location, type Units } from "./units";
+import { BookingRules } from "./booking-rules";
 import { VisitorRules } from "./visitor-rules";
 
 type Edit = (draft: Draft) => void;
@@ -49,7 +50,12 @@ export function Organization() {
           </div>
         </section>
       ))}
-      {can("settings.manage") && <VisitorRules />}
+      {can("settings.manage") && (
+        <>
+          <BookingRules />
+          <VisitorRules />
+        </>
+      )}
       {draft && <UnitDialog draft={draft} onClose={() => setDraft(null)} />}
     </>
   );
