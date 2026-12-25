@@ -54,7 +54,8 @@ func (p Problems) Text(field, value string, limit int) string {
 	value = strings.TrimSpace(value)
 	p.Check(utf8.ValidString(value) && !strings.ContainsFunc(value, unicode.IsControl), field, "Remove line breaks and hidden characters.")
 	value = strings.Join(strings.Fields(value), " ")
-	p.Check(value != "" && utf8.RuneCountInString(value) <= limit, field, "Enter up to "+strconv.Itoa(limit)+" characters.")
+	p.Check(value != "", field, "This cannot be empty.")
+	p.Check(utf8.RuneCountInString(value) <= limit, field, "Use up to "+strconv.Itoa(limit)+" characters.")
 	return value
 }
 

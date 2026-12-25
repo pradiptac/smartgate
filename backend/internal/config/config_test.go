@@ -6,6 +6,10 @@ import (
 )
 
 func TestLoadReportsEveryProblem(t *testing.T) {
+	// The shell that runs the tests may have these set.
+	for _, name := range []string{"GATEPASS_API_DATABASE_URL", "GATEPASS_REDIS_URL", "GATEPASS_JWT_KEYS", "GATEPASS_ENCRYPTION_KEYS", "GATEPASS_LOOKUP_KEY"} {
+		t.Setenv(name, "")
+	}
 	t.Setenv("GATEPASS_ENV", "production")
 	t.Setenv("GATEPASS_SECURE_COOKIES", "false")
 	t.Setenv("GATEPASS_ALLOWED_ORIGINS", "https://ok.example, *")

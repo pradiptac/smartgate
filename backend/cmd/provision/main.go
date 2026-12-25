@@ -88,6 +88,7 @@ func demo(ctx context.Context, d *database.DB, box *secrets.Box, actor string) e
 	hash := secrets.HashPassword(demoPassword)
 	people := []struct{ role, name, email string }{
 		{rbac.RoleEmployee, "Asha Menon", "asha@demo.example"},
+		{rbac.RoleHRAdmin, "Tara Joshi", "hr@demo.example"},
 		{rbac.RoleReception, "Ravi Iyer", "reception@demo.example"},
 		{rbac.RoleSecurity, "Imran Shaikh", "security@demo.example"},
 		{rbac.RoleSecuritySupervisor, "Leela Das", "supervisor@demo.example"},
