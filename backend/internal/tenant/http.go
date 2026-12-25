@@ -20,7 +20,7 @@ import (
 
 const auditPageSize = 50
 
-var publicIP = ratelimit.Rule{Name: "public-config-ip", Limit: 300, Window: 5 * time.Minute}
+var publicIP = ratelimit.Rule{Name: "public-ip", Limit: 300, Window: 5 * time.Minute}
 
 // Service reads tenant-level data.
 type Service struct {
@@ -48,16 +48,26 @@ type configView struct {
 	BookingEnabled       bool    `json:"booking_enabled"`
 }
 
-func (s *Service) config(w http.ResponseWriter, r *http.Request) error {
+// Public finds the tenant named in the path of a request without sign-in, and limits how
+// often one address may ask.
+func (s *Service) Public(r *http.Request) (database.Tenant, error) {
 	if err := s.Limiter.Check(r.Context(), publicIP, audit.RequestFrom(r.Context()).IP.String()); err != nil {
-		return err
+		return database.Tenant{}, err
 	}
 	tenant, found, err := s.DB.ResolveTenant(r.Context(), chi.URLParam(r, "tenantSlug"))
 	if err != nil {
-		return err
+		return database.Tenant{}, err
 	}
 	if !found || tenant.Status != "active" {
-		return apperr.New(http.StatusNotFound, "TENANT_NOT_FOUND", "This organization was not found.")
+		return database.Tenant{}, apperr.New(http.StatusNotFound, "TENANT_NOT_FOUND", "This organization was not found.")
+	}
+	return tenant, nil
+}
+
+func (s *Service) config(w http.ResponseWriter, r *http.Request) error {
+	tenant, err := s.Public(r)
+	if err != nil {
+		return err
 	}
 	var row db.GetPublicTenantConfigRow
 	if err := s.DB.InTenant(r.Context(), tenant.ID, func(q *db.Queries) (err error) {

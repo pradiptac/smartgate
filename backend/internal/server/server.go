@@ -18,7 +18,9 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/contact"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/device"
+	"github.com/pradiptac/smartgate/backend/internal/employee"
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
+	"github.com/pradiptac/smartgate/backend/internal/organization"
 	"github.com/pradiptac/smartgate/backend/internal/ratelimit"
 	"github.com/pradiptac/smartgate/backend/internal/role"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
@@ -47,6 +49,8 @@ func New(d Dependencies) *chi.Mux {
 	authHTTP := &auth.HTTP{Service: authService, SecureCookies: d.SecureCookies}
 	contacts := &contact.Service{DB: d.DB, Box: d.Box, Limiter: limiter, Region: d.PhoneRegion, Now: d.Now}
 	tenants := &tenant.Service{DB: d.DB, Limiter: limiter}
+	units := &organization.Service{DB: d.DB, Tenants: tenants}
+	employees := &employee.Service{DB: d.DB, Box: d.Box, Limiter: limiter, Tenants: tenants, Region: d.PhoneRegion, Now: d.Now}
 
 	r := chi.NewRouter()
 	r.Use(httpx.RequestDetails(d.TrustedProxies), httpx.Log, httpx.Recover, httpx.SecurityHeaders, middleware.Timeout(20*time.Second))
@@ -82,6 +86,8 @@ func New(d Dependencies) *chi.Mux {
 			authHTTP.PublicRoutes(r)
 			contacts.PublicRoutes(r)
 			tenants.PublicRoutes(r)
+			units.PublicRoutes(r)
+			employees.PublicRoutes(r)
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(authService.Require(true))
@@ -91,6 +97,8 @@ func New(d Dependencies) *chi.Mux {
 			r.Use(authService.Require(false))
 			authHTTP.Routes(r)
 			tenants.Routes(r)
+			units.Routes(r)
+			employees.Routes(r)
 			(&role.Service{DB: d.DB}).Routes(r)
 			(&user.Service{DB: d.DB, Now: d.Now}).Routes(r)
 			(&device.Service{DB: d.DB, Now: d.Now}).Routes(r)

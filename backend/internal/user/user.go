@@ -248,6 +248,7 @@ func (s *Service) record(ctx context.Context, q *db.Queries, p *rbac.Principal, 
 // Routes serves account management.
 func (s *Service) Routes(r chi.Router) {
 	r.Method(http.MethodGet, "/admin/users", httpx.Handler(s.list))
+	r.Method(http.MethodGet, "/admin/users/{id}", httpx.Handler(s.get))
 	r.Method(http.MethodPut, "/admin/users/{id}/roles", httpx.Handler(s.handleRoles))
 	r.Method(http.MethodPost, "/admin/users/{id}/suspend", s.action(s.Suspend))
 	r.Method(http.MethodPost, "/admin/users/{id}/reactivate", s.action(s.Reactivate))
@@ -300,6 +301,57 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	httpx.WriteJSON(w, http.StatusOK, page)
+	return nil
+}
+
+type assignmentView struct {
+	RoleID     uuid.UUID    `json:"role_id"`
+	Key        string       `json:"key"`
+	Name       string       `json:"name"`
+	TenantWide bool         `json:"tenant_wide"`
+	Scopes     []rbac.Scope `json:"scopes"`
+}
+
+// get shows an account with its roles and where each applies.
+func (s *Service) get(w http.ResponseWriter, r *http.Request) error {
+	p := rbac.FromContext(r.Context())
+	if err := p.Require(rbac.UserRead, rbac.Resource{}); err != nil {
+		return err
+	}
+	id, err := httpx.PathID(r, "id")
+	if err != nil {
+		return err
+	}
+	var body struct {
+		ID          uuid.UUID        `json:"id"`
+		DisplayName string           `json:"display_name"`
+		Status      string           `json:"status"`
+		EmployeeID  *uuid.UUID       `json:"employee_id"`
+		Roles       []assignmentView `json:"roles"`
+	}
+	body.Roles = []assignmentView{}
+	err = s.DB.InTenant(r.Context(), p.TenantID, func(q *db.Queries) error {
+		row, err := q.GetUser(r.Context(), db.GetUserParams{TenantID: p.TenantID, ID: id})
+		if database.IsNotFound(err) {
+			return apperr.NotFound
+		}
+		if err != nil {
+			return fmt.Errorf("find user: %w", err)
+		}
+		body.ID, body.DisplayName, body.Status, body.EmployeeID = row.ID, row.DisplayName, row.Status, row.EmployeeID
+		grants, err := rbac.LoadGrants(r.Context(), q, p.TenantID, id)
+		if err != nil {
+			return err
+		}
+		for _, g := range grants {
+			body.Roles = append(body.Roles, assignmentView{RoleID: g.RoleID, Key: g.RoleKey, Name: g.RoleName, TenantWide: g.TenantWide, Scopes: g.Scopes})
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	httpx.WriteJSON(w, http.StatusOK, body)
 	return nil
 }
 

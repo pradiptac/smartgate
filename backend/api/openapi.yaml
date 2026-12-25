@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: GatePass 360 API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     The only copy of the API contract. Client types are generated from it, and the
     backend tests check every response against it.
@@ -12,6 +12,8 @@ security:
 tags:
   - name: auth
   - name: visitor
+  - name: organization
+  - name: employees
   - name: access
   - name: devices
   - name: audit
@@ -244,7 +246,7 @@ paths:
       summary: What the public booking page shows
       security: []
       parameters:
-        - { name: tenantSlug, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/TenantSlug' }
       responses:
         '200':
           description: Public settings
@@ -288,6 +290,443 @@ paths:
                         key: { type: string }
                         description: { type: string }
                   next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/companies:
+    get:
+      tags: [organization]
+      operationId: listCompanies
+      summary: "Companies the caller works with, and the units around them (organization.read)"
+      responses:
+        '200':
+          description: All of them, sorted by name
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Company' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [organization]
+      operationId: createCompany
+      summary: Add a company (organization.manage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompanyFields' }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/companies/{id}:
+    put:
+      tags: [organization]
+      operationId: updateCompany
+      summary: Change, deactivate or activate a company (organization.manage)
+      description: |
+        Send every field. A unit cannot be moved to another parent, and it cannot be
+        deactivated while something active depends on it (IN_USE).
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompanyFields' }
+      responses:
+        '204': { description: Saved }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/locations:
+    get:
+      tags: [organization]
+      operationId: listLocations
+      summary: "Locations the caller works with, and the units around them (organization.read)"
+      responses:
+        '200':
+          description: All of them, sorted by name
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Location' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [organization]
+      operationId: createLocation
+      summary: Add a location (organization.manage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LocationFields' }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/locations/{id}:
+    put:
+      tags: [organization]
+      operationId: updateLocation
+      summary: Change, deactivate or activate a location (organization.manage)
+      description: |
+        Send every field. A unit cannot be moved to another parent, and it cannot be
+        deactivated while something active depends on it (IN_USE).
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LocationFields' }
+      responses:
+        '204': { description: Saved }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/buildings:
+    get:
+      tags: [organization]
+      operationId: listBuildings
+      summary: "Buildings the caller works with, and the units around them (organization.read)"
+      responses:
+        '200':
+          description: All of them, sorted by name
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Building' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [organization]
+      operationId: createBuilding
+      summary: Add a building (organization.manage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BuildingFields' }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/buildings/{id}:
+    put:
+      tags: [organization]
+      operationId: updateBuilding
+      summary: Change, deactivate or activate a building (organization.manage)
+      description: |
+        Send every field. A unit cannot be moved to another parent, and it cannot be
+        deactivated while something active depends on it (IN_USE).
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BuildingFields' }
+      responses:
+        '204': { description: Saved }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/floors:
+    get:
+      tags: [organization]
+      operationId: listFloors
+      summary: "Floors the caller works with, and the units around them (organization.read)"
+      responses:
+        '200':
+          description: All of them, sorted by level and name
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Floor' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [organization]
+      operationId: createFloor
+      summary: Add a floor (organization.manage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FloorFields' }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/floors/{id}:
+    put:
+      tags: [organization]
+      operationId: updateFloor
+      summary: Change, deactivate or activate a floor (organization.manage)
+      description: |
+        Send every field. A unit cannot be moved to another parent, and it cannot be
+        deactivated while something active depends on it (IN_USE).
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FloorFields' }
+      responses:
+        '204': { description: Saved }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/departments:
+    get:
+      tags: [organization]
+      operationId: listDepartments
+      summary: "Departments the caller works with, and the units around them (organization.read)"
+      responses:
+        '200':
+          description: All of them, sorted by name
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Department' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [organization]
+      operationId: createDepartment
+      summary: Add a department (organization.manage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DepartmentFields' }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/departments/{id}:
+    put:
+      tags: [organization]
+      operationId: updateDepartment
+      summary: Change, deactivate or activate a department (organization.manage)
+      description: |
+        Send every field. A unit cannot be moved to another parent, and it cannot be
+        deactivated while something active depends on it (IN_USE).
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DepartmentFields' }
+      responses:
+        '204': { description: Saved }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/employees:
+    get:
+      tags: [employees]
+      operationId: listEmployees
+      summary: Employees the caller may see, sorted by name (employee.read)
+      parameters:
+        - { name: search, in: query, description: 'Part of a name, email address or mobile number, or a whole employee code', schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/EmployeeStatus' } }
+        - { name: company_id, in: query, schema: { type: string, format: uuid } }
+        - { name: department_id, in: query, schema: { type: string, format: uuid } }
+        - { name: location_id, in: query, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: A page of employees
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Employee' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [employees]
+      operationId: createEmployee
+      summary: Add an employee, and invite them if asked (employee.create)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [company_id, full_name, accepts_visitors]
+              properties:
+                company_id: { type: string, format: uuid }
+                department_id: { type: string, format: uuid, nullable: true }
+                location_ids: { type: array, maxItems: 50, items: { type: string, format: uuid }, description: The first is the main workplace }
+                employee_code: { type: string, maxLength: 40, nullable: true }
+                full_name: { type: string, maxLength: 120 }
+                designation: { type: string, maxLength: 120, nullable: true }
+                work_email: { type: string, nullable: true }
+                work_mobile: { type: string, nullable: true, description: Numbers without a country code are read as local ones }
+                accepts_visitors: { type: boolean, description: Whether visitors can ask to meet this person }
+                invite: { type: boolean, description: Also send an invitation }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/employees/import:
+    post:
+      tags: [employees]
+      operationId: importEmployees
+      summary: Add employees from a CSV file (employee.create)
+      description: |
+        UTF-8, up to 1 MB and 1,000 people. The first line names the columns: full_name,
+        and any of employee_code, designation, work_email, work_mobile, company, department,
+        locations and accepts_visitors (yes or no). Units are given by name or code. Several
+        locations are separated by semicolons, the main one first.
+
+        All people are added, or none if there is anything to correct. Existing employees are
+        never changed.
+      parameters:
+        - { name: check, in: query, description: Only report what would happen, schema: { type: boolean } }
+        - { name: invite, in: query, description: Also send invitations, schema: { type: boolean } }
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema: { type: string }
+      responses:
+        '200':
+          description: The report. `saved` says whether the people were added.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportReport' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/employees/{id}:
+    get:
+      tags: [employees]
+      operationId: getEmployee
+      summary: One employee (employee.read)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Employee' }
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      tags: [employees]
+      operationId: updateEmployee
+      summary: Change an employee's details (employee.update)
+      description: |
+        Send every field. If the address that the person signs in with changes, they are
+        signed out and use the new one from then on.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmployeeFields' }
+      responses:
+        '204': { description: Saved }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/employees/{id}/status:
+    put:
+      tags: [employees]
+      operationId: setEmployeeStatus
+      summary: Activate, suspend or deactivate an employee (employee.suspend)
+      description: |
+        Anyone who is not active is signed out at once, and cannot sign in, be chosen by
+        visitors or approve a visit.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: { $ref: '#/components/schemas/EmployeeStatus' }
+      responses:
+        '204': { description: Saved }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/employees/{id}/invite:
+    post:
+      tags: [employees]
+      operationId: inviteEmployee
+      summary: Invite an employee, or send a new invitation (employee.create)
+      description: |
+        Goes to the work email address, or to the mobile number if there is none. The person
+        signs in with whichever was used. A new invitation replaces the earlier one.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: On its way }
+        default: { $ref: '#/components/responses/Error' }
+  /employee/me:
+    get:
+      tags: [employees]
+      operationId: getOwnEmployee
+      summary: The signed-in person's own employee profile
+      responses:
+        '200': { $ref: '#/components/responses/Employee' }
+        default: { $ref: '#/components/responses/Error' }
+  /public/{tenantSlug}/locations:
+    get:
+      tags: [visitor]
+      operationId: listPublicLocations
+      summary: Where visitors can come
+      security: []
+      parameters: [{ $ref: '#/components/parameters/TenantSlug' }]
+      responses:
+        '200':
+          description: Active locations
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [id, name, timezone, address]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        timezone: { type: string }
+                        address: { $ref: '#/components/schemas/Address' }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /public/{tenantSlug}/employees:
+    get:
+      tags: [visitor]
+      operationId: searchMeetingPersons
+      summary: Find the person to meet
+      description: |
+        Matches the start of any word of a name. Shows at most 10 people and no contact
+        details, and is rate limited, so that nobody can copy the directory.
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/TenantSlug' }
+        - { name: search, in: query, required: true, schema: { type: string, minLength: 3 } }
+        - { name: location_id, in: query, description: Only people who work here, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: People who accept visitors
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, more]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/MeetingPerson' } }
+                  more: { type: boolean, description: More people match. Type more of the name }
         default: { $ref: '#/components/responses/Error' }
   /admin/roles:
     get:
@@ -362,6 +801,39 @@ paths:
                 properties:
                   items: { type: array, items: { $ref: '#/components/schemas/User' } }
                   next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/users/{id}:
+    get:
+      tags: [access]
+      operationId: getUser
+      summary: One account with its roles and where each applies (user.read)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: The account
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [id, display_name, status, employee_id, roles]
+                properties:
+                  id: { type: string, format: uuid }
+                  display_name: { type: string }
+                  status: { type: string, enum: [invited, active, suspended] }
+                  employee_id: { type: string, format: uuid, nullable: true }
+                  roles:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [role_id, key, name, tenant_wide, scopes]
+                      properties:
+                        role_id: { type: string, format: uuid }
+                        key: { type: string }
+                        name: { type: string }
+                        tenant_wide: { type: boolean }
+                        scopes: { type: array, items: { $ref: '#/components/schemas/Scope' } }
         default: { $ref: '#/components/responses/Error' }
   /admin/users/{id}/roles:
     put:
@@ -531,6 +1003,7 @@ components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
   parameters:
+    TenantSlug: { name: tenantSlug, in: path, required: true, schema: { type: string } }
     Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     Cursor: { name: cursor, in: query, description: next_cursor of the previous page, schema: { type: string } }
   requestBodies:
@@ -562,6 +1035,21 @@ components:
               requires_mfa: { type: boolean }
               permissions: { type: array, minItems: 1, items: { type: string } }
   responses:
+    Created:
+      description: Created
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [id]
+            properties:
+              id: { type: string, format: uuid }
+    Employee:
+      description: The employee
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Employee' }
     Session:
       description: |
         Tokens. While `next` is not `none`, the access token works only for the MFA and
@@ -576,6 +1064,181 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
     NextCursor: { type: string, nullable: true }
+    UnitStatus: { type: string, enum: [active, inactive] }
+    Address:
+      type: object
+      nullable: true
+      additionalProperties: false
+      properties:
+        line1: { type: string, nullable: true }
+        line2: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        state: { type: string, nullable: true }
+        postal_code: { type: string, nullable: true }
+    CompanyFields:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 120 }
+        legal_name: { type: string, maxLength: 200, nullable: true }
+        status: { $ref: '#/components/schemas/UnitStatus' }
+    Company:
+      type: object
+      additionalProperties: false
+      required: [id, name, legal_name, status]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 120 }
+        legal_name: { type: string, maxLength: 200, nullable: true }
+        status: { $ref: '#/components/schemas/UnitStatus' }
+    LocationFields:
+      type: object
+      additionalProperties: false
+      required: [name, company_id, timezone]
+      properties:
+        name: { type: string, maxLength: 120 }
+        company_id: { type: string, format: uuid }
+        code: { type: string, maxLength: 32, nullable: true }
+        timezone: { type: string, description: 'IANA name, such as Asia/Kolkata' }
+        address: { $ref: '#/components/schemas/Address' }
+        status: { $ref: '#/components/schemas/UnitStatus' }
+    Location:
+      type: object
+      additionalProperties: false
+      required: [id, name, company_id, code, timezone, address, status]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 120 }
+        company_id: { type: string, format: uuid }
+        code: { type: string, maxLength: 32, nullable: true }
+        timezone: { type: string, description: 'IANA name, such as Asia/Kolkata' }
+        address: { $ref: '#/components/schemas/Address' }
+        status: { $ref: '#/components/schemas/UnitStatus' }
+    BuildingFields:
+      type: object
+      additionalProperties: false
+      required: [name, location_id]
+      properties:
+        name: { type: string, maxLength: 120 }
+        location_id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/UnitStatus' }
+    Building:
+      type: object
+      additionalProperties: false
+      required: [id, name, location_id, status]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 120 }
+        location_id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/UnitStatus' }
+    FloorFields:
+      type: object
+      additionalProperties: false
+      required: [name, building_id, level]
+      properties:
+        name: { type: string, maxLength: 120 }
+        building_id: { type: string, format: uuid }
+        level: { type: integer, minimum: -20, maximum: 200, description: The ground floor is 0 }
+        status: { $ref: '#/components/schemas/UnitStatus' }
+    Floor:
+      type: object
+      additionalProperties: false
+      required: [id, name, building_id, level, status]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 120 }
+        building_id: { type: string, format: uuid }
+        level: { type: integer, minimum: -20, maximum: 200, description: The ground floor is 0 }
+        status: { $ref: '#/components/schemas/UnitStatus' }
+    DepartmentFields:
+      type: object
+      additionalProperties: false
+      required: [name, company_id]
+      properties:
+        name: { type: string, maxLength: 120 }
+        company_id: { type: string, format: uuid }
+        code: { type: string, maxLength: 32, nullable: true }
+        status: { $ref: '#/components/schemas/UnitStatus' }
+    Department:
+      type: object
+      additionalProperties: false
+      required: [id, name, company_id, code, status]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 120 }
+        company_id: { type: string, format: uuid }
+        code: { type: string, maxLength: 32, nullable: true }
+        status: { $ref: '#/components/schemas/UnitStatus' }
+    EmployeeStatus: { type: string, enum: [active, inactive, suspended] }
+    EmployeeFields:
+      type: object
+      additionalProperties: false
+      required: [company_id, full_name, accepts_visitors]
+      properties:
+        company_id: { type: string, format: uuid }
+        department_id: { type: string, format: uuid, nullable: true }
+        location_ids: { type: array, maxItems: 50, items: { type: string, format: uuid }, description: The first is the main workplace }
+        employee_code: { type: string, maxLength: 40, nullable: true }
+        full_name: { type: string, maxLength: 120 }
+        designation: { type: string, maxLength: 120, nullable: true }
+        work_email: { type: string, nullable: true }
+        work_mobile: { type: string, nullable: true, description: Numbers without a country code are read as local ones }
+        accepts_visitors: { type: boolean, description: Whether visitors can ask to meet this person }
+    Employee:
+      type: object
+      additionalProperties: false
+      required: [id, company_id, company_name, department_id, department_name, location_ids, employee_code, full_name, designation, work_email, work_mobile, accepts_visitors, status, account, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        department_id: { type: string, format: uuid, nullable: true }
+        location_ids: { type: array, maxItems: 50, items: { type: string, format: uuid }, description: The first is the main workplace }
+        employee_code: { type: string, maxLength: 40, nullable: true }
+        full_name: { type: string, maxLength: 120 }
+        designation: { type: string, maxLength: 120, nullable: true }
+        work_email: { type: string, nullable: true }
+        work_mobile: { type: string, nullable: true, description: Numbers without a country code are read as local ones }
+        accepts_visitors: { type: boolean, description: Whether visitors can ask to meet this person }
+        company_name: { type: string }
+        department_name: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/EmployeeStatus' }
+        account:
+          type: object
+          nullable: true
+          description: Missing until the person is invited
+          additionalProperties: false
+          required: [user_id, status]
+          properties:
+            user_id: { type: string, format: uuid }
+            status: { type: string, enum: [invited, active, suspended] }
+        created_at: { type: string, format: date-time }
+    ImportReport:
+      type: object
+      additionalProperties: false
+      required: [rows, saved, problems]
+      properties:
+        rows: { type: integer, description: People in the file }
+        saved: { type: boolean }
+        problems:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [row, column, message]
+            properties:
+              row: { type: integer, description: Line of the file }
+              column: { type: string }
+              message: { type: string }
+    MeetingPerson:
+      type: object
+      additionalProperties: false
+      required: [id, full_name, designation, department_name]
+      properties:
+        id: { type: string, format: uuid }
+        full_name: { type: string }
+        designation: { type: string, nullable: true }
+        department_name: { type: string, nullable: true }
     ContactType: { type: string, enum: [mobile, email] }
     Error:
       type: object

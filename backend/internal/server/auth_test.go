@@ -338,6 +338,12 @@ func TestOldestSessionsGiveWay(t *testing.T) {
 // linkToken reads the token that the worker would send.
 func linkToken(t *testing.T, e *testkit.Env, purpose string) string {
 	t.Helper()
+	return link(t, e, purpose).Token
+}
+
+// link reads the newest message with a password link.
+func link(t *testing.T, e *testkit.Env, purpose string) auth.PasswordLinkSecret {
+	t.Helper()
 	var id, tenant string
 	var sealed []byte
 	testkit.Must(t, e.Owner.QueryRow(context.Background(), `SELECT id, tenant_id, secret_ciphertext FROM outbox_events
@@ -346,7 +352,7 @@ func linkToken(t *testing.T, e *testkit.Env, purpose string) string {
 	testkit.Must(t, err)
 	var secret auth.PasswordLinkSecret
 	testkit.Must(t, json.Unmarshal(plain, &secret))
-	return secret.Token
+	return secret
 }
 
 func TestInvitationAndPasswordReset(t *testing.T) {

@@ -252,6 +252,364 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Companies the caller works with, and the units around them (organization.read) */
+        get: operations["listCompanies"];
+        put?: never;
+        /** Add a company (organization.manage) */
+        post: operations["createCompany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/companies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change, deactivate or activate a company (organization.manage)
+         * @description Send every field. A unit cannot be moved to another parent, and it cannot be
+         *     deactivated while something active depends on it (IN_USE).
+         */
+        put: operations["updateCompany"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Locations the caller works with, and the units around them (organization.read) */
+        get: operations["listLocations"];
+        put?: never;
+        /** Add a location (organization.manage) */
+        post: operations["createLocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change, deactivate or activate a location (organization.manage)
+         * @description Send every field. A unit cannot be moved to another parent, and it cannot be
+         *     deactivated while something active depends on it (IN_USE).
+         */
+        put: operations["updateLocation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/buildings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Buildings the caller works with, and the units around them (organization.read) */
+        get: operations["listBuildings"];
+        put?: never;
+        /** Add a building (organization.manage) */
+        post: operations["createBuilding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/buildings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change, deactivate or activate a building (organization.manage)
+         * @description Send every field. A unit cannot be moved to another parent, and it cannot be
+         *     deactivated while something active depends on it (IN_USE).
+         */
+        put: operations["updateBuilding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/floors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Floors the caller works with, and the units around them (organization.read) */
+        get: operations["listFloors"];
+        put?: never;
+        /** Add a floor (organization.manage) */
+        post: operations["createFloor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/floors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change, deactivate or activate a floor (organization.manage)
+         * @description Send every field. A unit cannot be moved to another parent, and it cannot be
+         *     deactivated while something active depends on it (IN_USE).
+         */
+        put: operations["updateFloor"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Departments the caller works with, and the units around them (organization.read) */
+        get: operations["listDepartments"];
+        put?: never;
+        /** Add a department (organization.manage) */
+        post: operations["createDepartment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/departments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change, deactivate or activate a department (organization.manage)
+         * @description Send every field. A unit cannot be moved to another parent, and it cannot be
+         *     deactivated while something active depends on it (IN_USE).
+         */
+        put: operations["updateDepartment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Employees the caller may see, sorted by name (employee.read) */
+        get: operations["listEmployees"];
+        put?: never;
+        /** Add an employee, and invite them if asked (employee.create) */
+        post: operations["createEmployee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/employees/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add employees from a CSV file (employee.create)
+         * @description UTF-8, up to 1 MB and 1,000 people. The first line names the columns: full_name,
+         *     and any of employee_code, designation, work_email, work_mobile, company, department,
+         *     locations and accepts_visitors (yes or no). Units are given by name or code. Several
+         *     locations are separated by semicolons, the main one first.
+         *
+         *     All people are added, or none if there is anything to correct. Existing employees are
+         *     never changed.
+         */
+        post: operations["importEmployees"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/employees/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One employee (employee.read) */
+        get: operations["getEmployee"];
+        /**
+         * Change an employee's details (employee.update)
+         * @description Send every field. If the address that the person signs in with changes, they are
+         *     signed out and use the new one from then on.
+         */
+        put: operations["updateEmployee"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/employees/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Activate, suspend or deactivate an employee (employee.suspend)
+         * @description Anyone who is not active is signed out at once, and cannot sign in, be chosen by
+         *     visitors or approve a visit.
+         */
+        put: operations["setEmployeeStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/employees/{id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite an employee, or send a new invitation (employee.create)
+         * @description Goes to the work email address, or to the mobile number if there is none. The person
+         *     signs in with whichever was used. A new invitation replaces the earlier one.
+         */
+        post: operations["inviteEmployee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employee/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in person's own employee profile */
+        get: operations["getOwnEmployee"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/{tenantSlug}/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where visitors can come */
+        get: operations["listPublicLocations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/{tenantSlug}/employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find the person to meet
+         * @description Matches the start of any word of a name. Shows at most 10 people and no contact
+         *     details, and is rate limited, so that nobody can copy the directory.
+         */
+        get: operations["searchMeetingPersons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/roles": {
         parameters: {
             query?: never;
@@ -302,6 +660,23 @@ export interface paths {
         };
         /** Accounts (user.read) */
         get: operations["listUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One account with its roles and where each applies (user.read) */
+        get: operations["getUser"];
         put?: never;
         post?: never;
         delete?: never;
@@ -486,6 +861,163 @@ export interface components {
     schemas: {
         NextCursor: string | null;
         /** @enum {string} */
+        UnitStatus: "active" | "inactive";
+        Address: {
+            line1?: string | null;
+            line2?: string | null;
+            city?: string | null;
+            state?: string | null;
+            postal_code?: string | null;
+        } | null;
+        CompanyFields: {
+            name: string;
+            legal_name?: string | null;
+            status?: components["schemas"]["UnitStatus"];
+        };
+        Company: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            legal_name: string | null;
+            status: components["schemas"]["UnitStatus"];
+        };
+        LocationFields: {
+            name: string;
+            /** Format: uuid */
+            company_id: string;
+            code?: string | null;
+            /** @description IANA name, such as Asia/Kolkata */
+            timezone: string;
+            address?: components["schemas"]["Address"];
+            status?: components["schemas"]["UnitStatus"];
+        };
+        Location: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            company_id: string;
+            code: string | null;
+            /** @description IANA name, such as Asia/Kolkata */
+            timezone: string;
+            address: components["schemas"]["Address"];
+            status: components["schemas"]["UnitStatus"];
+        };
+        BuildingFields: {
+            name: string;
+            /** Format: uuid */
+            location_id: string;
+            status?: components["schemas"]["UnitStatus"];
+        };
+        Building: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            location_id: string;
+            status: components["schemas"]["UnitStatus"];
+        };
+        FloorFields: {
+            name: string;
+            /** Format: uuid */
+            building_id: string;
+            /** @description The ground floor is 0 */
+            level: number;
+            status?: components["schemas"]["UnitStatus"];
+        };
+        Floor: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            building_id: string;
+            /** @description The ground floor is 0 */
+            level: number;
+            status: components["schemas"]["UnitStatus"];
+        };
+        DepartmentFields: {
+            name: string;
+            /** Format: uuid */
+            company_id: string;
+            code?: string | null;
+            status?: components["schemas"]["UnitStatus"];
+        };
+        Department: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            company_id: string;
+            code: string | null;
+            status: components["schemas"]["UnitStatus"];
+        };
+        /** @enum {string} */
+        EmployeeStatus: "active" | "inactive" | "suspended";
+        EmployeeFields: {
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            department_id?: string | null;
+            /** @description The first is the main workplace */
+            location_ids?: string[];
+            employee_code?: string | null;
+            full_name: string;
+            designation?: string | null;
+            work_email?: string | null;
+            /** @description Numbers without a country code are read as local ones */
+            work_mobile?: string | null;
+            /** @description Whether visitors can ask to meet this person */
+            accepts_visitors: boolean;
+        };
+        Employee: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            department_id: string | null;
+            /** @description The first is the main workplace */
+            location_ids: string[];
+            employee_code: string | null;
+            full_name: string;
+            designation: string | null;
+            work_email: string | null;
+            /** @description Numbers without a country code are read as local ones */
+            work_mobile: string | null;
+            /** @description Whether visitors can ask to meet this person */
+            accepts_visitors: boolean;
+            company_name: string;
+            department_name: string | null;
+            status: components["schemas"]["EmployeeStatus"];
+            /** @description Missing until the person is invited */
+            account: {
+                /** Format: uuid */
+                user_id: string;
+                /** @enum {string} */
+                status: "invited" | "active" | "suspended";
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ImportReport: {
+            /** @description People in the file */
+            rows: number;
+            saved: boolean;
+            problems: {
+                /** @description Line of the file */
+                row: number;
+                column: string;
+                message: string;
+            }[];
+        };
+        MeetingPerson: {
+            /** Format: uuid */
+            id: string;
+            full_name: string;
+            designation: string | null;
+            department_name: string | null;
+        };
+        /** @enum {string} */
         ContactType: "mobile" | "email";
         Error: {
             error: {
@@ -623,6 +1155,27 @@ export interface components {
         };
     };
     responses: {
+        /** @description Created */
+        Created: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    id: string;
+                };
+            };
+        };
+        /** @description The employee */
+        Employee: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Employee"];
+            };
+        };
         /**
          * @description Tokens. While `next` is not `none`, the access token works only for the MFA and
          *     logout endpoints. Browsers get the refresh token as a cookie, never in the body.
@@ -646,6 +1199,7 @@ export interface components {
         };
     };
     parameters: {
+        TenantSlug: string;
         Id: string;
         /** @description next_cursor of the previous page */
         Cursor: string;
@@ -970,7 +1524,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                tenantSlug: string;
+                tenantSlug: components["parameters"]["TenantSlug"];
             };
             cookie?: never;
         };
@@ -1017,6 +1571,597 @@ export interface operations {
                             description: string;
                         }[];
                         next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listCompanies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All of them, sorted by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Company"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyFields"];
+            };
+        };
+        responses: {
+            201: components["responses"]["Created"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyFields"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listLocations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All of them, sorted by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Location"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationFields"];
+            };
+        };
+        responses: {
+            201: components["responses"]["Created"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationFields"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listBuildings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All of them, sorted by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Building"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createBuilding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuildingFields"];
+            };
+        };
+        responses: {
+            201: components["responses"]["Created"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateBuilding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuildingFields"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listFloors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All of them, sorted by level and name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Floor"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createFloor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FloorFields"];
+            };
+        };
+        responses: {
+            201: components["responses"]["Created"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateFloor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FloorFields"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listDepartments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All of them, sorted by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Department"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepartmentFields"];
+            };
+        };
+        responses: {
+            201: components["responses"]["Created"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepartmentFields"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listEmployees: {
+        parameters: {
+            query?: {
+                /** @description Part of a name, email address or mobile number, or a whole employee code */
+                search?: string;
+                status?: components["schemas"]["EmployeeStatus"];
+                company_id?: string;
+                department_id?: string;
+                location_id?: string;
+                /** @description next_cursor of the previous page */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of employees */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Employee"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** Format: uuid */
+                    department_id?: string | null;
+                    /** @description The first is the main workplace */
+                    location_ids?: string[];
+                    employee_code?: string | null;
+                    full_name: string;
+                    designation?: string | null;
+                    work_email?: string | null;
+                    /** @description Numbers without a country code are read as local ones */
+                    work_mobile?: string | null;
+                    /** @description Whether visitors can ask to meet this person */
+                    accepts_visitors: boolean;
+                    /** @description Also send an invitation */
+                    invite?: boolean;
+                };
+            };
+        };
+        responses: {
+            201: components["responses"]["Created"];
+            default: components["responses"]["Error"];
+        };
+    };
+    importEmployees: {
+        parameters: {
+            query?: {
+                /** @description Only report what would happen */
+                check?: boolean;
+                /** @description Also send invitations */
+                invite?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description The report. `saved` says whether the people were added. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReport"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Employee"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeFields"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setEmployeeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    status: components["schemas"]["EmployeeStatus"];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    inviteEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description On its way */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOwnEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Employee"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listPublicLocations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantSlug: components["parameters"]["TenantSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active locations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            timezone: string;
+                            address: components["schemas"]["Address"];
+                        }[];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    searchMeetingPersons: {
+        parameters: {
+            query: {
+                search: string;
+                /** @description Only people who work here */
+                location_id?: string;
+            };
+            header?: never;
+            path: {
+                tenantSlug: components["parameters"]["TenantSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description People who accept visitors */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MeetingPerson"][];
+                        /** @description More people match. Type more of the name */
+                        more: boolean;
                     };
                 };
             };
@@ -1135,6 +2280,45 @@ export interface operations {
                     "application/json": {
                         items: components["schemas"]["User"][];
                         next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        display_name: string;
+                        /** @enum {string} */
+                        status: "invited" | "active" | "suspended";
+                        /** Format: uuid */
+                        employee_id: string | null;
+                        roles: {
+                            /** Format: uuid */
+                            role_id: string;
+                            key: string;
+                            name: string;
+                            tenant_wide: boolean;
+                            scopes: components["schemas"]["Scope"][];
+                        }[];
                     };
                 };
             };

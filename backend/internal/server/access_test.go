@@ -59,7 +59,7 @@ func TestEndpointsRequireTheirPermission(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
 	acme := e.NewTenant(t, "acme")
-	asha := acme.NewUser(t, "asha", rbac.RoleEmployee)
+	asha, other := acme.NewUser(t, "asha", rbac.RoleEmployee), acme.NewUser(t, "other", "")
 	as, id := testkit.Bearer(asha.Login(t).AccessToken), uuid.NewString()
 	role := map[string]any{"name": "x", "permissions": []string{"gate.scan"}}
 	for _, request := range []struct {
@@ -72,6 +72,21 @@ func TestEndpointsRequireTheirPermission(t *testing.T) {
 		{http.MethodPut, "/admin/roles/" + id, role},
 		{http.MethodDelete, "/admin/roles/" + id, nil},
 		{http.MethodGet, "/admin/users", nil},
+		{http.MethodGet, "/admin/users/" + id, nil},
+		{http.MethodGet, "/admin/companies", nil},
+		{http.MethodGet, "/admin/locations", nil},
+		{http.MethodGet, "/admin/buildings", nil},
+		{http.MethodGet, "/admin/floors", nil},
+		{http.MethodGet, "/admin/departments", nil},
+		{http.MethodPost, "/admin/companies", object{"name": "x"}},
+		{http.MethodPost, "/admin/departments", object{"name": "x", "company_id": acme.CompanyID}},
+		{http.MethodPut, "/admin/companies/" + acme.CompanyID.String(), object{"name": "x"}},
+		{http.MethodGet, "/admin/employees", nil},
+		{http.MethodPost, "/admin/employees", object{"company_id": acme.CompanyID, "full_name": "x", "accepts_visitors": true}},
+		{http.MethodPost, "/admin/employees/import", testkit.CSV("full_name\nx")},
+		{http.MethodPut, "/admin/employees/" + other.EmployeeID.String(), object{"company_id": acme.CompanyID, "full_name": "x", "accepts_visitors": true}},
+		{http.MethodPut, "/admin/employees/" + other.EmployeeID.String() + "/status", object{"status": "inactive"}},
+		{http.MethodPost, "/admin/employees/" + other.EmployeeID.String() + "/invite", nil},
 		{http.MethodPut, "/admin/users/" + id + "/roles", map[string]any{"roles": []any{}}},
 		{http.MethodPost, "/admin/users/" + id + "/suspend", nil},
 		{http.MethodPost, "/admin/users/" + id + "/reactivate", nil},
