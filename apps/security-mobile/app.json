@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "GatePass Security",
+    "slug": "gatepass-security",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "gatepass-security",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#e8eceb",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "allowBackup": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#e8eceb"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
