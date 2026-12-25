@@ -17,7 +17,7 @@ Phase 13 (notifications) can run beside 4 and later.
 - [x] Three web apps with shared API client, controls and theme
 - [x] Two mobile apps with shared screens. Tested in Jest and bundled, **not run on a device**
 - [x] Compose environment, `.env.example`, Makefile
-- [ ] CI pipeline. Written, first run happens on the first pull request
+- [x] CI on every push: lint, types, tests, generated code, end to end, image build
 - [x] Schema: 73 tables, reversible migrations
 - [x] Tenant isolation on every tenant table
 - [x] Sign-in, refresh, sign-out, password links, two-step verification, session list
