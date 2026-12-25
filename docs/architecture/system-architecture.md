@@ -1,6 +1,6 @@
 # System architecture
 
-What exists after Phase 1. The target is blueprint sections 4, 10, 12 and 13; the reasons
+What exists after Phase 2. The target is blueprint sections 4, 10, 12 and 13; the reasons
 are in the [decision records](../decisions).
 
 ```text
@@ -38,15 +38,16 @@ carry the request ID that appears in the logs.
 | Package | Holds |
 | --- | --- |
 | `packages/api-client` | Types generated from `openapi.yaml`, error handling, the session |
-| `packages/web-ui` | Sign-in, account page, form controls, theme, security headers |
+| `packages/web-ui` | Sign-in, page header and navigation, account page, form controls, theme, security headers |
 | `packages/design-tokens` | Colours shared with the mobile apps |
 
 - The access token lives in memory. After a reload the session is renewed from the
   cookie, one browser tab at a time.
 - `src/proxy.ts` adds a content security policy with a new nonce for each page. Pages are
   therefore rendered per request and cannot be cached by a CDN; static files can.
-- Forms use native validation and server errors. React Hook Form and Zod (blueprint 12.5)
-  come with the first form that needs them, in Phase 2.
+- Forms that edit records in `admin-web` use React Hook Form and Zod. The server checks
+  everything again, and its errors appear beside the field. Sign-in forms use native
+  validation, which keeps the visitor page small.
 
 ## Mobile apps
 

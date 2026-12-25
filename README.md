@@ -1,8 +1,8 @@
 # GatePass 360
 
-Visitor management and digital gate passes for organizations. Phase 1 of the plan is
-built: the database, sign-in, access control and the shell of each app. Booking, passes
-and gate scanning come next; see the
+Visitor management and digital gate passes for organizations. Phases 1 and 2 of the
+plan are built: sign-in, access control, and managing the organization and its employees.
+Identity documents, booking, passes and gate scanning come next; see the
 [checklist](docs/product/implementation-checklist.md).
 
 ## Run it
@@ -18,7 +18,7 @@ pnpm install && pnpm dev     # in a third
 
 | Open                       | For                                                                         |
 | -------------------------- | --------------------------------------------------------------------------- |
-| http://localhost:3000      | Administration                                                              |
+| http://localhost:3000      | Administration. Organization `demo`, `hr@demo.example`, `gatepass-demo-1`   |
 | http://localhost:3001      | Reception. Organization `demo`, `reception@demo.example`, `gatepass-demo-1` |
 | http://localhost:3002/demo | Visitors                                                                    |
 | http://localhost:8025      | Every email and text message the system sends                               |

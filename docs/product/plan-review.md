@@ -46,6 +46,7 @@ in such cases.
 
 - Upload completion endpoint. 11.8 requires completion verification; 11.2 only presigns.
 - Update and deactivate endpoints for every admin resource. 11.6 lists only GET and POST.
+  Added for the organization and employees in Phase 2.
 - Endpoints for floors, invitations, password reset, session management and role assignment.
 - `/reception/passes/{id}/issue` cannot take a pass ID for a first issue. It should take a booking.
 

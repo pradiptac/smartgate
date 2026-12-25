@@ -1,7 +1,7 @@
 # Threat model
 
 Covers what is built: sign-in, access control, visitor contact verification, messages and
-tenant isolation. Uploads, passes and gates are added with their phases. Open risks are in
+tenant isolation, organization and employee management. Uploads, passes and gates are added with their phases. Open risks are in
 the [risk register](risk-register.md).
 
 | Attacker | Tries to | Stopped by | Test |
@@ -14,6 +14,8 @@ the [risk register](risk-register.md).
 | Malicious website | Act through a signed-in browser | `SameSite=Strict`, required header, no CORS, no framing | `auth_test.go`, `proxy.test.ts` |
 | Script injected into a page | Steal the session | Script nonce, refresh token out of reach of scripts | `staff.spec.ts` |
 | Dishonest administrator | Gain more than their role, or hide it | No granting beyond own access, append-only audit | `access_test.go`, `rules_test.go` |
+| Anyone | Copy the employee directory from the visitor page | Short result lists, no contact details, limits per address | `employee_test.go` |
+| HR administrator | Take over an administrator by changing their email or inviting them again | Same rule as for roles: no reach beyond own access | `employee_test.go` |
 | Holder of a database copy | Use tokens or codes from it | Hashes only; pending messages are encrypted | `auth_test.go`, `visitor_test.go` |
 
 ## Known limits

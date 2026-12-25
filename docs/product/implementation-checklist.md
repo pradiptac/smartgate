@@ -26,15 +26,34 @@ Phase 13 (notifications) can run beside 4 and later.
 - [x] Gate device registration, approval, revocation
 - [x] Email delivery through the outbox
 - [ ] SMS delivery. Needs a provider and DLT registration (product owner)
-- [ ] Screens for users, roles, devices and the audit log. The API exists; screens are Prompt 9
+- [ ] Screens for custom roles, devices and the audit log. The API exists; screens are Prompt 9
+
+## Phase 2: organization and employees (Prompt 4)
+
+- [x] Companies, locations, buildings, floors and departments: add, change, deactivate
+- [x] Employees: add, change, search, assign to departments and locations
+- [x] Invitations, suspension, deactivation, role assignment
+- [x] Import from a CSV file, with a check and an error report before anything is saved
+- [x] Search for the person to meet, without contact details
+- [x] The database refuses an approval by an inactive employee
+- [x] Administration screens for all of the above
+
+Left out on purpose:
+
+- Gates and reception desks have tables but no screens. They come with Phases 5 and 6.
+- Import only adds people. It never changes someone who is already there.
+- An account made without an employee record, such as the first administrator, cannot be
+  linked to one later.
+- The employee limit of a subscription plan comes with billing (Phase 8).
 
 ## Later phases
 
-- [ ] Phase 2: organization and employees (Prompt 4)
 - [ ] Phase 3: visitors and documents (Prompt 5). Choose a local object store. Write
       `docs/security/document-security.md` and `privacy-retention.md`
-- [ ] Phase 4: booking and approval (Prompt 6)
-- [ ] Phase 5: passes and QR (Prompt 7)
+- [ ] Phase 4: booking and approval (Prompt 6). A request for somebody who has since become
+      inactive must go to the fallback queue
+- [ ] Phase 5: passes and QR (Prompt 7). Decide what happens to passes for a location that is
+      deactivated
 - [ ] Phase 6: reception and gates (Prompt 8), with the emergency register
 - [ ] Phase 7: full portals and apps (Prompts 9 to 12)
 - [ ] Phase 8: reports, billing

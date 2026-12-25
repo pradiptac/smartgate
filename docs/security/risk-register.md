@@ -14,7 +14,7 @@ belongs to a later phase and the risk is not yet mitigated.
 | R7 | OTP guessing or SMS cost abuse | H | Medium | Attempt limit per challenge, limits per contact, IP and tenant | Phase 1. CAPTCHA still to decide |
 | R8 | Privilege escalation through role management | M | Critical | No granting beyond own permissions or scope | Phase 1 |
 | R9 | Lost or compromised security phone | M | High | Device approval and revocation end its sessions | Phase 1 |
-| R10 | Employee directory scraped from the public booking page | H | Medium | Minimum query length, limited fields, rate limits | Open, Phase 4 |
+| R10 | Employee directory scraped from the public booking page | H | Medium | Three letters at least, ten results, name, designation and department only, 120 searches per address in 10 minutes. Each person can be left out | Phase 2. Residual: a patient or distributed attacker can still collect names |
 | R11 | Loss of encryption keys makes contacts unreadable | L | Critical | Key IDs allow rotation. Backup of keys apart from data | Open, Phase 9 |
 | R12 | SMS sender registration in India delays launch | H | Medium | Start DLT registration early | Open, product owner |
 | R13 | Evacuation register unavailable in an outage | L | Critical | Show data age, printed fallback procedure | Open, Phase 8 |
