@@ -113,15 +113,28 @@ func (s *Service) auditLogs(w http.ResponseWriter, r *http.Request) error {
 	if params.BeforeTime, params.BeforeID, err = httpx.DecodeTimeCursor(query.Get("cursor")); err != nil {
 		return err
 	}
-	if action := query.Get("action"); action != "" {
-		params.Action = &action
-	}
-	if text := query.Get("actor_user_id"); text != "" {
-		id, err := uuid.Parse(text)
-		if err != nil {
-			return apperr.Problems{"actor_user_id": "This is not a valid ID."}.Err()
+	for name, into := range map[string]**string{"action": &params.Action, "resource_type": &params.ResourceType} {
+		if text := query.Get(name); text != "" {
+			*into = &text
 		}
-		params.ActorUserID = &id
+	}
+	problems := apperr.Problems{}
+	for name, into := range map[string]**uuid.UUID{"actor_user_id": &params.ActorUserID, "resource_id": &params.ResourceID} {
+		if text := query.Get(name); text != "" {
+			id, err := uuid.Parse(text)
+			problems.Check(err == nil, name, "This is not a valid ID.")
+			*into = &id
+		}
+	}
+	for name, into := range map[string]**time.Time{"from": &params.FromTime, "to": &params.ToTime} {
+		if text := query.Get(name); text != "" {
+			at, err := time.Parse(time.RFC3339, text)
+			problems.Check(err == nil, name, "This is not a valid time.")
+			*into = &at
+		}
+	}
+	if err := problems.Err(); err != nil {
+		return err
 	}
 	page := httpx.Page[audit.Entry]{Items: []audit.Entry{}}
 	err = s.DB.InTenant(r.Context(), p.TenantID, func(q *db.Queries) error {

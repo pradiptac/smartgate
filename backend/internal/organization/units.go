@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -32,7 +33,7 @@ type company struct {
 }
 
 var companies = &kind{
-	name: "company", path: "/admin/companies",
+	name: "company", path: "/admin/companies", manage: rbac.OrganizationManage,
 	empty: func() fields { return &company{} },
 	list: func(ctx context.Context, q *db.Queries, tenantID uuid.UUID, id *uuid.UUID) ([]unit, error) {
 		rows, err := q.ListCompanies(ctx, db.ListCompaniesParams{TenantID: tenantID, ID: id})
@@ -94,7 +95,7 @@ type location struct {
 }
 
 var locations = &kind{
-	name: "location", path: "/admin/locations", parent: companies, parentField: "company_id",
+	name: "location", path: "/admin/locations", manage: rbac.OrganizationManage, parent: companies, parentField: "company_id",
 	empty: func() fields { return &location{} },
 	list: func(ctx context.Context, q *db.Queries, tenantID uuid.UUID, id *uuid.UUID) ([]unit, error) {
 		rows, err := q.ListLocations(ctx, db.ListLocationsParams{TenantID: tenantID, ID: id})
@@ -168,7 +169,7 @@ type building struct {
 }
 
 var buildings = &kind{
-	name: "building", path: "/admin/buildings", parent: locations, parentField: "location_id",
+	name: "building", path: "/admin/buildings", manage: rbac.OrganizationManage, parent: locations, parentField: "location_id",
 	empty: func() fields { return &building{} },
 	list: func(ctx context.Context, q *db.Queries, tenantID uuid.UUID, id *uuid.UUID) ([]unit, error) {
 		rows, err := q.ListBuildings(ctx, db.ListBuildingsParams{TenantID: tenantID, ID: id})
@@ -208,7 +209,7 @@ type floor struct {
 }
 
 var floors = &kind{
-	name: "floor", path: "/admin/floors", parent: buildings, parentField: "building_id",
+	name: "floor", path: "/admin/floors", manage: rbac.OrganizationManage, parent: buildings, parentField: "building_id",
 	empty: func() fields { return &floor{} },
 	list: func(ctx context.Context, q *db.Queries, tenantID uuid.UUID, id *uuid.UUID) ([]unit, error) {
 		rows, err := q.ListFloors(ctx, db.ListFloorsParams{TenantID: tenantID, ID: id})
@@ -221,7 +222,7 @@ var floors = &kind{
 		}
 		return units, err
 	},
-	inUse: func(context.Context, *db.Queries, uuid.UUID, uuid.UUID) (bool, error) { return false, nil },
+	inUse: never,
 }
 
 func (f *floor) parent() uuid.UUID { return f.BuildingID }
@@ -246,7 +247,7 @@ type department struct {
 }
 
 var departments = &kind{
-	name: "department", path: "/admin/departments", parent: companies, parentField: "company_id",
+	name: "department", path: "/admin/departments", manage: rbac.OrganizationManage, parent: companies, parentField: "company_id",
 	empty: func() fields { return &department{} },
 	list: func(ctx context.Context, q *db.Queries, tenantID uuid.UUID, id *uuid.UUID) ([]unit, error) {
 		rows, err := q.ListDepartments(ctx, db.ListDepartmentsParams{TenantID: tenantID, ID: id})
@@ -278,4 +279,87 @@ func (d *department) insert(ctx context.Context, q *db.Queries, tenantID uuid.UU
 
 func (d *department) update(ctx context.Context, q *db.Queries, tenantID, id uuid.UUID) error {
 	return q.UpdateDepartment(ctx, db.UpdateDepartmentParams{TenantID: tenantID, ID: id, Name: d.Name, Code: d.Code, Status: d.Status})
+}
+
+// openOrClosed is the status of a unit that is stored as a flag.
+func openOrClosed(isActive bool) string {
+	if isActive {
+		return active
+	}
+	return inactive
+}
+
+func never(context.Context, *db.Queries, uuid.UUID, uuid.UUID) (bool, error) { return false, nil }
+
+type gate struct {
+	base
+	LocationID uuid.UUID `json:"location_id"`
+	GateType   string    `json:"gate_type"`
+}
+
+// A gate can close while people are inside: a supervisor can record their exit at a closed one.
+var gates = &kind{
+	name: "gate", path: "/admin/gates", manage: rbac.GateManage, parent: locations, parentField: "location_id",
+	empty: func() fields { return &gate{} },
+	list: func(ctx context.Context, q *db.Queries, tenantID uuid.UUID, id *uuid.UUID) ([]unit, error) {
+		rows, err := q.ListGates(ctx, db.ListGatesParams{TenantID: tenantID, ID: id})
+		units := make([]unit, len(rows))
+		for i, row := range rows {
+			units[i] = unit{
+				id: row.ID, fields: &gate{base: base{row.Name, openOrClosed(row.IsActive)}, LocationID: row.LocationID, GateType: row.GateType},
+				at: rbac.Resource{CompanyID: row.CompanyID, LocationID: row.LocationID, GateID: row.ID},
+			}
+		}
+		return units, err
+	},
+	inUse: never,
+}
+
+func (g *gate) parent() uuid.UUID { return g.LocationID }
+
+func (g *gate) validate(problems apperr.Problems) {
+	g.Name = problems.Text("name", g.Name, nameLimit)
+	problems.Check(slices.Contains([]string{"entry", "exit", "both"}, g.GateType), "gate_type", "Choose whether people come in, go out, or both.")
+}
+
+func (g *gate) insert(ctx context.Context, q *db.Queries, tenantID uuid.UUID) (uuid.UUID, error) {
+	return q.InsertGate(ctx, db.InsertGateParams{TenantID: tenantID, LocationID: g.LocationID, Name: g.Name, GateType: g.GateType})
+}
+
+func (g *gate) update(ctx context.Context, q *db.Queries, tenantID, id uuid.UUID) error {
+	return q.UpdateGate(ctx, db.UpdateGateParams{TenantID: tenantID, ID: id, Name: g.Name, GateType: g.GateType, IsActive: g.Status == active})
+}
+
+type category struct {
+	base
+	RequiresDocument bool `json:"requires_document"`
+}
+
+// A type of visit that is no longer offered stays on the visits that have it.
+var categories = &kind{
+	name: "visitor_category", path: "/admin/visitor-categories", manage: rbac.SettingsManage,
+	empty: func() fields { return &category{} },
+	list: func(ctx context.Context, q *db.Queries, tenantID uuid.UUID, id *uuid.UUID) ([]unit, error) {
+		rows, err := q.ListCategories(ctx, db.ListCategoriesParams{TenantID: tenantID, ID: id})
+		units := make([]unit, len(rows))
+		for i, row := range rows {
+			units[i] = unit{id: row.ID, fields: &category{base: base{row.Name, openOrClosed(row.IsActive)}, RequiresDocument: row.RequiresDocument}}
+		}
+		return units, err
+	},
+	inUse: never,
+}
+
+func (c *category) parent() uuid.UUID { return uuid.Nil }
+
+func (c *category) validate(problems apperr.Problems) {
+	c.Name = problems.Text("name", c.Name, nameLimit)
+}
+
+func (c *category) insert(ctx context.Context, q *db.Queries, tenantID uuid.UUID) (uuid.UUID, error) {
+	return q.InsertCategory(ctx, db.InsertCategoryParams{TenantID: tenantID, Name: c.Name, RequiresDocument: c.RequiresDocument})
+}
+
+func (c *category) update(ctx context.Context, q *db.Queries, tenantID, id uuid.UUID) error {
+	return q.UpdateCategory(ctx, db.UpdateCategoryParams{TenantID: tenantID, ID: id, Name: c.Name, RequiresDocument: c.RequiresDocument, IsActive: c.Status == active})
 }

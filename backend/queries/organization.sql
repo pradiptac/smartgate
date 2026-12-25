@@ -87,3 +87,24 @@ SELECT (EXISTS (SELECT 1 FROM employees e WHERE e.tenant_id = @tenant_id AND e.d
 SELECT id, name, timezone, address FROM locations
 WHERE tenant_id = @tenant_id AND status = 'active'
 ORDER BY lower(name), id;
+
+-- name: ListGates :many
+SELECT g.id, g.location_id, l.company_id, g.name, g.gate_type, g.is_active
+FROM gates g JOIN locations l ON l.tenant_id = g.tenant_id AND l.id = g.location_id
+WHERE g.tenant_id = @tenant_id AND (sqlc.narg(id)::uuid IS NULL OR g.id = sqlc.narg(id)::uuid)
+ORDER BY lower(g.name), g.id;
+
+-- name: UpdateGate :exec
+UPDATE gates SET name = @name, gate_type = @gate_type, is_active = @is_active WHERE tenant_id = @tenant_id AND id = @id;
+
+-- name: ListCategories :many
+SELECT id, name, requires_document, is_active FROM visitor_categories
+WHERE tenant_id = @tenant_id AND (sqlc.narg(id)::uuid IS NULL OR id = sqlc.narg(id)::uuid)
+ORDER BY lower(name), id;
+
+-- name: InsertCategory :one
+INSERT INTO visitor_categories (tenant_id, name, requires_document) VALUES (@tenant_id, @name, @requires_document) RETURNING id;
+
+-- name: UpdateCategory :exec
+UPDATE visitor_categories SET name = @name, requires_document = @requires_document, is_active = @is_active
+WHERE tenant_id = @tenant_id AND id = @id;

@@ -128,7 +128,7 @@ func (s *Service) hostMessage(b db.GetMessageBookingRow, in booking.HostMessage,
 		subject = "Still waiting for an answer: " + b.VisitorName
 	}
 	return Message{To: to, Subject: subject, Body: fmt.Sprintf("%s\n\n%s\n\nAnswer by %s:\n%s", first, facts, localtime.Moment(*b.ApprovalExpiresAt, b.Timezone),
-		strings.TrimSuffix(s.AdminWebURL, "/")+"/visits")}
+		strings.TrimSuffix(s.AdminWebURL, "/")+"/hosting")}
 }
 
 func (s *Service) tellVisitor(ctx context.Context, d outbox.Delivery) error {

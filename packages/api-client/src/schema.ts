@@ -447,6 +447,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/gates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gates that the caller works with (organization.read) */
+        get: operations["listGates"];
+        put?: never;
+        /** Add a gate (gate.manage) */
+        post: operations["createGate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/gates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change, deactivate or activate a gate (gate.manage)
+         * @description Send every field. A gate stays at its location. Nobody can scan at an inactive one.
+         */
+        put: operations["updateGate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/visitor-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Types of visit, also those no longer offered (organization.read) */
+        get: operations["listVisitorCategories"];
+        put?: never;
+        /** Add a type of visit (settings.manage) */
+        post: operations["createVisitorCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/visitor-categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change, deactivate or activate a type of visit (settings.manage)
+         * @description Send every field. Visits keep a type that is no longer offered.
+         */
+        put: operations["updateVisitorCategory"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/employees": {
         parameters: {
             query?: never;
@@ -2167,6 +2243,38 @@ export interface components {
             code: string | null;
             status: components["schemas"]["UnitStatus"];
         };
+        GateFields: {
+            name: string;
+            /** Format: uuid */
+            location_id: string;
+            /** @enum {string} */
+            gate_type: "entry" | "exit" | "both";
+            status?: components["schemas"]["UnitStatus"];
+        };
+        Gate: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            location_id: string;
+            /** @enum {string} */
+            gate_type: "entry" | "exit" | "both";
+            status: components["schemas"]["UnitStatus"];
+        };
+        VisitorCategoryFields: {
+            name: string;
+            /** @description Whether visitors need an identity document */
+            requires_document: boolean;
+            status?: components["schemas"]["UnitStatus"];
+        };
+        VisitorCategory: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Whether visitors need an identity document */
+            requires_document: boolean;
+            status: components["schemas"]["UnitStatus"];
+        };
         /** @enum {string} */
         EmployeeStatus: "active" | "inactive" | "suspended";
         EmployeeFields: {
@@ -3736,6 +3844,138 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DepartmentFields"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listGates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All of them, sorted by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Gate"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createGate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GateFields"];
+            };
+        };
+        responses: {
+            201: components["responses"]["Created"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateGate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GateFields"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listVisitorCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All of them, sorted by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["VisitorCategory"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createVisitorCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitorCategoryFields"];
+            };
+        };
+        responses: {
+            201: components["responses"]["Created"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateVisitorCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitorCategoryFields"];
             };
         };
         responses: {
@@ -6041,6 +6281,12 @@ export interface operations {
             query?: {
                 action?: string;
                 actor_user_id?: string;
+                /** @description What was acted on, such as visitor or role */
+                resource_type?: string;
+                resource_id?: string;
+                from?: string;
+                /** @description Entries before this */
+                to?: string;
                 /** @description next_cursor of the previous page */
                 cursor?: components["parameters"]["Cursor"];
             };

@@ -11,7 +11,11 @@ FROM audit_logs a
 LEFT JOIN users u ON u.tenant_id = a.tenant_id AND u.id = a.actor_user_id
 WHERE a.tenant_id = @tenant_id
   AND (sqlc.narg(action)::text IS NULL OR a.action = sqlc.narg(action)::text)
+  AND (sqlc.narg(resource_type)::text IS NULL OR a.resource_type = sqlc.narg(resource_type)::text)
+  AND (sqlc.narg(resource_id)::uuid IS NULL OR a.resource_id = sqlc.narg(resource_id)::uuid)
   AND (sqlc.narg(actor_user_id)::uuid IS NULL OR a.actor_user_id = sqlc.narg(actor_user_id)::uuid)
+  AND (sqlc.narg(from_time)::timestamptz IS NULL OR a.created_at >= sqlc.narg(from_time)::timestamptz)
+  AND (sqlc.narg(to_time)::timestamptz IS NULL OR a.created_at < sqlc.narg(to_time)::timestamptz)
   AND (sqlc.narg(before_time)::timestamptz IS NULL
        OR (a.created_at, a.id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
 ORDER BY a.created_at DESC, a.id DESC

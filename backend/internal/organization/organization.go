@@ -1,5 +1,5 @@
 // Package organization manages the units of a customer: companies, locations, buildings,
-// floors and departments.
+// floors, departments and gates, and the types of visit that it takes.
 package organization
 
 import (
@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -64,7 +65,9 @@ func (u unit) MarshalJSON() ([]byte, error) {
 type kind struct {
 	name string
 	path string
-	// parent is nil for companies, which belong to the tenant itself.
+	// manage is what somebody needs to add or change one.
+	manage rbac.Permission
+	// parent is nil for what belongs to the tenant itself.
 	parent      *kind
 	parentField string
 	empty       func() fields
@@ -74,6 +77,9 @@ type kind struct {
 	inUse        func(ctx context.Context, q *db.Queries, tenantID, id uuid.UUID) (bool, error)
 	inUseMessage string
 }
+
+// words is the name as people read it.
+func (k *kind) words() string { return strings.ReplaceAll(k.name, "_", " ") }
 
 func (k *kind) get(ctx context.Context, q *db.Queries, tenantID, id uuid.UUID) (unit, bool, error) {
 	units, err := k.list(ctx, q, tenantID, &id)
@@ -109,14 +115,14 @@ func (s *Service) create(ctx context.Context, p *rbac.Principal, k *kind, in fie
 		return uuid.Nil, err
 	}
 	if *in.status() != active {
-		return uuid.Nil, apperr.Problems{"status": "A new " + k.name + " starts active."}.Err()
+		return uuid.Nil, apperr.Problems{"status": "A new " + k.words() + " starts active."}.Err()
 	}
 	err = s.DB.InTenant(ctx, p.TenantID, func(q *db.Queries) error {
 		if err := q.LockOrganization(ctx, p.TenantID); err != nil {
 			return fmt.Errorf("lock organization: %w", err)
 		}
 		at, parentErr := k.checkParent(ctx, q, p.TenantID, in.parent())
-		if err := p.Require(rbac.OrganizationManage, at); err != nil {
+		if err := p.Require(k.manage, at); err != nil {
 			return err
 		}
 		if parentErr != nil {
@@ -145,7 +151,7 @@ func (s *Service) update(ctx context.Context, p *rbac.Principal, k *kind, id uui
 		if !found {
 			return apperr.NotFound
 		}
-		if err := p.Require(rbac.OrganizationManage, before.at); err != nil {
+		if err := p.Require(k.manage, before.at); err != nil {
 			return err
 		}
 		if in.parent() != before.fields.parent() {
@@ -190,9 +196,10 @@ func taken(err error, k *kind) error {
 	for index, field := range map[string]string{
 		"companies_name_idx": "name", "locations_name_idx": "name", "locations_code_idx": "code",
 		"buildings_name_idx": "name", "floors_name_idx": "name", "departments_name_idx": "name",
+		"gates_name_idx": "name", "visitor_categories_name_idx": "name",
 	} {
 		if database.IsUniqueViolation(err, index) {
-			return apperr.Problems{field: "Another " + k.name + " already uses this " + field + "."}.Err()
+			return apperr.Problems{field: "Another " + k.words() + " already uses this " + field + "."}.Err()
 		}
 	}
 	return fmt.Errorf("save %s: %w", k.name, err)
@@ -211,7 +218,7 @@ func (s *Service) PublicRoutes(r chi.Router) {
 
 // Routes serves staff.
 func (s *Service) Routes(r chi.Router) {
-	for _, k := range []*kind{companies, locations, buildings, floors, departments} {
+	for _, k := range []*kind{companies, locations, buildings, floors, departments, gates, categories} {
 		r.Method(http.MethodGet, k.path, s.handleList(k))
 		r.Method(http.MethodPost, k.path, s.handleCreate(k))
 		r.Method(http.MethodPut, k.path+"/{id}", s.handleUpdate(k))
@@ -231,7 +238,8 @@ func (s *Service) handleList(k *kind) httpx.Handler {
 				return fmt.Errorf("list %s: %w", k.name, err)
 			}
 			for _, u := range units {
-				if p.Grants.CanWithin(rbac.OrganizationRead, u.at) {
+				// What lies nowhere concerns everybody.
+				if u.at == (rbac.Resource{}) || p.Grants.CanWithin(rbac.OrganizationRead, u.at) {
 					page.Items = append(page.Items, u)
 				}
 			}

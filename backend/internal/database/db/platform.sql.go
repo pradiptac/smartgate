@@ -240,20 +240,28 @@ FROM audit_logs a
 LEFT JOIN users u ON u.tenant_id = a.tenant_id AND u.id = a.actor_user_id
 WHERE a.tenant_id = $1
   AND ($2::text IS NULL OR a.action = $2::text)
-  AND ($3::uuid IS NULL OR a.actor_user_id = $3::uuid)
-  AND ($4::timestamptz IS NULL
-       OR (a.created_at, a.id) < ($4::timestamptz, $5::uuid))
+  AND ($3::text IS NULL OR a.resource_type = $3::text)
+  AND ($4::uuid IS NULL OR a.resource_id = $4::uuid)
+  AND ($5::uuid IS NULL OR a.actor_user_id = $5::uuid)
+  AND ($6::timestamptz IS NULL OR a.created_at >= $6::timestamptz)
+  AND ($7::timestamptz IS NULL OR a.created_at < $7::timestamptz)
+  AND ($8::timestamptz IS NULL
+       OR (a.created_at, a.id) < ($8::timestamptz, $9::uuid))
 ORDER BY a.created_at DESC, a.id DESC
-LIMIT $6
+LIMIT $10
 `
 
 type ListAuditLogsParams struct {
-	TenantID    uuid.UUID
-	Action      *string
-	ActorUserID *uuid.UUID
-	BeforeTime  *time.Time
-	BeforeID    *uuid.UUID
-	PageSize    int32
+	TenantID     uuid.UUID
+	Action       *string
+	ResourceType *string
+	ResourceID   *uuid.UUID
+	ActorUserID  *uuid.UUID
+	FromTime     *time.Time
+	ToTime       *time.Time
+	BeforeTime   *time.Time
+	BeforeID     *uuid.UUID
+	PageSize     int32
 }
 
 type ListAuditLogsRow struct {
@@ -275,7 +283,11 @@ func (q *Queries) ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([
 	rows, err := q.db.Query(ctx, listAuditLogs,
 		arg.TenantID,
 		arg.Action,
+		arg.ResourceType,
+		arg.ResourceID,
 		arg.ActorUserID,
+		arg.FromTime,
+		arg.ToTime,
 		arg.BeforeTime,
 		arg.BeforeID,
 		arg.PageSize,

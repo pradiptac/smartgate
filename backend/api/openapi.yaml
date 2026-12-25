@@ -528,6 +528,98 @@ paths:
       responses:
         '204': { description: Saved }
         default: { $ref: '#/components/responses/Error' }
+  /admin/gates:
+    get:
+      tags: [organization]
+      operationId: listGates
+      summary: "Gates that the caller works with (organization.read)"
+      responses:
+        '200':
+          description: All of them, sorted by name
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Gate' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [organization]
+      operationId: createGate
+      summary: Add a gate (gate.manage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GateFields' }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/gates/{id}:
+    put:
+      tags: [organization]
+      operationId: updateGate
+      summary: Change, deactivate or activate a gate (gate.manage)
+      description: |
+        Send every field. A gate stays at its location. Nobody can scan at an inactive one.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GateFields' }
+      responses:
+        '204': { description: Saved }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/visitor-categories:
+    get:
+      tags: [organization]
+      operationId: listVisitorCategories
+      summary: "Types of visit, also those no longer offered (organization.read)"
+      responses:
+        '200':
+          description: All of them, sorted by name
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/VisitorCategory' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [organization]
+      operationId: createVisitorCategory
+      summary: Add a type of visit (settings.manage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VisitorCategoryFields' }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/visitor-categories/{id}:
+    put:
+      tags: [organization]
+      operationId: updateVisitorCategory
+      summary: Change, deactivate or activate a type of visit (settings.manage)
+      description: |
+        Send every field. Visits keep a type that is no longer offered.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VisitorCategoryFields' }
+      responses:
+        '204': { description: Saved }
+        default: { $ref: '#/components/responses/Error' }
   /admin/employees:
     get:
       tags: [employees]
@@ -2247,6 +2339,10 @@ paths:
       parameters:
         - { name: action, in: query, schema: { type: string } }
         - { name: actor_user_id, in: query, schema: { type: string, format: uuid } }
+        - { name: resource_type, in: query, description: 'What was acted on, such as visitor or role', schema: { type: string } }
+        - { name: resource_id, in: query, schema: { type: string, format: uuid } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, description: Entries before this, schema: { type: string, format: date-time } }
         - { $ref: '#/components/parameters/Cursor' }
       responses:
         '200':
@@ -2728,6 +2824,42 @@ components:
         name: { type: string, maxLength: 120 }
         company_id: { type: string, format: uuid }
         code: { type: string, maxLength: 32, nullable: true }
+        status: { $ref: '#/components/schemas/UnitStatus' }
+    GateFields:
+      type: object
+      additionalProperties: false
+      required: [name, location_id, gate_type]
+      properties:
+        name: { type: string, maxLength: 120 }
+        location_id: { type: string, format: uuid }
+        gate_type: { type: string, enum: [entry, exit, both] }
+        status: { $ref: '#/components/schemas/UnitStatus' }
+    Gate:
+      type: object
+      additionalProperties: false
+      required: [id, name, location_id, gate_type, status]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 120 }
+        location_id: { type: string, format: uuid }
+        gate_type: { type: string, enum: [entry, exit, both] }
+        status: { $ref: '#/components/schemas/UnitStatus' }
+    VisitorCategoryFields:
+      type: object
+      additionalProperties: false
+      required: [name, requires_document]
+      properties:
+        name: { type: string, maxLength: 120 }
+        requires_document: { type: boolean, description: Whether visitors need an identity document }
+        status: { $ref: '#/components/schemas/UnitStatus' }
+    VisitorCategory:
+      type: object
+      additionalProperties: false
+      required: [id, name, requires_document, status]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 120 }
+        requires_document: { type: boolean, description: Whether visitors need an identity document }
         status: { $ref: '#/components/schemas/UnitStatus' }
     EmployeeStatus: { type: string, enum: [active, inactive, suspended] }
     EmployeeFields:

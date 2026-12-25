@@ -79,6 +79,23 @@ func (q *Queries) InsertBuilding(ctx context.Context, arg InsertBuildingParams) 
 	return id, err
 }
 
+const insertCategory = `-- name: InsertCategory :one
+INSERT INTO visitor_categories (tenant_id, name, requires_document) VALUES ($1, $2, $3) RETURNING id
+`
+
+type InsertCategoryParams struct {
+	TenantID         uuid.UUID
+	Name             string
+	RequiresDocument bool
+}
+
+func (q *Queries) InsertCategory(ctx context.Context, arg InsertCategoryParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, insertCategory, arg.TenantID, arg.Name, arg.RequiresDocument)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const insertDepartment = `-- name: InsertDepartment :one
 INSERT INTO departments (tenant_id, company_id, name, code) VALUES ($1, $2, $3, $4) RETURNING id
 `
@@ -160,6 +177,49 @@ func (q *Queries) ListBuildings(ctx context.Context, arg ListBuildingsParams) ([
 			&i.CompanyID,
 			&i.Name,
 			&i.Status,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCategories = `-- name: ListCategories :many
+SELECT id, name, requires_document, is_active FROM visitor_categories
+WHERE tenant_id = $1 AND ($2::uuid IS NULL OR id = $2::uuid)
+ORDER BY lower(name), id
+`
+
+type ListCategoriesParams struct {
+	TenantID uuid.UUID
+	ID       *uuid.UUID
+}
+
+type ListCategoriesRow struct {
+	ID               uuid.UUID
+	Name             string
+	RequiresDocument bool
+	IsActive         bool
+}
+
+func (q *Queries) ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error) {
+	rows, err := q.db.Query(ctx, listCategories, arg.TenantID, arg.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCategoriesRow{}
+	for rows.Next() {
+		var i ListCategoriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.RequiresDocument,
+			&i.IsActive,
 		); err != nil {
 			return nil, err
 		}
@@ -300,6 +360,54 @@ func (q *Queries) ListFloors(ctx context.Context, arg ListFloorsParams) ([]ListF
 			&i.Name,
 			&i.Level,
 			&i.Status,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGates = `-- name: ListGates :many
+SELECT g.id, g.location_id, l.company_id, g.name, g.gate_type, g.is_active
+FROM gates g JOIN locations l ON l.tenant_id = g.tenant_id AND l.id = g.location_id
+WHERE g.tenant_id = $1 AND ($2::uuid IS NULL OR g.id = $2::uuid)
+ORDER BY lower(g.name), g.id
+`
+
+type ListGatesParams struct {
+	TenantID uuid.UUID
+	ID       *uuid.UUID
+}
+
+type ListGatesRow struct {
+	ID         uuid.UUID
+	LocationID uuid.UUID
+	CompanyID  uuid.UUID
+	Name       string
+	GateType   string
+	IsActive   bool
+}
+
+func (q *Queries) ListGates(ctx context.Context, arg ListGatesParams) ([]ListGatesRow, error) {
+	rows, err := q.db.Query(ctx, listGates, arg.TenantID, arg.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListGatesRow{}
+	for rows.Next() {
+		var i ListGatesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.LocationID,
+			&i.CompanyID,
+			&i.Name,
+			&i.GateType,
+			&i.IsActive,
 		); err != nil {
 			return nil, err
 		}
@@ -463,6 +571,30 @@ func (q *Queries) UpdateBuilding(ctx context.Context, arg UpdateBuildingParams) 
 	return err
 }
 
+const updateCategory = `-- name: UpdateCategory :exec
+UPDATE visitor_categories SET name = $1, requires_document = $2, is_active = $3
+WHERE tenant_id = $4 AND id = $5
+`
+
+type UpdateCategoryParams struct {
+	Name             string
+	RequiresDocument bool
+	IsActive         bool
+	TenantID         uuid.UUID
+	ID               uuid.UUID
+}
+
+func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) error {
+	_, err := q.db.Exec(ctx, updateCategory,
+		arg.Name,
+		arg.RequiresDocument,
+		arg.IsActive,
+		arg.TenantID,
+		arg.ID,
+	)
+	return err
+}
+
 const updateCompany = `-- name: UpdateCompany :exec
 UPDATE companies SET name = $1, legal_name = $2, status = $3
 WHERE tenant_id = $4 AND id = $5
@@ -527,6 +659,29 @@ func (q *Queries) UpdateFloor(ctx context.Context, arg UpdateFloorParams) error 
 		arg.Name,
 		arg.Level,
 		arg.Status,
+		arg.TenantID,
+		arg.ID,
+	)
+	return err
+}
+
+const updateGate = `-- name: UpdateGate :exec
+UPDATE gates SET name = $1, gate_type = $2, is_active = $3 WHERE tenant_id = $4 AND id = $5
+`
+
+type UpdateGateParams struct {
+	Name     string
+	GateType string
+	IsActive bool
+	TenantID uuid.UUID
+	ID       uuid.UUID
+}
+
+func (q *Queries) UpdateGate(ctx context.Context, arg UpdateGateParams) error {
+	_, err := q.db.Exec(ctx, updateGate,
+		arg.Name,
+		arg.GateType,
+		arg.IsActive,
 		arg.TenantID,
 		arg.ID,
 	)

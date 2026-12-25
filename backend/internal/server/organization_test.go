@@ -123,6 +123,66 @@ func TestOrganizationStructure(t *testing.T) {
 	expect(t, "public locations", names(t, e, func(*http.Request) {}, "/public/acme/locations"), "Main office")
 }
 
+func TestGatesAndVisitTypes(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	acme, other := e.NewTenant(t, "acme"), e.NewTenant(t, "other")
+	as := acme.NewUser(t, "boss", rbac.RoleTenantAdmin).SignIn(t)
+	guard := acme.NewUser(t, "guard", rbac.RoleSecuritySupervisor).SignIn(t)
+
+	side := object{"location_id": acme.LocationID, "name": "Side gate", "gate_type": "exit"}
+	e.Do(t, http.MethodPost, "/admin/gates", side, guard).Want(403, "FORBIDDEN")
+	e.Do(t, http.MethodPost, "/admin/gates", side.with(object{"gate_type": "window"}), as).Want(422, "INVALID_REQUEST")
+	e.Do(t, http.MethodPost, "/admin/gates", side.with(object{"location_id": other.LocationID}), as).Want(422, "INVALID_REQUEST")
+	gate := add(t, e, as, "/admin/gates", side)
+	e.Do(t, http.MethodPost, "/admin/gates", side.with(object{"name": "SIDE GATE"}), as).Want(422, "INVALID_REQUEST")
+	path := "/admin/gates/" + gate.String()
+	e.Do(t, http.MethodPut, "/admin/gates/"+other.GateID.String(), side, as).Want(404, "NOT_FOUND")
+	stations := func() string { return names(t, e, guard, "/gate/gates") }
+	expect(t, "stations", stations(), "Main gate, Side gate")
+	e.Do(t, http.MethodPut, path, side.with(object{"name": "Goods gate", "status": "inactive"}), as).Want(204, "")
+	expect(t, "stations without the closed gate", stations(), "Main gate")
+	expect(t, "all gates", names(t, e, as, "/admin/gates"), "Goods gate, Main gate")
+
+	// Somebody who manages one location adds gates there and nowhere else.
+	yard := add(t, e, as, "/admin/locations", object{"company_id": acme.CompanyID, "name": "Yard", "timezone": "UTC"})
+	keeper := acme.NewUser(t, "keeper", rbac.RoleTenantAdmin, rbac.Scope{Type: rbac.LocationScope, ID: yard}).SignIn(t)
+	e.Do(t, http.MethodPost, "/admin/gates", side, keeper).Want(403, "FORBIDDEN")
+	add(t, e, keeper, "/admin/gates", side.with(object{"location_id": yard}))
+	expect(t, "gates of the yard", names(t, e, keeper, "/admin/gates"), "Side gate")
+
+	delivery := object{"name": "Delivery", "requires_document": false}
+	e.Do(t, http.MethodPost, "/admin/visitor-categories", delivery, keeper).Want(403, "FORBIDDEN")
+	e.Do(t, http.MethodPost, "/admin/visitor-categories", delivery, guard).Want(403, "FORBIDDEN")
+	kind := add(t, e, as, "/admin/visitor-categories", delivery)
+	e.Do(t, http.MethodPost, "/admin/visitor-categories", delivery.with(object{"name": "delivery"}), as).Want(422, "INVALID_REQUEST")
+	public := func() string { return names(t, e, func(*http.Request) {}, "/public/acme/categories") }
+	expect(t, "public types", public(), "Delivery")
+	e.Do(t, http.MethodPut, "/admin/visitor-categories/"+kind.String(), delivery.with(object{"status": "inactive"}), as).Want(204, "")
+	expect(t, "public types afterwards", public(), "")
+	expect(t, "all types", names(t, e, keeper, "/admin/visitor-categories"), "Delivery")
+	expect(t, "types of another tenant", names(t, e, other.NewUser(t, "boss", rbac.RoleTenantAdmin).SignIn(t), "/admin/visitor-categories"), "")
+
+	// The log is searched by what was changed, by whom and when.
+	count := func(query string) int {
+		var log struct{ Items []struct{ Action string } }
+		e.Do(t, http.MethodGet, "/admin/audit-logs?"+query, nil, as).Want(200, "").Decode(&log)
+		return len(log.Items)
+	}
+	for query, want := range map[string]int{
+		"resource_id=" + gate.String():                              2,
+		"resource_type=visitor_category":                            2,
+		"resource_id=" + uuid.NewString():                           0,
+		"resource_id=" + gate.String() + "&action=gate.deactivated": 1,
+		"resource_id=" + gate.String() + "&to=2020-01-01T00:00:00Z": 0,
+	} {
+		if got := count(query); got != want {
+			t.Errorf("%s: %d entries, want %d", query, got, want)
+		}
+	}
+	e.Do(t, http.MethodGet, "/admin/audit-logs?from=yesterday", nil, as).Want(422, "INVALID_REQUEST")
+}
+
 func TestOrganizationAccessFollowsScope(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
