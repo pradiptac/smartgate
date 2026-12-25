@@ -1,8 +1,8 @@
 # GatePass 360
 
-Visitor management and digital gate passes for organizations. Phases 1 and 2 of the
-plan are built: sign-in, access control, and managing the organization and its employees.
-Identity documents, booking, passes and gate scanning come next; see the
+Visitor management and digital gate passes for organizations. Phases 1 to 3 of the
+plan are built: sign-in, access control, the organization and its employees, and visitors
+with their identity documents. Booking, passes and gate scanning come next; see the
 [checklist](docs/product/implementation-checklist.md).
 
 ## Run it
@@ -10,7 +10,7 @@ Identity documents, booking, passes and gate scanning come next; see the
 You need Docker, Go 1.27, Node 24 and pnpm 10.
 
 ```sh
-make services migrate demo   # PostgreSQL, Redis, a mailbox, and a sample tenant
+make services migrate demo   # database, mailbox, file storage and a sample tenant
 make api                     # in one terminal
 make worker                  # in another
 pnpm install && pnpm dev     # in a third
@@ -26,6 +26,12 @@ pnpm install && pnpm dev     # in a third
 The administrator, `admin@demo.example`, has no password yet: open the invitation in the
 mailbox. For a mobile app, copy `apps/employee-mobile/.env.example` to `.env`, enter your
 computer's address, and run `pnpm --filter employee-mobile start`.
+
+Uploaded files are checked for malware. Without a scanner, only the harmless EICAR test file
+is found. For real scans, run `docker compose --profile scanner up -d --wait` and set
+`GATEPASS_CLAMAV_ADDRESS=localhost:3310` in `.env`.
+
+If you have an older `.env`, copy the new storage settings from `.env.example`.
 
 ## Test it
 

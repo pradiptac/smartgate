@@ -27,6 +27,9 @@ The exact lists are in `backend/internal/rbac/permissions.go`. Tenants can add r
   rule: nobody can do it to someone with more access than their own.
 - Someone whose role is limited to a location sees every employee who works there, but can
   change only those who work nowhere else.
+- Someone whose role is limited to a location registers visitors there, and sees only the
+  visitors registered there. Mobile numbers and email addresses are complete only for people
+  who may change the visitor.
 - An invitation goes to one address, and only that address signs in. Changing it ends the
   person's sessions.
 - Every change is in the audit log with who, what, before and after.

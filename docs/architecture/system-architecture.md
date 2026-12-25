@@ -1,6 +1,6 @@
 # System architecture
 
-What exists after Phase 2. The target is blueprint sections 4, 10, 12 and 13; the reasons
+What exists after Phase 3. The target is blueprint sections 4, 10, 12 and 13; the reasons
 are in the [decision records](../decisions).
 
 ```text
@@ -12,14 +12,17 @@ are in the [decision records](../decisions).
                                     /   \
                           PostgreSQL     Redis (rate limits only)
                                 |
-                              worker ---- SMTP, SMS provider
+                              worker ---- SMTP, SMS provider, ClamAV
 ```
 
 - **PostgreSQL is the only source of truth.** If Redis is down, each API process counts
   rate limits in memory, so limits stay in force but are per process.
+- **Files** are in a private S3-compatible bucket. Browsers send and load them there directly,
+  with links that the API signs ([ADR-0007](../decisions/ADR-0007-files-and-scanning.md)).
 - **`api`** is stateless. **`worker`** claims events from `outbox_events` with a lease, so
   several can run and a crashed one loses nothing. A message can go out twice, never zero
-  times, unless it expires or fails eight times.
+  times, unless it expires or fails eight times. One loop sends messages and another checks
+  and deletes files, so a scan never delays a sign-in code.
 - **`migrate`** and **`provision`** run when needed, with their own database logins.
 
 ## Backend
@@ -44,7 +47,8 @@ carry the request ID that appears in the logs.
 - The access token lives in memory. After a reload the session is renewed from the
   cookie, one browser tab at a time.
 - `src/proxy.ts` adds a content security policy with a new nonce for each page. Pages are
-  therefore rendered per request and cannot be cached by a CDN; static files can.
+  therefore rendered per request and cannot be cached by a CDN; static files can. Only apps
+  that handle files may connect to the storage.
 - Forms that edit records in `admin-web` use React Hook Form and Zod. The server checks
   everything again, and its errors appear beside the field. Sign-in forms use native
   validation, which keeps the visitor page small.

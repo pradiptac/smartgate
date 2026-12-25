@@ -1,7 +1,9 @@
 # Threat model
 
 Covers what is built: sign-in, access control, visitor contact verification, messages and
-tenant isolation, organization and employee management. Uploads, passes and gates are added with their phases. Open risks are in
+tenant isolation, organization and employee management,
+visitors and their documents ([details](document-security.md)). Passes and gates are added
+with their phases. Open risks are in
 the [risk register](risk-register.md).
 
 | Attacker | Tries to | Stopped by | Test |
@@ -16,10 +18,16 @@ the [risk register](risk-register.md).
 | Dishonest administrator | Gain more than their role, or hide it | No granting beyond own access, append-only audit | `access_test.go`, `rules_test.go` |
 | Anyone | Copy the employee directory from the visitor page | Short result lists, no contact details, limits per address | `employee_test.go` |
 | HR administrator | Take over an administrator by changing their email or inviting them again | Same rule as for roles: no reach beyond own access | `employee_test.go` |
+| Visitor | Upload malware or a disguised file for reception to open | Quarantine, first bytes, scan, forced type | `document_test.go`, `reception.spec.ts` |
+| Visitor | Swap a file after its check | Checksum, and a final key without upload link | `document_test.go` |
+| Anyone with an old link | See an identity document | Links end after a minute and are not cached | `document_test.go`, `storage_test.go` |
+| Curious employee | Look through identity documents | Permission and location scope, every look recorded | `document_test.go` |
 | Holder of a database copy | Use tokens or codes from it | Hashes only; pending messages are encrypted | `auth_test.go`, `visitor_test.go` |
 
 ## Known limits
 
+- Verification codes are limited to 30 an hour from one address. A busy reception desk that
+  verifies every visitor shares that limit with the visitors on its network.
 - An attacker inside the 10-second grace period can use a stolen refresh token once
   without being noticed.
 - Failing on purpose can lock somebody out for 15 minutes.

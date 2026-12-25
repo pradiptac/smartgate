@@ -8,8 +8,8 @@ belongs to a later phase and the risk is not yet mitigated.
 | R1 | Cross-tenant data leak | M | Critical | Tenant filter, RLS, composite keys, isolation tests | Phase 1 |
 | R2 | Two gates admit the same pass at once | M | High | Unique indexes in the schema; row locks and concurrency tests with the gate module | Schema in Phase 1, open until 6 |
 | R3 | Copied QR code used by someone else | H | High | Photo check by the operator, single entry, short validity, revocation | Open, Phases 5 and 6. Residual: relies on the operator |
-| R4 | Identity document exposed | M | Critical | Private bucket, short-lived URLs, audited access | Open, Phase 3 |
-| R5 | Malicious upload | M | High | Quarantine, signature check, malware scan | Open, Phase 3 |
+| R4 | Identity document exposed | M | Critical | Private bucket, links that end after a minute, audited access, deletion after 90 days | Phase 3. Residual: people who may open a document can copy it |
+| R5 | Malicious upload | M | High | Quarantine, signature check, malware scan, scanned bytes only | Phase 3. Residual: unknown malware and PDFs with a password |
 | R6 | Stolen refresh token | M | High | Rotation, reuse detection, secure storage | Phase 1 |
 | R7 | OTP guessing or SMS cost abuse | H | Medium | Attempt limit per challenge, limits per contact, IP and tenant | Phase 1. CAPTCHA still to decide |
 | R8 | Privilege escalation through role management | M | Critical | No granting beyond own permissions or scope | Phase 1 |
@@ -18,4 +18,5 @@ belongs to a later phase and the risk is not yet mitigated.
 | R11 | Loss of encryption keys makes contacts unreadable | L | Critical | Key IDs allow rotation. Backup of keys apart from data | Open, Phase 9 |
 | R12 | SMS sender registration in India delays launch | H | Medium | Start DLT registration early | Open, product owner |
 | R13 | Evacuation register unavailable in an outage | L | Critical | Show data age, printed fallback procedure | Open, Phase 8 |
-| R14 | Personal data kept too long | M | High | Retention dates recorded, deletion jobs | Open, Phase 9. Needs legal review |
+| R14 | Personal data kept too long | M | High | Documents are deleted on time. Visitor records have a date but no job yet | Partly, Phase 3. Rest in Phase 9. Needs legal review |
+| R15 | Malware scanner down, so documents cannot be reviewed | M | Medium | Files wait and are tried again for about half a day. Reception can look at the original | Phase 3. Alert on it in Phase 9 |

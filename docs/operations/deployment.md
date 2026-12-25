@@ -17,11 +17,24 @@ CREATE ROLE gatepass_ops LOGIN PASSWORD '...' IN ROLE gatepass_platform;
 The login that runs migrations owns the tables and is exempt from tenant isolation. The
 API and worker refuse to start with it.
 
+## File storage and malware scanner
+
+- Create a private bucket that encrypts what it stores and blocks public access. Turn off
+  versioning, or give old versions a short life: otherwise deleted documents live on.
+- The access key needs to read, write and delete objects in that bucket, and nothing else.
+- `provision storage` lets the web apps in `GATEPASS_UPLOAD_ORIGINS` upload. It creates the
+  bucket if there is none. It needs the right to change the bucket's CORS rules, so run it
+  with another key than the one the API uses.
+- Run ClamAV where only the worker reaches it: it has no password. Give it 2 GB of memory
+  and access to its signature updates.
+
 ## Order
 
 1. Run `/migrate up` as a one-off job. Two at once are safe: one waits.
 2. Start `/api` and `/worker` from the same image.
-3. Start the web apps with `GATEPASS_API_ORIGIN` set to the API's internal address.
+3. Start the web apps with `GATEPASS_API_ORIGIN` set to the API's internal address, and
+   reception with `GATEPASS_STORAGE_ORIGIN` set to where browsers reach the files. For Amazon
+   S3 that is `https://<bucket>.s3.<region>.amazonaws.com`.
 4. Create a customer: `/provision tenant -slug acme -name "Acme" -admin-name "..." -admin-email "..."`.
 
 ## Settings that matter
@@ -35,6 +48,7 @@ All settings are listed in [.env.example](../../.env.example). For production:
 - To rotate a key, put the new one first and keep the old one until nothing uses it: 10
   minutes for `GATEPASS_JWT_KEYS`. Nothing re-encrypts stored values yet, so keep old
   `GATEPASS_ENCRYPTION_KEYS`.
+- `GATEPASS_CLAMAV_ADDRESS` is required. The worker does not start without it.
 - `GATEPASS_TRUSTED_PROXIES` must list the web apps and load balancer, and nothing wider.
   Otherwise rate limits see one address for everybody, or an address that callers invent.
 - Serve everything over HTTPS. `/healthz` says the process runs, `/readyz` that it

@@ -46,12 +46,36 @@ Left out on purpose:
   linked to one later.
 - The employee limit of a subscription plan comes with billing (Phase 8).
 
+## Phase 3: visitors and documents (Prompt 5)
+
+- [x] Visitor register: add, change, search. Contacts are encrypted and masked in lists
+- [x] Rule for visitors without a mobile number or email address
+- [x] Contact verification at the desk, with the same code as online
+- [x] Suggestions for visitors who may already be registered. Nothing is merged
+- [x] Photograph from the camera or a file
+- [x] Private file storage with links that end after a minute
+- [x] Upload, quarantine, type and signature check, malware scan with ClamAV
+- [x] Review: verify, or reject with a reason. Versions and their history
+- [x] Every opened document in the audit log
+- [x] Deletion of documents at the end of their retention period
+- [x] Reception screens for all of the above
+- [x] API for uploads by a visitor with a verified contact
+
+Left out on purpose:
+
+- The upload page for visitors. It belongs to the booking form (Phase 4).
+- Merging two records of the same person. Nothing in the plan asks for it.
+- Deleting visitor records. Their date is recorded; the job comes with Phase 9.
+
 ## Later phases
 
-- [ ] Phase 3: visitors and documents (Prompt 5). Choose a local object store. Write
-      `docs/security/document-security.md` and `privacy-retention.md`
-- [ ] Phase 4: booking and approval (Prompt 6). A request for somebody who has since become
-      inactive must go to the fallback queue
+- [ ] Phase 4: booking and approval (Prompt 6).
+  - A request for somebody who has since become inactive must go to the fallback queue
+  - Take a visitor's uploads into their record, or they are deleted after a day
+  - A document must not be deleted before the visit it was uploaded for
+  - A receptionist must reach visitors who have a booking at their location, wherever they
+    were registered
+  - Identity is reviewed for each booking: an older review does not count
 - [ ] Phase 5: passes and QR (Prompt 7). Decide what happens to passes for a location that is
       deactivated
 - [ ] Phase 6: reception and gates (Prompt 8), with the emergency register

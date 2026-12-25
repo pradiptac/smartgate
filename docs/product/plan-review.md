@@ -52,8 +52,8 @@ in such cases.
 
 ### Changed in practice
 
-- MinIO no longer publishes images to Docker Hub, so the local object store named in the
-  blueprint needs a replacement. To be chosen in Phase 3, when storage is first used.
+- MinIO no longer publishes images to Docker Hub. VersityGW takes its place in development
+  ([ADR-0007](../decisions/ADR-0007-files-and-scanning.md)).
 
 ### Decisions by the product owner
 

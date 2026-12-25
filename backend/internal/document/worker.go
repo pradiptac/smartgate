@@ -31,7 +31,7 @@ const (
 const (
 	// HandlerTimeout is enough to fetch, scan and store the largest file.
 	HandlerTimeout = 80 * time.Second
-	// checkAttempts keeps trying for most of a day while the scanner is down.
+	// checkAttempts keeps trying for about half a day while the scanner is down.
 	checkAttempts = 40
 	// expireAttempts keeps trying for weeks. A document must not outlive its retention
 	// period because the storage service was down for a while.

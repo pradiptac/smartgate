@@ -4,9 +4,10 @@
 | --- | --- | --- |
 | Database | Go, PostgreSQL | Isolation for every table, status rules, concurrent entry, migrations up and down |
 | API | Go, PostgreSQL | Behaviour through HTTP. Every response is checked against `openapi.yaml` |
+| Files | Go, VersityGW | Links, uploads and deletion against a real storage service |
 | Client packages | Vitest | Session renewal, sign-in forms, colour contrast, security headers |
 | Mobile | Jest | Sign-in and secure storage |
-| End to end | Playwright | Real API, worker, database, mailbox and browser, with accessibility checks |
+| End to end | Playwright | Real API, worker, database, mailbox, storage, ClamAV and browser, with accessibility checks |
 
 Principles:
 
@@ -17,5 +18,5 @@ Principles:
   after another.
 - Never skip a failing test to get a green build.
 
-Not covered yet: the mobile apps on a device or simulator, load, and browsers other than
+Not covered yet: Amazon S3 itself, a real camera, the mobile apps on a device or simulator, load, and browsers other than
 Chromium.
