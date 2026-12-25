@@ -9,8 +9,9 @@ help: ## List the commands
 .env:
 	cp .env.example .env
 
-services: .env ## Start PostgreSQL, Redis and the mailbox
+services: .env ## Start PostgreSQL, Redis, the mailbox and file storage
 	docker compose up -d --wait
+	$(RUN) ./cmd/provision storage
 
 migrate: .env ## Apply database migrations
 	$(RUN) ./cmd/migrate up
@@ -21,10 +22,10 @@ demo: .env ## Create a tenant with sample accounts
 api: .env ## Run the API on port 8080
 	$(RUN) ./cmd/api
 
-worker: .env ## Run the worker that sends messages
+worker: .env ## Run the worker that sends messages and checks files
 	$(RUN) ./cmd/worker
 
-test: ## Test everything (needs PostgreSQL and Redis)
+test: ## Test everything (needs the services)
 	cd backend && go test -race ./...
 	pnpm test
 

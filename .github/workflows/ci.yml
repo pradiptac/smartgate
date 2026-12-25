@@ -29,6 +29,7 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
+      - run: docker compose -f ../compose.yaml up -d --wait storage
       - run: make -C .. tools
       - run: golangci-lint run ./...
       - name: Generated queries are up to date
@@ -63,7 +64,12 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: make services migrate demo
+      - name: Start everything, with the real malware scanner
+        run: |
+          make .env
+          sed -i 's/^GATEPASS_CLAMAV_ADDRESS=.*/GATEPASS_CLAMAV_ADDRESS=localhost:3310/' .env
+          make services migrate demo
+          docker compose --profile scanner up -d --wait scanner
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e

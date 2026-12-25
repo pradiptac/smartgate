@@ -1,6 +1,7 @@
 # Local development only: the passwords and keys here are public.
-#   docker compose up -d --wait           PostgreSQL, Redis and a mailbox
+#   docker compose up -d --wait           PostgreSQL, Redis, a mailbox and file storage
 #   docker compose --profile app up -d    the API and worker as well
+#   docker compose --profile scanner up -d --wait   ClamAV, which needs over 1 GB of memory
 name: gatepass
 
 x-backend: &backend
@@ -15,6 +16,7 @@ x-backend: &backend
     GATEPASS_PLATFORM_DATABASE_URL: postgres://dev_platform:dev@postgres:5432/gatepass?sslmode=disable
     GATEPASS_REDIS_URL: redis://redis:6379/0
     GATEPASS_SMTP_ADDRESS: mailbox:1025
+    GATEPASS_STORAGE_ENDPOINT: http://storage:9000
 
 services:
   postgres:
@@ -39,6 +41,35 @@ services:
     image: axllent/mailpit
     ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
 
+  # Speaks the same protocol as Amazon S3.
+  storage:
+    image: versity/versitygw:v1.12.0
+    environment:
+      ROOT_ACCESS_KEY: gatepass
+      ROOT_SECRET_KEY: gatepass-dev
+      VGW_PORT: ":9000"
+      VGW_BACKEND: posix
+      VGW_BACKEND_ARG: /data
+      VGW_HEALTH: /health
+    volumes:
+      - files:/data
+    ports: ["127.0.0.1:9000:9000"]
+    healthcheck:
+      test: wget -qO /dev/null http://127.0.0.1:9000/health
+      interval: 2s
+      retries: 30
+
+  scanner:
+    image: clamav/clamav:stable
+    profiles: [scanner]
+    ports: ["127.0.0.1:3310:3310"]
+
+  bucket:
+    <<: *backend
+    command: [/provision, storage]
+    depends_on:
+      storage: { condition: service_healthy }
+
   migrate:
     <<: *backend
     command: [/migrate, up]
@@ -51,6 +82,7 @@ services:
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       migrate: { condition: service_completed_successfully }
+      bucket: { condition: service_completed_successfully }
       redis: { condition: service_started }
 
   worker:
@@ -58,6 +90,8 @@ services:
     command: [/worker]
     depends_on:
       migrate: { condition: service_completed_successfully }
+      bucket: { condition: service_completed_successfully }
 
 volumes:
   postgres:
+  files:

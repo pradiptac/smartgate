@@ -1,4 +1,4 @@
-// Command provision sets up tenants.
+// Command provision sets up tenants and the bucket for files.
 package main
 
 import (
@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/user"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
+	"github.com/pradiptac/smartgate/backend/internal/storage"
 	"github.com/pradiptac/smartgate/backend/internal/tenant"
 )
 
@@ -34,8 +36,11 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	if len(args) == 0 || args[0] != "tenant" && args[0] != "demo" {
-		return errors.New("usage: provision tenant [flags] | provision demo")
+	if len(args) == 0 || args[0] != "tenant" && args[0] != "demo" && args[0] != "storage" {
+		return errors.New("usage: provision tenant [flags] | provision demo | provision storage")
+	}
+	if args[0] == "storage" {
+		return prepareStorage(ctx)
 	}
 	cfg, err := config.Load(config.Provision)
 	if err != nil {
@@ -78,6 +83,18 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	fmt.Printf("Created tenant %s (%s). An invitation will be sent to the administrator.\n", in.Slug, result.TenantID)
+	return nil
+}
+
+func prepareStorage(ctx context.Context) error {
+	cfg, err := config.Load(config.Storage)
+	if err != nil {
+		return err
+	}
+	if err := storage.Open(cfg.Storage).Prepare(ctx, cfg.UploadOrigins); err != nil {
+		return err
+	}
+	fmt.Printf("The bucket %q is ready. Browsers may upload from: %s\n", cfg.Storage.Bucket, strings.Join(cfg.UploadOrigins, ", "))
 	return nil
 }
 

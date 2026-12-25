@@ -9,6 +9,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/pradiptac/smartgate/backend/internal/storage"
 )
 
 // Environment names.
@@ -37,6 +39,10 @@ type Config struct {
 	SMTPPassword   string
 	SMTPFrom       string
 	SMSProvider    string
+	Storage        storage.Config
+	// UploadOrigins are the web apps from which browsers upload files.
+	UploadOrigins []string
+	ClamAVAddress string
 }
 
 // Binary selects which settings are mandatory.
@@ -47,6 +53,8 @@ const (
 	API Binary = iota
 	Worker
 	Provision
+	// Storage is the part of Provision that prepares the bucket.
+	Storage
 )
 
 // Load reads the environment and reports every problem at once.
@@ -70,6 +78,7 @@ func Load(binary Binary) (*Config, error) {
 		SMTPPassword:  os.Getenv("GATEPASS_SMTP_PASSWORD"),
 		SMTPFrom:      optional("GATEPASS_SMTP_FROM", "GatePass <no-reply@localhost>"),
 		SMSProvider:   os.Getenv("GATEPASS_SMS_PROVIDER"),
+		ClamAVAddress: os.Getenv("GATEPASS_CLAMAV_ADDRESS"),
 	}
 	c.SecureCookies = c.Environment != Development
 
@@ -91,11 +100,32 @@ func Load(binary Binary) (*Config, error) {
 		if c.Environment != Development && c.SMSProvider == "mailbox" {
 			problems = append(problems, errors.New("GATEPASS_SMS_PROVIDER=mailbox is for development only"))
 		}
+		// A file must never count as clean because nobody looked at it.
+		if c.Environment != Development && c.ClamAVAddress == "" {
+			problems = append(problems, errors.New("GATEPASS_CLAMAV_ADDRESS is not set"))
+		}
 	case Provision:
 		c.DatabaseURL = require("GATEPASS_PLATFORM_DATABASE_URL")
+	case Storage:
 	}
-	c.EncryptionKeys = require("GATEPASS_ENCRYPTION_KEYS")
-	c.LookupKey = require("GATEPASS_LOOKUP_KEY")
+	if binary != Storage {
+		c.EncryptionKeys = require("GATEPASS_ENCRYPTION_KEYS")
+		c.LookupKey = require("GATEPASS_LOOKUP_KEY")
+	}
+	if binary != Provision {
+		c.Storage = storage.Config{
+			Endpoint: os.Getenv("GATEPASS_STORAGE_ENDPOINT"), PublicEndpoint: os.Getenv("GATEPASS_STORAGE_PUBLIC_ENDPOINT"),
+			Region: optional("GATEPASS_STORAGE_REGION", "us-east-1"), Bucket: require("GATEPASS_STORAGE_BUCKET"),
+			AccessKey: require("GATEPASS_STORAGE_ACCESS_KEY"), SecretKey: require("GATEPASS_STORAGE_SECRET_KEY"),
+		}
+		for name, address := range map[string]string{
+			"GATEPASS_STORAGE_ENDPOINT": c.Storage.Endpoint, "GATEPASS_STORAGE_PUBLIC_ENDPOINT": c.Storage.PublicEndpoint,
+		} {
+			if u, err := url.Parse(address); address != "" && (err != nil || u.Host == "" || u.Path != "") {
+				problems = append(problems, fmt.Errorf("%s must look like https://storage.example.com", name))
+			}
+		}
+	}
 
 	for _, item := range list("GATEPASS_TRUSTED_PROXIES") {
 		prefix, err := netip.ParsePrefix(item)
@@ -105,13 +135,15 @@ func Load(binary Binary) (*Config, error) {
 		}
 		c.TrustedProxies = append(c.TrustedProxies, prefix)
 	}
-	for _, origin := range list("GATEPASS_ALLOWED_ORIGINS") {
-		u, err := url.Parse(origin)
-		if err != nil || u.Scheme == "" || u.Host == "" || u.Path != "" {
-			problems = append(problems, fmt.Errorf("GATEPASS_ALLOWED_ORIGINS: %q is not an origin", origin))
-			continue
+	for name, into := range map[string]*[]string{"GATEPASS_ALLOWED_ORIGINS": &c.AllowedOrigins, "GATEPASS_UPLOAD_ORIGINS": &c.UploadOrigins} {
+		for _, origin := range list(name) {
+			u, err := url.Parse(origin)
+			if err != nil || u.Scheme == "" || u.Host == "" || u.Path != "" {
+				problems = append(problems, fmt.Errorf("%s: %q is not an origin", name, origin))
+				continue
+			}
+			*into = append(*into, origin)
 		}
-		c.AllowedOrigins = append(c.AllowedOrigins, origin)
 	}
 	if value := os.Getenv("GATEPASS_SECURE_COOKIES"); value != "" {
 		secure, err := strconv.ParseBool(value)

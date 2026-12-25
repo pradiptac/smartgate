@@ -1,7 +1,8 @@
 # Backend
 
-A Go modular monolith: `cmd/api` serves REST, `cmd/worker` sends messages from the
-outbox, `cmd/migrate` changes the schema, `cmd/provision` creates tenants. The reasons
+A Go modular monolith: `cmd/api` serves REST, `cmd/worker` sends messages
+and checks uploaded files, `cmd/migrate` changes the schema, `cmd/provision` creates
+tenants and the storage bucket. The reasons
 are in [docs/decisions](../docs/decisions).
 
 | Folder | Holds |
@@ -21,9 +22,10 @@ are in [docs/decisions](../docs/decisions).
 
 ## Tests
 
-Tests need PostgreSQL 16 and Redis. `docker compose up -d --wait` in the repository root
-provides both. Other servers can be named with `GATEPASS_TEST_DATABASE_URL` (a superuser)
-and `GATEPASS_TEST_REDIS_ADDRESS`.
+Tests need PostgreSQL 16, Redis and S3-compatible storage. `docker compose up -d --wait`
+in the repository root provides them. Other servers can be named with
+`GATEPASS_TEST_DATABASE_URL` (a superuser), `GATEPASS_TEST_REDIS_ADDRESS` and
+`GATEPASS_TEST_STORAGE_ENDPOINT`. The bucket `gatepass-test` is made for the tests.
 
 ```sh
 go test ./...          # everything
