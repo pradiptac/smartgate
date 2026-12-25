@@ -12,6 +12,7 @@ import {
   CodeField,
   Dialog,
   Problem,
+  Restrictions,
   useAction,
   useCan,
   useForm,
@@ -71,6 +72,15 @@ export function Visitor({ id }: { id: string }) {
                 Registered on {day(visitor.created_at)}
                 {visitor.location_name && ` at ${visitor.location_name}`}
               </p>
+              {visitor.restriction && (
+                <p
+                  className={`mt-4 max-w-xl rounded-lg border-l-4 px-4 py-3 ${visitor.restriction === "blocked" ? "border-danger bg-danger-soft" : "border-strap bg-strap/20"}`}
+                >
+                  {visitor.restriction === "blocked"
+                    ? "This person is on the restriction list. They can't book or come in. An administrator can say why."
+                    : "Call a supervisor before you let this person in. An administrator can say why."}
+                </p>
+              )}
               <dl className="mt-6 grid max-w-xl gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
                 {(["mobile", "email"] as const).map((type) => (
                   <Contact
@@ -82,11 +92,13 @@ export function Visitor({ id }: { id: string }) {
                 ))}
               </dl>
               <div className="mt-6 flex flex-wrap gap-3">
-                {can("booking.create") && can("visitor.create") && (
-                  <Link href={`/visitors/${id}/visit`} className={buttonLook()}>
-                    Start a visit
-                  </Link>
-                )}
+                {can("booking.create") &&
+                  can("visitor.create") &&
+                  visitor.restriction !== "blocked" && (
+                    <Link href={`/visitors/${id}/visit`} className={buttonLook()}>
+                      Start a visit
+                    </Link>
+                  )}
                 {mayChange && (
                   <Button look="quiet" onClick={() => setOpen("details")}>
                     Edit details
@@ -97,6 +109,14 @@ export function Visitor({ id }: { id: string }) {
           </div>
           {can("booking.read") && <VisitsOf visitorId={id} />}
           {can("visitor.document.read") && <Documents visitor={visitor} />}
+          {can("visitor.restrict") && (
+            <section aria-labelledby="restrictions" className="mt-14">
+              <h2 id="restrictions" className="text-2xl">
+                Restrictions
+              </h2>
+              <Restrictions visitor={visitor} />
+            </section>
+          )}
           {open === "details" && (
             <Dialog title="Edit details" onClose={close}>
               <EditDetails visitor={visitor} onSaved={done} />

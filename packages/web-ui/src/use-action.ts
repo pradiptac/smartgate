@@ -18,7 +18,7 @@ export function useAction<Args extends unknown[]>(work: (...args: Args) => Promi
       setBusy(false);
     }
   }
-  return { run, busy, error };
+  return { run, busy, error, reset: () => setError(null) };
 }
 
 /** The same for a form. `work` gets the trimmed values by field name. */

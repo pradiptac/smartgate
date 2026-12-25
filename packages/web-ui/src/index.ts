@@ -15,6 +15,7 @@ export { PersonPicker, type Person } from "./person-picker";
 export { PassCard } from "./pass-card";
 export { IssuedPasses, PassState, passWorks, validity } from "./passes";
 export { QrCode } from "./qr-code";
+export { Restrictions, restrictionTypes } from "./restrictions";
 export { SetPassword } from "./sign-in";
 export { StaffApp } from "./staff-app";
 export { useFilters } from "./use-filters";

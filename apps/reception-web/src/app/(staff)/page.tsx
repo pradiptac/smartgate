@@ -1,5 +1,9 @@
-import { Account } from "@gatepass/web-ui";
+import type { Metadata } from "next";
 
-export default function Home() {
-  return <Account />;
+import { Today } from "@/components/today";
+
+export const metadata: Metadata = { title: "Today, GatePass reception" };
+
+export default function Page() {
+  return <Today />;
 }

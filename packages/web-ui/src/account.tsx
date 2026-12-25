@@ -54,7 +54,7 @@ export function StaffPage({
   );
   return (
     <>
-      <header className="border-b border-line bg-card">
+      <header className="border-b border-line bg-card print:hidden">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
           <p className="flex items-center gap-3 font-semibold">
             <span aria-hidden className="h-7 w-2.5 rounded-sm bg-strap" />
@@ -86,7 +86,7 @@ export function StaffPage({
           </Button>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-10">{children}</main>
+      <main className="mx-auto max-w-5xl px-4 py-10 print:p-0">{children}</main>
     </>
   );
 }

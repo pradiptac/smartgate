@@ -6,7 +6,15 @@ import type { ReactNode } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, buttonLook, Problem, SearchField, useCan, useFilters } from "@gatepass/web-ui";
+import {
+  Button,
+  buttonLook,
+  Problem,
+  restrictionTypes,
+  SearchField,
+  useCan,
+  useFilters,
+} from "@gatepass/web-ui";
 
 type Visitor = Schemas["Visitor"];
 
@@ -96,6 +104,13 @@ export function VisitorRow({ visitor, note }: { visitor: Visitor; note?: ReactNo
             .join(", ")}
         </p>
         {note && <p className="text-sm">{note}</p>}
+        {visitor.restriction && (
+          <p
+            className={`text-sm font-semibold ${visitor.restriction === "blocked" ? "text-danger" : ""}`}
+          >
+            {restrictionTypes[visitor.restriction]}
+          </p>
+        )}
       </div>
       {visitor.location_name && !note && (
         <p className="hidden text-sm text-muted sm:block">{visitor.location_name}</p>
@@ -105,7 +120,13 @@ export function VisitorRow({ visitor, note }: { visitor: Visitor; note?: ReactNo
 }
 
 /** The photograph, or initials until there is one. The name always stands next to it. */
-export function Portrait({ visitor, className }: { visitor: Visitor; className: string }) {
+export function Portrait({
+  visitor,
+  className,
+}: {
+  visitor: Pick<Visitor, "full_name" | "photo_url">;
+  className: string;
+}) {
   if (visitor.photo_url) {
     return (
       // The link is signed and short-lived, so an image optimizer could not use it.

@@ -154,6 +154,7 @@ function say(state: Pass["state"], from: string) {
 
 function over({ state, revoke_cause, tenant }: Pass) {
   if (state === "expired") return "Its time is over.";
+  if (state === "left") return "You have left, so your visit is over. Thank you for coming.";
   switch (revoke_cause) {
     case "replaced":
       return "A newer pass has replaced it. Open the link in the latest message.";

@@ -76,7 +76,7 @@ export function Visits() {
           onChange={(event) => filters.set("day", event.target.value)}
         />
         <SearchField
-          label="Visitor, organization or person to meet"
+          label="Name, mobile number, email or pass number"
           value={search}
           onChange={(value) => filters.set("search", value)}
         />
@@ -156,6 +156,7 @@ function VisitRow({ visit, time, note }: { visit: Booking; time: ReactNode; note
   const unchecked = visit.people.some((p) => p.identity_status === "pending");
   const refused = visit.people.some((p) => p.identity_status === "rejected");
   const open = visit.status === "pending_approval" || visit.status === "approved";
+  const inside = visit.people.filter((p) => p.checked_in_at && !p.checked_out_at).length;
   return (
     <li className="relative flex flex-wrap items-start gap-x-6 gap-y-2 px-4 py-3 hover:bg-green-soft">
       <div className="w-20 shrink-0 tabular-nums">{time}</div>
@@ -174,6 +175,11 @@ function VisitRow({ visit, time, note }: { visit: Booking; time: ReactNode; note
       </div>
       <div className="text-sm sm:text-right">
         <VisitState status={visit.status} />
+        {inside > 0 && (
+          <p className="mt-1 font-semibold text-green">
+            {visit.people.length === 1 ? "Inside" : `${inside} of ${visit.people.length} inside`}
+          </p>
+        )}
         {open && refused && <p className="mt-1 text-danger">Document rejected</p>}
         {open && !refused && unchecked && <p className="mt-1">Identity not checked yet</p>}
       </div>

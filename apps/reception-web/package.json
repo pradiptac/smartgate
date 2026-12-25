@@ -12,6 +12,7 @@
     "@gatepass/api-client": "workspace:*",
     "@gatepass/web-ui": "workspace:*",
     "@tanstack/react-query": "catalog:",
+    "jsqr": "^1.4.0",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

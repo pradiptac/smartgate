@@ -18,7 +18,8 @@ const states: Record<StaffPass["state"], string> = {
   too_early: "Not valid yet",
   identity_required: "Needs an identity check",
   identity_rejected: "Document rejected",
-  used: "Used to come in",
+  used: "Visitor is inside",
+  left: "Visitor has left",
   expired: "Expired",
   revoked: "Withdrawn",
   closed: "Visit closed",
@@ -33,7 +34,7 @@ const causes: Record<NonNullable<StaffPass["revoke_cause"]>, string> = {
 
 /** Whether a pass can still be used, now or later. */
 export const passWorks = ({ state }: StaffPass) =>
-  !["used", "expired", "revoked", "closed"].includes(state);
+  !["used", "left", "expired", "revoked", "closed"].includes(state);
 
 export function PassState({ pass }: { pass: StaffPass }) {
   const look =

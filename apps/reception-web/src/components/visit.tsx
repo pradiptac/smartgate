@@ -54,7 +54,10 @@ export function Visit({ id }: { id: string }) {
   };
   const zone = visit?.location.timezone ?? "UTC";
   const host = visit?.meeting_person.full_name;
-  const changeable = visit?.status === "pending_approval" || visit?.status === "approved";
+  // Once somebody has come, the visit runs its course.
+  const started = visit?.people.some((person) => person.checked_in_at);
+  const changeable =
+    !started && (visit?.status === "pending_approval" || visit?.status === "approved");
   const answer = (action: "approve" | "reject") => async (comment: string | null) => {
     const body = { request_id: visit!.request!.id, comment };
     await unwrap(
@@ -147,6 +150,14 @@ export function Visit({ id }: { id: string }) {
                   >
                     {identityStates[person.identity_status]}
                   </p>
+                  {person.checked_in_at && (
+                    <p className="basis-full text-sm text-muted">
+                      Came in {momentAt(person.checked_in_at, zone)}
+                      {person.checked_out_at
+                        ? `, left ${momentAt(person.checked_out_at, zone)}`
+                        : ", still inside"}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

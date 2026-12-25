@@ -6,6 +6,7 @@ const pages = [
   { href: "/visits", label: "Your visitors", permission: "booking.read.own" },
   { href: "/employees", label: "Employees", permission: "employee.read" },
   { href: "/passes", label: "Passes", permission: "pass.template.manage" },
+  { href: "/restrictions", label: "Restrictions", permission: "visitor.restrict" },
   { href: "/organization", label: "Organization", permission: "organization.read" },
   { href: "/", label: "Your account" },
 ];
