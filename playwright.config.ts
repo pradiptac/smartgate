@@ -11,7 +11,7 @@ const web = (name: string, port: number) => ({
   reuseExistingServer,
 });
 
-const onPhones = ["visitor.spec.ts", "employee.spec.ts"];
+const onPhones = ["visitor.spec.ts", "employee.spec.ts", "security.spec.ts"];
 /** The same code as on a phone, in the browser build of a mobile app. */
 const mobile = (name: string, port: number) => ({
   command: `node e2e/serve-app.mjs apps/${name}/dist/web ${port}`,
@@ -48,5 +48,6 @@ export default defineConfig({
     web("reception-web", 3001),
     web("visitor-pwa", 3002),
     mobile("employee-mobile", 3003),
+    mobile("security-mobile", 3004),
   ],
 });

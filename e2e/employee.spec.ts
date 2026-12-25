@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 
 import {
   dayAhead,
+  demo,
   employeeApp,
   expectAccessible,
   newestMessage,
@@ -10,7 +11,6 @@ import {
   watchConsole,
 } from "./support";
 
-const demo = "gatepass-demo-1";
 const address = (name: string) => `${name.replaceAll(" ", "-").toLowerCase()}@example.com`;
 const open = (page: Page) => signIn(page, "demo", "asha@demo.example", demo);
 const tab = (page: Page, name: string) => page.getByRole("link", { name, exact: true }).click();

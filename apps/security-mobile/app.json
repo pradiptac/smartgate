@@ -31,6 +31,20 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 160
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "GatePass Security reads the codes on visitor passes with the camera.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "GatePass Security checks that it is still you who holds the phone."
+        }
       ]
     ],
     "experiments": {

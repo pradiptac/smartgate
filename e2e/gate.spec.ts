@@ -1,121 +1,17 @@
-import { writeFileSync } from "node:fs";
-
-import {
-  chromium,
-  expect,
-  test,
-  type APIRequestContext,
-  type Browser,
-  type Page,
-  type TestInfo,
-} from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import {
   admin,
+  arrive,
+  browserThatSees,
+  demo,
   expectAccessible,
   joinAsAdministrator,
-  newestMessage,
-  pdf,
-  pixels,
   reception,
   signIn,
   watchConsole,
+  wide,
 } from "./support";
-
-const demo = "gatepass-demo-1";
-const wide = { viewport: { width: 1366, height: 768 } };
-
-/** Clocks at the demo location, some minutes from now but still today. */
-function soon(minutes: number) {
-  const clock = (moment: number) =>
-    new Date(moment).toLocaleTimeString("en-GB", {
-      timeZone: "Asia/Kolkata",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  const then = clock(Date.now() + minutes * 60_000);
-  return then > clock(Date.now()) ? then : "23:59";
-}
-
-/** Registers somebody at the desk who wants to visit now, checks who they are, and has
- * the visit approved. Returns the address in their pass. */
-async function arrive(desk: Page, boss: Page, request: APIRequestContext, name: string) {
-  const started = new Date();
-  const email = `${name.replaceAll(" ", "-").toLowerCase()}@example.com`;
-  await desk.goto(`${reception}/visitors/new`);
-  await desk.getByLabel("Full name").fill(name);
-  await desk.getByLabel("Email").fill(email);
-  await desk.getByLabel("Organization (optional)").fill("Blue Tools");
-  await desk.getByRole("button", { name: "Register visitor" }).click();
-
-  const dialog = desk.getByRole("dialog");
-  await desk.getByRole("button", { name: "Add photo" }).click();
-  await dialog.getByRole("button", { name: "Take photo" }).click();
-  await dialog.getByRole("button", { name: "Use this photo" }).click();
-  await expect(dialog).toBeHidden();
-  await desk.getByRole("link", { name: "Start a visit" }).click();
-  await desk.getByLabel("Person to meet").fill("asha");
-  await desk.getByRole("button", { name: "Asha Menon" }).click();
-  await desk.getByLabel("Until").fill(soon(45));
-  await desk.getByLabel("Purpose").fill("Pump maintenance");
-  await desk.getByRole("button", { name: "Ask for approval" }).click();
-  await expect(desk.getByText("Waiting for an answer")).toBeVisible();
-  const visit = desk.url();
-
-  await desk.getByRole("link", { name, exact: true }).click();
-  await desk.getByRole("button", { name: "Add document" }).click();
-  await dialog.getByLabel("Type of document").selectOption("Passport");
-  await dialog.getByLabel("File").setInputFiles(pdf("passport.pdf"));
-  await dialog.getByRole("button", { name: "Upload" }).click();
-  await desk.getByRole("button", { name: "Review Passport" }).click({ timeout: 20_000 });
-  await dialog.getByRole("button", { name: "Verify" }).click();
-  await expect(dialog).toBeHidden();
-
-  await boss.goto(`${admin}/hosting`);
-  const asked = boss
-    .getByRole("region", { name: "Waiting for your answer" })
-    .getByRole("listitem")
-    .filter({ hasText: name });
-  await asked.getByRole("button", { name: "Approve" }).click();
-  await boss.getByRole("button", { name: "Approve visit" }).click();
-  await expect(asked).toBeHidden();
-  let link = "";
-  await expect(async () => {
-    link = /http\S+\/p#\S+/.exec(await newestMessage(request, email, started))![0];
-  }).toPass({ timeout: 15_000 });
-  return { link, visit };
-}
-
-/** A browser whose camera sees the code on a pass. */
-async function browserThatSees(browser: Browser, link: string, info: TestInfo) {
-  const phone = await browser.newPage({ viewport: { width: 400, height: 900 } });
-  await phone.goto(link);
-  const code = phone.getByRole("img", { name: "The code to show at the gate" });
-  const { data, width, height } = await pixels(code);
-  await phone.close();
-  const w = 640;
-  const h = 480;
-  const luma = Buffer.alloc(w * h, 200);
-  const top = Math.floor((h - height) / 2);
-  const left = Math.floor((w - width) / 2);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      luma[(y + top) * w + x + left] = data[(y * width + x) * 4]! > 128 ? 235 : 16;
-    }
-  }
-  const frame = Buffer.concat([Buffer.from("FRAME\n"), luma, Buffer.alloc((w * h) / 2, 128)]);
-  const file = info.outputPath("camera.y4m");
-  const head = Buffer.from(`YUV4MPEG2 W${w} H${h} F10:1 Ip A1:1 C420jpeg\n`);
-  writeFileSync(file, Buffer.concat([head, ...Array<Buffer>(10).fill(frame)]));
-  return chromium.launch({
-    ...info.project.use.launchOptions,
-    args: [
-      "--use-fake-ui-for-media-stream",
-      "--use-fake-device-for-media-stream",
-      `--use-file-for-fake-video-capture=${file}`,
-    ],
-  });
-}
 
 test("visitors come in and go out", async ({ request, browser }, info) => {
   test.setTimeout(240_000);
