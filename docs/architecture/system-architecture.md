@@ -1,6 +1,6 @@
 # System architecture
 
-What exists after Phase 6. The target is blueprint sections 4, 10, 12 and 13; the reasons
+What exists after Phase 7. The target is blueprint sections 4, 10, 12 and 13; the reasons
 are in the [decision records](../decisions).
 
 ```text
@@ -12,7 +12,7 @@ are in the [decision records](../decisions).
                                     /   \
                           PostgreSQL     Redis (rate limits only)
                                 |
-                              worker ---- SMTP, SMS provider, ClamAV
+                              worker ---- SMTP, SMS provider, Expo push, ClamAV
 ```
 
 - **PostgreSQL is the only source of truth.** If Redis is down, each API process counts
@@ -21,7 +21,8 @@ are in the [decision records](../decisions).
   with links that the API signs ([ADR-0007](../decisions/ADR-0007-files-and-scanning.md)).
 - **`api`** is stateless. **`worker`** claims events from `outbox_events` with a lease, so
   several can run and a crashed one loses nothing. A message can go out twice, never zero
-  times, unless it expires or fails eight times. One loop sends messages and another checks
+  times, unless it expires or fails eight times. A message for somebody with an account is also kept
+  in their inbox. One loop sends messages and another checks
   and deletes files, so a scan never delays a sign-in code. Reminders, the
   expiry of requests and the end of a visit are events with a time, not nightly jobs.
 - **`migrate`** and **`provision`** run when needed, with their own database logins.
@@ -49,7 +50,8 @@ carry the request ID that appears in the logs.
 | Package | Holds |
 | --- | --- |
 | `packages/api-client` | Types generated from `openapi.yaml`, error handling, the session |
-| `packages/web-ui` | Sign-in, page header and navigation, account page, form controls, uploads, times at a location, codes, list of passes, restriction list, theme, security headers |
+| `packages/visits` | Words and times of a visit, and what a scan means. Shared with the mobile apps |
+| `packages/web-ui` | Sign-in, page header and navigation, account page, form controls, uploads, times at a location, codes, list of passes, restriction list, theme, security headers. `desk` holds whole screens that reception and administration share ([ADR-0011](../decisions/ADR-0011-portals-and-visitor-app.md)) |
 | `packages/design-tokens` | Colours shared with the mobile apps |
 
 - The access token lives in memory. After a reload the session is renewed from the
@@ -63,6 +65,8 @@ carry the request ID that appears in the logs.
   ([ADR-0009](../decisions/ADR-0009-visitor-passes.md)).
 - Times of a visit are entered and shown as clocks show them at the location, wherever the
   reader is.
+- The service worker of the visitor app keeps one page for when there is no connection, and
+  nothing else.
 - Forms that edit records in `admin-web` use React Hook Form and Zod. The server checks
   everything again, and its errors appear beside the field. Sign-in forms use native
   validation, which keeps the visitor page small.
@@ -73,3 +77,8 @@ Expo Router apps that share `packages/api-client` and `packages/mobile-ui`. Perm
 models and navigation stay separate, as blueprint 13.1 asks. The refresh token is in the
 Keychain or Keystore, readable only while the phone is unlocked and never backed up.
 Losing the network does not sign anybody out.
+
+The employee app gets push messages that name nobody. The security app keeps a scanned code
+in memory only and leaves every decision to the server. The reasons are in
+[ADR-0012](../decisions/ADR-0012-mobile-apps.md). Both can be built for a browser, which only the
+tests use.

@@ -3,7 +3,7 @@
 Covers what is built: sign-in, access control, visitor contact verification, messages and
 tenant isolation, organization and employee management,
 visitors and their documents ([details](document-security.md)), booking and approval, visitor
-passes, and gates. Open risks are in
+passes, gates, and the mobile apps. Open risks are in
 the [risk register](risk-register.md).
 
 | Attacker | Tries to | Stopped by | Test |
@@ -32,6 +32,11 @@ the [risk register](risk-register.md).
 | Two gates | Let in one pass at the same moment | The booking is locked, unique indexes behind it, 20 scans in parallel | `gate_test.go` |
 | Guard | Scan at home, at another gate or on a private phone | Role for the gate, and a device approved for it. Both are read again for each scan | `gate_test.go` |
 | Thief of a gate device | Go on scanning | Revoking ends its sessions at once | `gate_test.go`, `gate.spec.ts` |
+| Somebody who picks up the phone of a guard | Work in the guard's name | The app locks after a minute away or ten without use, and after a restart | `security-mobile/src/app.test.tsx` |
+| Finder of a phone | Find codes of passes on it | A scanned code is in memory only, for two minutes at most | `security-mobile/src/app.test.tsx` |
+| Onlooker, or a company that delivers push messages | Learn who visits whom | A push names nobody | `notification_test.go`, `push_test.go` |
+| Next person who signs in on a phone | Get the messages of the one before | A push token belongs to one session | `notification_test.go` |
+| Finder of a visitor's phone | Read a visit from the storage of the browser | The service worker keeps one page without data | `visitor.spec.ts` |
 | Supervisor | Let in somebody who should be refused, as an exception | An exception replaces only the scan. Reason and name are kept | `gate_test.go` |
 | Blocked visitor | Book again, or use a pass they have | Checked when booking, approving, issuing and at the gate. The database refuses the entry | `gate_test.go`, `rules_test.go` |
 | Guard | Try codes until one works | 300 scans in 5 minutes for each person, 256-bit tokens, every refusal recorded | `gate_test.go` |
@@ -47,6 +52,9 @@ the [risk register](risk-register.md).
 - Somebody with a database copy and `GATEPASS_LOOKUP_KEY` can compute links and codes.
 - A blocked visitor can come back with another number and address, or as somebody's companion
   under any name. Reception sees visitors with the same name.
+- The lock of the security app trusts the lock of the phone. Guards who share its code can open each
+  other's session, so they have to sign out at the end of a shift.
+- The security app does not stop screenshots.
 - Verification codes are limited to 30 an hour from one address. A busy reception desk that
   verifies every visitor shares that limit with the visitors on its network.
 - An attacker inside the 10-second grace period can use a stolen refresh token once

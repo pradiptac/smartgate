@@ -32,10 +32,33 @@ API and worker refuse to start with it.
 
 1. Run `/migrate up` as a one-off job. Two at once are safe: one waits.
 2. Start `/api` and `/worker` from the same image.
-3. Start the web apps with `GATEPASS_API_ORIGIN` set to the API's internal address, and
-   reception and the visitor app with `GATEPASS_STORAGE_ORIGIN` set to where browsers reach the files. For Amazon
+3. Start the web apps with `GATEPASS_API_ORIGIN` set to the API's internal address and
+   `GATEPASS_STORAGE_ORIGIN` set to where browsers reach the files. For Amazon
    S3 that is `https://<bucket>.s3.<region>.amazonaws.com`.
 4. Create a customer: `/provision tenant -slug acme -name "Acme" -admin-name "..." -admin-email "..."`.
+
+## Mobile apps
+
+Nothing is set up at Expo, Apple or Google yet. For each of the two apps:
+
+1. Check the app ID in `app.json` (`com.gatepass360.employee` and `com.gatepass360.security`).
+   It cannot change after the first release.
+2. Run `eas init` in the folder of the app. It writes the project ID into `app.json`, which push
+   messages need.
+3. Set `EXPO_PUBLIC_API_ORIGIN` in the EAS environments `development`, `preview` and
+   `production` to the public address of each API. It is built into the app, so it is no place for
+   secrets. A release build without it stops at the start.
+4. Build with `eas build --profile preview` for testers and `--profile production` for the stores.
+
+Push messages for the employee app:
+
+- Give EAS a key for Apple's push service and one for Firebase. Add `google-services.json` for
+  Android.
+- Set `GATEPASS_PUSH_PROVIDER=expo` for the worker. Turn on enhanced push security at Expo, and set
+  `GATEPASS_EXPO_ACCESS_TOKEN` to an access token, so that nobody else can send messages.
+
+Phones at the gate: set a screen lock on each, have a supervisor approve it, and tell guards to
+sign out at the end of a shift.
 
 ## Settings that matter
 

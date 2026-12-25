@@ -13,7 +13,7 @@ belongs to a later phase and the risk is not yet mitigated.
 | R6 | Stolen refresh token | M | High | Rotation, reuse detection, secure storage | Phase 1 |
 | R7 | OTP guessing or SMS cost abuse | H | Medium | Attempt limit per challenge, limits per contact, IP and tenant | Phase 1. CAPTCHA still to decide |
 | R8 | Privilege escalation through role management | M | Critical | No granting beyond own permissions or scope | Phase 1 |
-| R9 | Lost or compromised security phone | M | High | Device approval and revocation end its sessions | Phase 1 |
+| R9 | Lost or compromised security phone | M | High | Revoking the device ends its sessions at once. The app locks after a pause, and a session ends after 4 hours without use | Phases 1 and 7. Residual: guards who share the code of a phone can work under the name of a colleague who did not sign out |
 | R10 | Employee directory scraped from the public booking page | H | Medium | Three letters at least, ten results, name, designation and department only, 120 searches per address in 10 minutes. Each person can be left out | Phase 2. Residual: a patient or distributed attacker can still collect names |
 | R11 | Loss of encryption keys makes contacts unreadable | L | Critical | Key IDs allow rotation. Backup of keys apart from data | Open, Phase 9 |
 | R12 | SMS sender registration in India delays launch | H | Medium | Start DLT registration early | Open, product owner |
@@ -25,3 +25,5 @@ belongs to a later phase and the risk is not yet mitigated.
 | R18 | Key for links and passes leaks together with a database copy | L | High | Key in a secret manager, apart from the database and its backups | Procedure open, Phase 9 |
 | R19 | Companions known only by name are not matched to the restriction list | M | High | Reception checks every person's document before the pass opens a gate | Phase 6. Residual: relies on reception. Asking for a contact of every companion is to decide |
 | R20 | Somebody left without a scan and is listed as inside | H | Medium | Late visitors are marked. A supervisor records the exit with a reason | Phase 6. Warnings with Prompt 13 |
+| R21 | Personal data in push messages, which pass through other companies and show on locked screens | M | Medium | They name nobody and carry only the ID of the visit | Phase 7 |
+| R22 | An old app version with a known fault stays in use | M | High | None yet. The server checks everything again, so an old app gains no access | Open, Phase 9 |

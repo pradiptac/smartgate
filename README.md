@@ -1,9 +1,9 @@
 # GatePass 360
 
-Visitor management and digital gate passes for organizations. Phases 1 to 6 of the
+Visitor management and digital gate passes for organizations. Phases 1 to 7 of the
 plan are built: sign-in, access control, the organization and its employees, visitors with
-their identity documents, booking and approving visits, visitor passes, and the gate with its
-emergency register. The complete portals and mobile apps come next; see the [checklist](docs/product/implementation-checklist.md).
+their identity documents, booking and approving visits, visitor passes, the gate with its
+emergency register, the portals and two mobile apps. Reports and billing come next; see the [checklist](docs/product/implementation-checklist.md).
 
 ## Run it
 
@@ -26,7 +26,7 @@ pnpm install && pnpm dev     # in a third
 | http://localhost:8025        | Every email and text message the system sends                                            |
 
 The administrator, `admin@demo.example`, has no password yet: open the invitation in the
-mailbox. For a mobile app, copy `apps/employee-mobile/.env.example` to `.env`, enter your
+mailbox. For a mobile app, copy `apps/employee-mobile/.env.example` (or that of `security-mobile`) to `.env`, enter your
 computer's address, and run `pnpm --filter employee-mobile start`.
 
 Uploaded files are checked for malware. Without a scanner, only the harmless EICAR test file

@@ -47,5 +47,7 @@ The exact lists are in `backend/internal/rbac/permissions.go`. Tenants can add r
   no other check.
 - Reception and guards see that a visitor is restricted. Only administrators see why, and only they
   change the list.
+- A phone that scans is locked when it was left alone, and is opened by whoever can unlock the phone.
+- Push messages go to a session, and end with it. They name nobody.
 - An employee sees which of their own visitors are inside.
 - Every change is in the audit log with who, what, before and after.

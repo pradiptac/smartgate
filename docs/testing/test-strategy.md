@@ -8,7 +8,8 @@
 | Client packages | Vitest | Session renewal, sign-in forms, times in other time zones, colour contrast, security headers |
 | Passes | Go, Playwright, jsQR | Every state of a pass, double use in parallel, printed names in twelve scripts, and the code on the screen read back by a scanner library |
 | Gates | Go, Playwright | Every refusal, 20 entries and exits in parallel, entry against withdrawal, repeated requests, devices, exceptions, restrictions, and a pass read by a simulated camera |
-| Mobile | Jest | Sign-in and secure storage |
+| Mobile | Jest | Sign-in, secure storage, links and push messages, and at the gate: single scans and decisions, forgetting a code, lock, revoked phone, no connection |
+| Mobile, in a browser | Playwright | Both apps against the real API, from registering a phone to an exit, with a pass read by a simulated camera |
 | End to end | Playwright | Real API, worker, database, mailbox, storage, ClamAV and browser, with accessibility checks |
 
 Principles:
@@ -20,5 +21,5 @@ Principles:
   after another.
 - Never skip a failing test to get a green build.
 
-Not covered yet: Amazon S3 itself, a real camera or gate scanner, a real card printer, the mobile apps on a device or simulator, load, and browsers other than
-Chromium.
+Not covered yet: Amazon S3 itself, a real camera or gate scanner, a real card printer, the mobile apps on a device or simulator (camera, flashlight, screen lock, push messages, tab
+bar), delivery by Expo, load, and browsers other than Chromium.

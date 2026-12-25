@@ -43,6 +43,8 @@ in such cases.
 | 10 | `registered_devices` and `gate_devices` both appear (9.2) without a definition | Ambiguous | The first is a phone or browser that signs in; the second is a peripheral at a gate |
 | 11 | A supervisor may authorize an exception (6.5), but not which checks it may skip, and no permission for it (8) | An exception could let in anybody | It replaces the scan and no other check. Added `gate.exception.authorize`. [ADR-0010](../decisions/ADR-0010-gates.md) |
 | 12 | Who is inside is at both `/reception/visitors/inside` (11.4) and `/gate/current-inside` (11.5) | Two contracts for one list | Kept the second. Reception may read it too |
+| 13 | Reports are part of the admin portal (Prompt 9), and their API comes with Prompt 14 | Screens without data | Reports get their screens together with the API, in Phase 8 |
+| 14 | 13.1 lists packages for sign-in, schemas and utilities | Three packages with little in them | The API client holds session and types; `visits` holds what web and mobile apps say about a visit |
 
 ### Missing from the blueprint, added when the phase arrives
 

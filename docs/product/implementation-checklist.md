@@ -143,9 +143,56 @@ Left out on purpose:
 - Working without a connection. A gate that cannot reach the server lets nobody in through
   GatePass.
 
+## Phase 7: portals and apps (Prompts 9 to 12)
+
+Administration and reception:
+
+- [x] Dashboards that lead to what needs an answer
+- [x] Gates, devices, types of visit, settings, roles and the audit log have screens
+- [x] Reception and administration share the screens for visitors and visits ([why](../decisions/ADR-0011-portals-and-visitor-app.md))
+- [x] A page that a role may not open says so, also when its address is entered
+
+Visitor app:
+
+- [x] Installs from the browser and keeps nothing about a visit on the phone
+- [x] Says when there is no connection, and keeps what was entered
+- [x] Phone screens and keyboard use are tested, with accessibility checks
+
+Employee app:
+
+- [x] Answer requests, invite, move and cancel visits, and see who is coming, inside and gone
+- [x] An inbox, and messages when a visitor asks, cancels, arrives or leaves
+- [x] Push messages name nobody and end with the session ([how](../decisions/ADR-0012-mobile-apps.md))
+- [x] Links and opened messages lead to the visit, after the sign-in if need be
+
+Security app:
+
+- [x] A phone is registered, approved by a supervisor, and signed out when revoked
+- [x] Scan, compare, decide. No code path leads from a scan to an entry
+- [x] A code that stays in view counts once, and so does a confirmation that is repeated
+- [x] A scanned code is kept in memory only, for two minutes at most
+- [x] Flashlight, and what to do when the camera is not allowed
+- [x] Entry and exit without a scan, for those who may
+- [x] Visitors inside, activity, and the emergency register, which says when it is out of date
+- [x] Lock after a pause, and a clear notice when the server cannot be reached
+
+The mobile apps are tested with Jest and as browser builds against the real API. **Neither has
+run on a phone yet.** Push messages are tested up to the request to Expo.
+
+Left out on purpose:
+
+- Reports. They need their own API (Prompt 14).
+- Screens for reception desks and access policies. Nothing uses those tables yet.
+- Warnings about visitors who stay too long, and emergency messages to phones. They come with
+  Prompts 13 and 14.
+- Crash reports without personal data, and refusing old app versions. Both belong to the release of
+  the apps, Phase 9.
+- Rules for phones that the organization manages, such as an app that cannot be left. Device
+  management software sets these from outside.
+- Stopping screenshots in the security app.
+
 ## Later phases
 
-- [ ] Phase 7: full portals and apps (Prompts 9 to 12)
 - [ ] Phase 8: reports, billing
 - [ ] Phase 9: hardening and deployment. Write `docs/operations/backup-recovery.md` and
       `monitoring.md`
