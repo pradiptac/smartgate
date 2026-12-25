@@ -121,6 +121,12 @@ func demo(ctx context.Context, d *database.DB, box *secrets.Box, actor string) e
 			if err != nil {
 				return err
 			}
+			// Visitors find people by the location where they work.
+			if err := q.InsertEmployeeLocations(ctx, db.InsertEmployeeLocationsParams{
+				TenantID: p.TenantID, EmployeeID: employeeID, LocationIds: []uuid.UUID{p.LocationID},
+			}); err != nil {
+				return err
+			}
 			if err := addUser(ctx, q, p, person.name, person.email, hash, employeeID, person.role); err != nil {
 				return err
 			}
