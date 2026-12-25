@@ -572,6 +572,18 @@ func TestRestrictedVisitIsNotApproved(t *testing.T) {
 	c.answer(t, c.asHost, "employee", k.id, "reject", object{"comment": "Sorry"}).Want(204, "")
 }
 
+// Nobody is locked in: a restriction stops people on their way in only.
+func TestRestrictedVisitorCanLeave(t *testing.T) {
+	t.Parallel()
+	c := newCheckpoint(t)
+	k, token := c.expected(t)
+	c.through(t, "entry", token).Want(200, "")
+	c.Do(t, http.MethodPost, "/admin/restrictions", object{"type": "blocked", "reason": "x", "visitor_id": c.see(t, k.id).People[0].VisitorID}, c.boss).Want(201, "")
+	expect(t, "leaving", c.scan(t, "exit", token).Code, "PASS_VALID")
+	c.through(t, "exit", token).Want(200, "")
+	expect(t, "visit", c.see(t, k.id).Status, "completed")
+}
+
 func TestEmergencyRegister(t *testing.T) {
 	t.Parallel()
 	c := newCheckpoint(t)
