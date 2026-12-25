@@ -2510,7 +2510,7 @@ components:
         scheduled_end: { type: string, format: date-time }
         people: { type: integer, format: int64 }
         answer_by: { type: string, format: date-time, nullable: true, description: When the request expires }
-        comment: { type: string, nullable: true, description: From whoever answered }
+        comment: { type: string, nullable: true, description: 'From whoever answered, or why the visit was cancelled' }
         changeable: { type: boolean, description: Whether the visit can still be moved or cancelled }
         identity:
           type: object

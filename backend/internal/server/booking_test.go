@@ -393,6 +393,11 @@ func TestEveryTransition(t *testing.T) {
 					t.Errorf("got %d, want a conflict", r.Status)
 				}
 				expect(t, "after", l.see(t, k.id).Status, cmp.Or(want, state))
+				if strings.HasSuffix(name, "cancels") && want == "cancelled" && state != "cancelled" {
+					if v := l.follow(t, k); v.Comment == nil || *v.Comment != "Plans changed" {
+						t.Errorf("the visitor does not see why: %+v", v)
+					}
+				}
 			})
 		}
 	}

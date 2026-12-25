@@ -610,6 +610,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/{tenantSlug}/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Types of visit to choose from */
+        get: operations["listPublicCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/{tenantSlug}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a visit
+         * @description Takes the documents that were uploaded with the same verification into the visitor's
+         *     record. The answer never says whether the visitor was known already.
+         */
+        post: operations["submitBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/bookings/{publicToken}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Follow a visit */
+        get: operations["getPublicBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/bookings/{publicToken}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Call a visit off */
+        post: operations["cancelPublicBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/bookings/{publicToken}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for another time
+         * @description The meeting person has to agree again, also if the visit was approved.
+         */
+        post: operations["reschedulePublicBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/bookings/{publicToken}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start the upload of an identity document for a visit */
+        post: operations["startBookingDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/bookings/{publicToken}/documents/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tell that the file has been sent */
+        post: operations["completeBookingDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/{tenantSlug}/documents/presign": {
         parameters: {
             query?: never;
@@ -911,6 +1037,340 @@ export interface paths {
          * @description New retention periods apply to what is added afterwards.
          */
         put: operations["updateVisitorPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employee/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's visits, the latest first (booking.read.own) */
+        get: operations["listOwnBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employee/bookings/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requests that wait for the caller's answer (booking.read.own) */
+        get: operations["listOwnPendingBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employee/visitors/upcoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Approved visits still to come (booking.read.own) */
+        get: operations["listOwnUpcomingBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employee/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the caller's visits (booking.read.own) */
+        get: operations["getOwnBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employee/bookings/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a visit (booking.approve.own)
+         * @description Only the meeting person can answer here.
+         */
+        post: operations["approveBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employee/bookings/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline a visit, with a reason (booking.reject.own)
+         * @description Only the meeting person can answer here.
+         */
+        post: operations["rejectBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employee/bookings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Call a visit off (booking.reject.own) */
+        post: operations["cancelOwnBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employee/bookings/{id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a visit (booking.approve.own)
+         * @description The visit is approved at the new time.
+         */
+        post: operations["rescheduleOwnBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visits at the caller's locations (booking.read) */
+        get: operations["listBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One visit (booking.read) */
+        get: operations["getBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/bookings/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a visit (booking.approve.override)
+         * @description For a meeting person who cannot answer. The comment is required, and says why.
+         */
+        post: operations["approveBookingForHost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/bookings/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline a visit, with a reason (booking.approve.override)
+         * @description For a meeting person who cannot answer. The comment is required, and says why.
+         */
+        post: operations["rejectBookingForHost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/bookings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Call a visit off (booking.cancel) */
+        post: operations["cancelBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/bookings/{id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a visit (booking.update)
+         * @description The meeting person has to agree again, also if the visit was approved.
+         */
+        post: operations["rescheduleBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employee/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite a visitor (booking.create and booking.approve.own)
+         * @description The visit is approved at once. The visitor gets a link to send an identity document.
+         */
+        post: operations["inviteVisitor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/walk-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Book a registered visitor (booking.create and visitor.create)
+         * @description The meeting person still has to approve the visit.
+         */
+        post: operations["createWalkIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/visit-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Types of visit to choose from (booking.create) */
+        get: operations["listVisitCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/booking-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rules for booking visits (settings.manage) */
+        get: operations["getBookingPolicy"];
+        /**
+         * Change the rules for booking visits (settings.manage)
+         * @description A changed privacy notice becomes a new version, which visitors accept from then on.
+         */
+        put: operations["updateBookingPolicy"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1403,6 +1863,8 @@ export interface components {
             review_status: components["schemas"]["ReviewStatus"];
             /** @description A newer version passed its safety check */
             replaced: boolean;
+            /** @description It was never reviewed, or was verified before a visit that is still to come was booked */
+            awaits_review: boolean;
             reviews: components["schemas"]["DocumentReview"][];
             /** Format: date-time */
             uploaded_at: string | null;
@@ -1434,6 +1896,201 @@ export interface components {
             /** Format: date-time */
             uploaded_at: string;
             location_name: string | null;
+        };
+        VisitCategory: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            requires_document: boolean;
+        };
+        /** @enum {string} */
+        BookingStatus: "pending_approval" | "approved" | "rejected" | "cancelled" | "expired" | "no_show" | "completed";
+        Booking: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["BookingStatus"];
+            /** @enum {string} */
+            source: "online" | "invitation" | "reception" | "walk_in";
+            purpose: string;
+            category: string | null;
+            /** Format: date-time */
+            scheduled_start: string;
+            /** Format: date-time */
+            scheduled_end: string;
+            location: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                timezone: string;
+            };
+            meeting_person: {
+                /** Format: uuid */
+                id: string;
+                full_name: string;
+                department: string | null;
+            };
+            /** @description Of the main visitor */
+            organization: string | null;
+            people: components["schemas"]["BookingPerson"][];
+            request: components["schemas"]["BookingRequest"];
+            /** @description The meeting person cannot answer, so somebody else has to */
+            needs_fallback: boolean;
+            decision: components["schemas"]["BookingDecision"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        BookingDetail: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["BookingStatus"];
+            /** @enum {string} */
+            source: "online" | "invitation" | "reception" | "walk_in";
+            purpose: string;
+            category: string | null;
+            /** Format: date-time */
+            scheduled_start: string;
+            /** Format: date-time */
+            scheduled_end: string;
+            location: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                timezone: string;
+            };
+            meeting_person: {
+                /** Format: uuid */
+                id: string;
+                full_name: string;
+                department: string | null;
+            };
+            /** @description Of the main visitor */
+            organization: string | null;
+            people: components["schemas"]["BookingPerson"][];
+            request: components["schemas"]["BookingRequest"];
+            /** @description The meeting person cannot answer, so somebody else has to */
+            needs_fallback: boolean;
+            decision: components["schemas"]["BookingDecision"];
+            /** Format: date-time */
+            created_at: string;
+            history: {
+                from_status: string | null;
+                to_status: string;
+                /** @description Empty for the visitor and for the system */
+                changed_by: string | null;
+                reason: string | null;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+        };
+        BookingPerson: {
+            /** Format: uuid */
+            visitor_id: string;
+            full_name: string;
+            /** @description The one who booked or was invited */
+            is_primary: boolean;
+            /**
+             * @description The check of the identity document for this visit
+             * @enum {string}
+             */
+            identity_status: "not_required" | "pending" | "verified" | "rejected";
+        };
+        /** @description The question that waits for the meeting person's answer */
+        BookingRequest: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @description Set if the question is about another time */
+            moved: {
+                /** Format: date-time */
+                from_start: string;
+                /** Format: date-time */
+                from_end: string;
+                /** @enum {string} */
+                by: "visitor" | "staff";
+                reason: string | null;
+            } | null;
+        } | null;
+        /** @description The latest answer. After a move, it was about the earlier time */
+        BookingDecision: {
+            /** @enum {string} */
+            decision: "approved" | "rejected";
+            comment: string | null;
+            decided_by: string;
+            /** @description Somebody else answered for the meeting person */
+            is_override: boolean;
+            /** Format: date-time */
+            decided_at: string;
+        } | null;
+        BookingAnswer: {
+            /**
+             * Format: uuid
+             * @description The request that the person saw. If the visit has moved since, the answer is refused
+             */
+            request_id: string;
+            /** @description The visitor sees it */
+            comment?: string | null;
+        };
+        Reschedule: {
+            /** Format: date-time */
+            scheduled_start: string;
+            /** Format: date-time */
+            scheduled_end: string;
+            reason?: string | null;
+        };
+        PublicBooking: {
+            status: components["schemas"]["BookingStatus"];
+            tenant: {
+                name: string;
+                slug: string;
+                brand_color: string | null;
+            };
+            location: {
+                name: string;
+                address: components["schemas"]["Address"];
+                timezone: string;
+            };
+            meeting_person: {
+                full_name: string;
+                designation: string | null;
+            };
+            purpose: string;
+            /** Format: date-time */
+            scheduled_start: string;
+            /** Format: date-time */
+            scheduled_end: string;
+            /** Format: int64 */
+            people: number;
+            /**
+             * Format: date-time
+             * @description When the request expires
+             */
+            answer_by: string | null;
+            /** @description From whoever answered, or why the visit was cancelled */
+            comment: string | null;
+            /** @description Whether the visit can still be moved or cancelled */
+            changeable: boolean;
+            identity: {
+                /**
+                 * @description refused means that the file failed its safety check
+                 * @enum {string}
+                 */
+                state: "not_required" | "missing" | "checking" | "waiting" | "refused" | "verified" | "rejected";
+                reason: string | null;
+            };
+            /** @description What the visitor has to accept before sending a document */
+            privacy_notice: {
+                text: string;
+                /** Format: int32 */
+                version: number;
+            } | null;
+        };
+        BookingPolicy: {
+            /** @description Whether visitors can book online */
+            booking_enabled: boolean;
+            /** Format: int32 */
+            approval_expiry_hours: number;
+            privacy_notice: string | null;
         };
         VisitorPolicy: {
             /** @description Whether reception must enter a mobile number or an email address */
@@ -1627,6 +2284,12 @@ export interface components {
         Id: string;
         /** @description next_cursor of the previous page */
         Cursor: string;
+        PublicToken: string;
+        /**
+         * @description A random value, the same when a request is repeated because its answer got lost. The
+         *     repeated request then finds the booking of the first one. It works for 24 hours.
+         */
+        IdempotencyKey: string;
     };
     requestBodies: {
         Login: {
@@ -2592,6 +3255,240 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listPublicCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantSlug: components["parameters"]["TenantSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Types */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["VisitCategory"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    submitBooking: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description A random value, the same when a request is repeated because its answer got lost. The
+                 *     repeated request then finds the booking of the first one. It works for 24 hours.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                tenantSlug: components["parameters"]["TenantSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    location_id: string;
+                    purpose: string;
+                    /** Format: date-time */
+                    scheduled_start: string;
+                    /** Format: date-time */
+                    scheduled_end: string;
+                    /**
+                     * Format: uuid
+                     * @description The type of visit. It decides whether an identity document is needed
+                     */
+                    category_id?: string | null;
+                    /** @description People who come along */
+                    companions?: {
+                        full_name: string;
+                    }[];
+                    /** Format: uuid */
+                    meeting_employee_id: string;
+                    visitor: {
+                        full_name: string;
+                        organization_name?: string | null;
+                        contact: {
+                            type: components["schemas"]["ContactType"];
+                            value: string;
+                            /** @description From the verification of this contact. It works once */
+                            verification_token: string;
+                        };
+                    };
+                    document_ids?: string[];
+                    /**
+                     * Format: int32
+                     * @description The notice that the visitor accepted. Needed if there is one
+                     */
+                    privacy_notice_version?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The request was sent to the meeting person */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The key to this booking. Whoever has it can follow and change the visit */
+                        public_token: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPublicBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicToken: components["parameters"]["PublicToken"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The visit, without anybody's contact details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicBooking"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    cancelPublicBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicToken: components["parameters"]["PublicToken"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    reschedulePublicBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicToken: components["parameters"]["PublicToken"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reschedule"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    startBookingDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicToken: components["parameters"]["PublicToken"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    document_type: components["schemas"]["DocumentType"];
+                    mime_type: components["schemas"]["DocumentMimeType"];
+                    /** Format: int64 */
+                    file_size_bytes: number;
+                    /** Format: uuid */
+                    replaces?: string;
+                    /**
+                     * Format: int32
+                     * @description Needed while privacy_notice of the booking is set
+                     */
+                    privacy_notice_version?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Where to send the file */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentUpload"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    completeBookingDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicToken: components["parameters"]["PublicToken"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Where the file is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentStatus"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     startVisitorDocument: {
         parameters: {
             query?: never;
@@ -3097,6 +3994,533 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VisitorPolicy"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listOwnBookings: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the previous page */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of visits */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Booking"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listOwnPendingBookings: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the previous page */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of requests, the soonest visit first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Booking"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listOwnUpcomingBookings: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the previous page */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of visits, the soonest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Booking"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOwnBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The visit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingDetail"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    approveBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingAnswer"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    rejectBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingAnswer"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    cancelOwnBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The visitor sees it */
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    rescheduleOwnBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reschedule"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listBookings: {
+        parameters: {
+            query?: {
+                /** @description Visits that end after this */
+                from?: string;
+                /** @description Visits that start before this */
+                to?: string;
+                status?: components["schemas"]["BookingStatus"];
+                location_id?: string;
+                visitor_id?: string;
+                /** @description Only requests whose meeting person cannot answer */
+                needs_fallback?: boolean;
+                /** @description Part of the name of a visitor, an organization or a meeting person */
+                search?: string;
+                order?: "soonest" | "newest";
+                /** @description next_cursor of the previous page */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of visits */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Booking"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The visit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingDetail"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    approveBookingForHost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingAnswer"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    rejectBookingForHost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingAnswer"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    cancelBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The visitor sees it */
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    rescheduleBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reschedule"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    inviteVisitor: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description A random value, the same when a request is repeated because its answer got lost. The
+                 *     repeated request then finds the booking of the first one. It works for 24 hours.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    location_id: string;
+                    purpose: string;
+                    /** Format: date-time */
+                    scheduled_start: string;
+                    /** Format: date-time */
+                    scheduled_end: string;
+                    /**
+                     * Format: uuid
+                     * @description The type of visit. It decides whether an identity document is needed
+                     */
+                    category_id?: string | null;
+                    /** @description People who come along */
+                    companions?: {
+                        full_name: string;
+                    }[];
+                    visitor: components["schemas"]["VisitorFields"];
+                };
+            };
+        };
+        responses: {
+            201: components["responses"]["Created"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createWalkIn: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description A random value, the same when a request is repeated because its answer got lost. The
+                 *     repeated request then finds the booking of the first one. It works for 24 hours.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    location_id: string;
+                    purpose: string;
+                    /**
+                     * Format: date-time
+                     * @description Leave it out for a visitor who is here now
+                     */
+                    scheduled_start?: string | null;
+                    /** Format: date-time */
+                    scheduled_end: string;
+                    /**
+                     * Format: uuid
+                     * @description The type of visit. It decides whether an identity document is needed
+                     */
+                    category_id?: string | null;
+                    /** @description People who come along */
+                    companions?: {
+                        full_name: string;
+                    }[];
+                    /** Format: uuid */
+                    visitor_id: string;
+                    /** Format: uuid */
+                    meeting_employee_id: string;
+                };
+            };
+        };
+        responses: {
+            201: components["responses"]["Created"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listVisitCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Types */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["VisitCategory"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getBookingPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingPolicy"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateBookingPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingPolicy"];
             };
         };
         responses: {

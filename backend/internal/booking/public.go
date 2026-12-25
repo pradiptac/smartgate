@@ -303,8 +303,11 @@ func (s *Service) publicGet(w http.ResponseWriter, r *http.Request) error {
 		v.Tenant.Name, v.Tenant.Slug, v.Tenant.BrandColor = b.TenantName, b.TenantSlug, b.BrandColor
 		v.Location.Name, v.Location.Address, v.Location.Timezone = b.LocationName, b.Address, b.Timezone
 		v.Host.FullName, v.Host.Designation = b.HostName, b.HostDesignation
-		if b.Status == Approved || b.Status == Rejected {
+		switch b.Status {
+		case Approved, Rejected:
 			v.Comment = b.DecisionComment
+		case Cancelled:
+			v.Comment = b.LastReason
 		}
 		if v.Identity, err = identityOf(r, q, tenantID, b); err != nil {
 			return err

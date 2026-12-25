@@ -573,6 +573,8 @@ const getPublicBooking = `-- name: GetPublicBooking :one
 SELECT b.id, b.visitor_id, b.status, b.purpose, b.scheduled_start, b.scheduled_end, b.source, l.name AS location_name, l.address, l.timezone,
        e.full_name AS host_name, e.designation AS host_designation, t.name AS tenant_name, t.slug AS tenant_slug, t.status AS tenant_status,
        s.brand_color, s.privacy_notice, s.privacy_notice_version, a.expires_at AS approval_expires_at, last.comment AS decision_comment,
+       (SELECT h.reason FROM booking_status_history h WHERE h.tenant_id = b.tenant_id AND h.booking_id = b.id
+        ORDER BY h.position DESC LIMIT 1) AS last_reason,
        bv.id AS person_id, bv.identity_review_status,
        (SELECT count(*) FROM booking_visitors p WHERE p.tenant_id = b.tenant_id AND p.booking_id = b.id) AS people
 FROM visitor_bookings b
@@ -615,6 +617,7 @@ type GetPublicBookingRow struct {
 	PrivacyNoticeVersion int32
 	ApprovalExpiresAt    *time.Time
 	DecisionComment      *string
+	LastReason           *string
 	PersonID             uuid.UUID
 	IdentityReviewStatus string
 	People               int64
@@ -645,6 +648,7 @@ func (q *Queries) GetPublicBooking(ctx context.Context, arg GetPublicBookingPara
 		&i.PrivacyNoticeVersion,
 		&i.ApprovalExpiresAt,
 		&i.DecisionComment,
+		&i.LastReason,
 		&i.PersonID,
 		&i.IdentityReviewStatus,
 		&i.People,
