@@ -58,8 +58,17 @@ test("reception registers a visitor and reviews their documents", async ({ page,
   await expect(page.getByText(/^Verified on/)).toBeVisible();
 
   // The browser shows a test picture instead of a camera.
+  // The button is pressed the moment it appears, so it must not appear before the picture.
+  await page.evaluate(() => {
+    new MutationObserver((_, observer) => {
+      const buttons = [...document.querySelectorAll("button")];
+      const take = buttons.find((button) => button.textContent === "Take photo");
+      if (!take) return;
+      observer.disconnect();
+      take.click();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
   await page.getByRole("button", { name: "Add photo" }).click();
-  await page.getByRole("button", { name: "Take photo" }).click();
   await expect(page.getByRole("img", { name: "The new photo" })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("button", { name: "Use this photo" }).click();

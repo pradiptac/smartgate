@@ -55,7 +55,6 @@ export function TakePhoto({
       stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
       if (left) return stream.getTracks().forEach((track) => track.stop());
       video.current!.srcObject = stream;
-      setCamera("on");
     };
     // No camera, no permission, or a page that was not loaded over HTTPS.
     start().catch(() => !left && setCamera("none"));
@@ -103,6 +102,8 @@ export function TakePhoto({
           autoPlay
           muted
           playsInline
+          // Only now is there a picture to take. Being allowed to use the camera comes earlier.
+          onLoadedData={() => setCamera("on")}
           aria-label="Camera"
           className="size-full object-cover"
         />
