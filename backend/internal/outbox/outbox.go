@@ -2,12 +2,15 @@
 package outbox
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"math/rand/v2"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -27,12 +30,21 @@ type Event struct {
 	Secret any
 	// ExpiresAt is when the work becomes pointless. Zero means never.
 	ExpiresAt time.Time
+	// NotBefore delays the work. Zero means at once.
+	NotBefore time.Time
+	// MaxAttempts is how often to try. Zero means 8 times, which takes some minutes.
+	MaxAttempts int32
 }
+
+const defaultAttempts = 8
 
 // Add writes an event in the caller's transaction.
 func Add(ctx context.Context, q *db.Queries, box *secrets.Box, e Event) error {
 	id := uuid.New()
-	params := db.InsertOutboxEventParams{ID: id, TenantID: e.TenantID, EventType: e.Type}
+	params := db.InsertOutboxEventParams{ID: id, TenantID: e.TenantID, EventType: e.Type, MaxAttempts: cmp.Or(e.MaxAttempts, defaultAttempts)}
+	if !e.NotBefore.IsZero() {
+		params.AvailableAt = &e.NotBefore
+	}
 	if !e.ExpiresAt.IsZero() {
 		params.ExpiresAt = &e.ExpiresAt
 	}
@@ -65,8 +77,10 @@ type Delivery struct {
 	TenantID uuid.UUID
 	Type     string
 	Attempt  int32
-	Payload  json.RawMessage
-	Secret   json.RawMessage
+	// Last is true if a failure now means that nobody tries again.
+	Last    bool
+	Payload json.RawMessage
+	Secret  json.RawMessage
 }
 
 // Handler does the work. It may run more than once for an event, because a worker can
@@ -80,23 +94,31 @@ type permanent struct{ error }
 
 func (p permanent) Unwrap() error { return p.error }
 
-// Worker claims and runs events.
+// Worker claims and runs the types of event that it has a handler for. Slow work gets a
+// worker of its own, so that no sign-in code waits behind it.
 type Worker struct {
 	DB       *database.DB
 	Box      *secrets.Box
 	Handlers map[string]Handler
 	Log      *slog.Logger
+	// Timeout limits one event. Zero means 20 seconds.
+	Timeout time.Duration
 	// Now is replaced in tests.
 	Now func() time.Time
 }
 
 const (
-	batchSize = 20
-	// lease must exceed the time a whole batch can take: batchSize times handlerTimeout.
-	lease          = 10 * time.Minute
-	handlerTimeout = 20 * time.Second
+	defaultTimeout = 20 * time.Second
 	maxBackoff     = 30 * time.Minute
+	// A batch must end before its lease does, or another worker takes the same events.
+	lease       = 10 * time.Minute
+	batchTime   = 400 * time.Second
+	eventsAtMax = 20
 )
+
+func (w *Worker) timeout() time.Duration { return cmp.Or(w.Timeout, defaultTimeout) }
+
+func (w *Worker) batchSize() int { return max(1, min(eventsAtMax, int(batchTime/w.timeout()))) }
 
 // Run works until the context ends.
 func (w *Worker) Run(ctx context.Context) {
@@ -105,7 +127,7 @@ func (w *Worker) Run(ctx context.Context) {
 		if err != nil && ctx.Err() == nil {
 			w.Log.ErrorContext(ctx, "outbox batch failed", "error", err)
 		}
-		if n == batchSize {
+		if n == w.batchSize() {
 			continue
 		}
 		select {
@@ -120,7 +142,8 @@ func (w *Worker) RunOnce(ctx context.Context) (int, error) {
 	var claimed []db.ClaimOutboxEventsRow
 	err := w.DB.AcrossTenants(ctx, func(q *db.Queries) (err error) {
 		claimed, err = q.ClaimOutboxEvents(ctx, db.ClaimOutboxEventsParams{
-			Now: w.Now(), LeaseUntil: w.Now().Add(lease), BatchSize: batchSize,
+			Now: w.Now(), LeaseUntil: w.Now().Add(lease), BatchSize: int32(w.batchSize()), //nolint:gosec // At most eventsAtMax.
+			EventTypes: slices.Sorted(maps.Keys(w.Handlers)),
 		})
 		return err
 	})
@@ -167,26 +190,22 @@ func (w *Worker) process(ctx context.Context, event db.ClaimOutboxEventsRow) err
 }
 
 func (w *Worker) handle(ctx context.Context, event db.ClaimOutboxEventsRow) (err error) {
-	ctx, cancel := context.WithTimeout(ctx, handlerTimeout)
+	ctx, cancel := context.WithTimeout(ctx, w.timeout())
 	defer cancel()
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("handler panicked: %v", r)
 		}
 	}()
-	handler, ok := w.Handlers[event.EventType]
-	if !ok {
-		return Permanent(fmt.Errorf("no handler for %s", event.EventType))
-	}
 	delivery := Delivery{
-		ID: event.ID, TenantID: event.TenantID, Type: event.EventType, Attempt: event.Attempts, Payload: event.Payload,
+		ID: event.ID, TenantID: event.TenantID, Type: event.EventType, Attempt: event.Attempts, Last: event.Attempts >= event.MaxAttempts, Payload: event.Payload,
 	}
 	if event.SecretCiphertext != nil {
 		if delivery.Secret, err = w.Box.Open(event.SecretCiphertext, event.TenantID, secretContext(event.ID)); err != nil {
 			return Permanent(err)
 		}
 	}
-	return handler(ctx, delivery)
+	return w.Handlers[event.EventType](ctx, delivery)
 }
 
 func (w *Worker) finish(ctx context.Context, event db.ClaimOutboxEventsRow, status, problem string) error {

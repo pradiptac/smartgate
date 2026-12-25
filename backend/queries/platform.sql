@@ -18,16 +18,18 @@ ORDER BY a.created_at DESC, a.id DESC
 LIMIT @page_size;
 
 -- name: InsertOutboxEvent :exec
-INSERT INTO outbox_events (id, tenant_id, event_type, payload, secret_ciphertext, expires_at)
-VALUES (@id, @tenant_id, @event_type, @payload, @secret_ciphertext, @expires_at);
+INSERT INTO outbox_events (id, tenant_id, event_type, payload, secret_ciphertext, expires_at, available_at, max_attempts)
+VALUES (@id, @tenant_id, @event_type, @payload, @secret_ciphertext, @expires_at,
+        coalesce(sqlc.narg(available_at)::timestamptz, now()), @max_attempts);
 
 -- name: ClaimOutboxEvents :many
 -- Crosses tenants, so only the worker role gets rows. Each claim is a lease: if the
--- worker dies, the event becomes due again when the lease ends.
+-- worker dies, the event becomes due again when the lease ends. An event of a type that the
+-- worker does not know waits for one that does.
 UPDATE outbox_events AS target SET attempts = target.attempts + 1, available_at = @lease_until::timestamptz
 WHERE target.id IN (
     SELECT o.id FROM outbox_events o
-    WHERE o.status = 'pending' AND o.available_at <= @now::timestamptz
+    WHERE o.status = 'pending' AND o.available_at <= @now::timestamptz AND o.event_type = ANY (@event_types::text[])
     ORDER BY o.available_at
     LIMIT @batch_size
     FOR UPDATE SKIP LOCKED)

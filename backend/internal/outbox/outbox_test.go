@@ -121,7 +121,7 @@ func TestEventOfADeadWorkerIsPickedUp(t *testing.T) {
 	f.add(t, time.Time{})
 	// A worker claims the event and dies before recording a result.
 	testkit.Must(t, f.Worker.AcrossTenants(context.Background(), func(q *db.Queries) error {
-		_, err := q.ClaimOutboxEvents(context.Background(), db.ClaimOutboxEventsParams{Now: f.Clock.Now(), LeaseUntil: f.Clock.Now().Add(10 * time.Minute), BatchSize: 1})
+		_, err := q.ClaimOutboxEvents(context.Background(), db.ClaimOutboxEventsParams{Now: f.Clock.Now(), LeaseUntil: f.Clock.Now().Add(10 * time.Minute), BatchSize: 1, EventTypes: []string{"test"}})
 		return err
 	}))
 	w := f.worker(func(context.Context, outbox.Delivery) error { return nil })

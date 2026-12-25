@@ -18,9 +18,9 @@ const claimOutboxEvents = `-- name: ClaimOutboxEvents :many
 UPDATE outbox_events AS target SET attempts = target.attempts + 1, available_at = $1::timestamptz
 WHERE target.id IN (
     SELECT o.id FROM outbox_events o
-    WHERE o.status = 'pending' AND o.available_at <= $2::timestamptz
+    WHERE o.status = 'pending' AND o.available_at <= $2::timestamptz AND o.event_type = ANY ($3::text[])
     ORDER BY o.available_at
-    LIMIT $3
+    LIMIT $4
     FOR UPDATE SKIP LOCKED)
 RETURNING target.id, target.tenant_id, target.event_type, target.payload, target.secret_ciphertext,
     target.attempts, target.max_attempts, target.expires_at
@@ -29,6 +29,7 @@ RETURNING target.id, target.tenant_id, target.event_type, target.payload, target
 type ClaimOutboxEventsParams struct {
 	LeaseUntil time.Time
 	Now        time.Time
+	EventTypes []string
 	BatchSize  int32
 }
 
@@ -44,9 +45,15 @@ type ClaimOutboxEventsRow struct {
 }
 
 // Crosses tenants, so only the worker role gets rows. Each claim is a lease: if the
-// worker dies, the event becomes due again when the lease ends.
+// worker dies, the event becomes due again when the lease ends. An event of a type that the
+// worker does not know waits for one that does.
 func (q *Queries) ClaimOutboxEvents(ctx context.Context, arg ClaimOutboxEventsParams) ([]ClaimOutboxEventsRow, error) {
-	rows, err := q.db.Query(ctx, claimOutboxEvents, arg.LeaseUntil, arg.Now, arg.BatchSize)
+	rows, err := q.db.Query(ctx, claimOutboxEvents,
+		arg.LeaseUntil,
+		arg.Now,
+		arg.EventTypes,
+		arg.BatchSize,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -196,8 +203,9 @@ func (q *Queries) InsertNotificationDelivery(ctx context.Context, arg InsertNoti
 }
 
 const insertOutboxEvent = `-- name: InsertOutboxEvent :exec
-INSERT INTO outbox_events (id, tenant_id, event_type, payload, secret_ciphertext, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO outbox_events (id, tenant_id, event_type, payload, secret_ciphertext, expires_at, available_at, max_attempts)
+VALUES ($1, $2, $3, $4, $5, $6,
+        coalesce($7::timestamptz, now()), $8)
 `
 
 type InsertOutboxEventParams struct {
@@ -207,6 +215,8 @@ type InsertOutboxEventParams struct {
 	Payload          json.RawMessage
 	SecretCiphertext []byte
 	ExpiresAt        *time.Time
+	AvailableAt      *time.Time
+	MaxAttempts      int32
 }
 
 func (q *Queries) InsertOutboxEvent(ctx context.Context, arg InsertOutboxEventParams) error {
@@ -217,6 +227,8 @@ func (q *Queries) InsertOutboxEvent(ctx context.Context, arg InsertOutboxEventPa
 		arg.Payload,
 		arg.SecretCiphertext,
 		arg.ExpiresAt,
+		arg.AvailableAt,
+		arg.MaxAttempts,
 	)
 	return err
 }
