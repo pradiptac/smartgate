@@ -39,6 +39,8 @@ const (
 	AboutRejected  = "rejected"
 	AboutExpired   = "expired"
 	AboutReminder  = "reminder"
+	AboutArrived   = "arrived"
+	AboutLeft      = "left"
 )
 
 const (
@@ -56,6 +58,8 @@ type HostMessage struct {
 	ApprovalID uuid.UUID `json:"approval_id,omitzero"`
 	// UserID is set when somebody has to answer in place of the meeting person.
 	UserID uuid.UUID `json:"user_id,omitzero"`
+	// PersonID is who arrived or left, as a person of the booking.
+	PersonID uuid.UUID `json:"person_id,omitzero"`
 }
 
 // VisitorMessage is the payload of EventTellVisitor.
@@ -77,6 +81,12 @@ type closing struct {
 
 func hostEvent(tenantID uuid.UUID, m HostMessage, notBefore, expires time.Time) outbox.Event {
 	return outbox.Event{TenantID: tenantID, Type: EventTellHost, Payload: m, NotBefore: notBefore, ExpiresAt: expires}
+}
+
+// TellPassage lets the meeting person know that somebody came in or left.
+func TellPassage(ctx context.Context, q *db.Queries, tenantID, bookingID, personID uuid.UUID, about string, now time.Time) error {
+	m := HostMessage{BookingID: bookingID, About: about, PersonID: personID}
+	return outbox.Add(ctx, q, nil, hostEvent(tenantID, m, time.Time{}, now.Add(time.Hour)))
 }
 
 func tellVisitor(ctx context.Context, q *db.Queries, box *secrets.Box, tenantID, id uuid.UUID, about string) error {

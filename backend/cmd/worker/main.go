@@ -6,6 +6,7 @@ import (
 	"context"
 	"log/slog"
 	"maps"
+	"net/http"
 	"os"
 	"os/signal"
 	"sync"
@@ -58,12 +59,17 @@ func run(log *slog.Logger) error {
 	}
 	service := &notification.Service{
 		DB: db, Email: email, AdminWebURL: cfg.AdminWebURL, VisitorWebURL: cfg.VisitorWebURL,
-		Box: box, Visitors: &visitor.Service{DB: db, Box: box, Region: cfg.PhoneRegion, Now: time.Now},
+		Box: box, Visitors: &visitor.Service{DB: db, Box: box, Region: cfg.PhoneRegion, Now: time.Now}, Now: time.Now,
 	}
 	if cfg.SMSProvider == "mailbox" {
 		service.SMS = &notification.MailboxSMS{SMTP: email}
 	} else {
 		log.Warn("no SMS provider is configured; text messages will not be sent")
+	}
+	if cfg.PushProvider == "expo" {
+		service.Phones = &notification.ExpoPush{URL: notification.ExpoPushURL, AccessToken: cfg.ExpoToken, Client: &http.Client{Timeout: 15 * time.Second}}
+	} else {
+		log.Warn("no push provider is configured; phones will not be alerted")
 	}
 	files := &document.Worker{DB: db, Box: box, Store: storage.Open(cfg.Storage), Log: log, Now: time.Now}
 	if cfg.ClamAVAddress != "" {

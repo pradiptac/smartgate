@@ -23,6 +23,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/employee"
 	"github.com/pradiptac/smartgate/backend/internal/gate"
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
+	"github.com/pradiptac/smartgate/backend/internal/inbox"
 	"github.com/pradiptac/smartgate/backend/internal/organization"
 	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/ratelimit"
@@ -124,6 +125,7 @@ func New(d Dependencies) *chi.Mux {
 			bookings.Routes(r)
 			passes.Routes(r)
 			(&gate.Service{DB: d.DB, Limiter: limiter, Store: d.Store, Passes: passes, Now: d.Now}).Routes(r)
+			(&inbox.Service{DB: d.DB}).Routes(r)
 			(&role.Service{DB: d.DB}).Routes(r)
 			(&user.Service{DB: d.DB, Now: d.Now}).Routes(r)
 			(&device.Service{DB: d.DB, SecureCookies: d.SecureCookies, Now: d.Now}).Routes(r)

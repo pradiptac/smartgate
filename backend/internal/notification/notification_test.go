@@ -95,7 +95,7 @@ func (m *mailbox) last(t *testing.T) (header mail.Header, body string) {
 }
 
 func worker(e *testkit.Env, smtp *notification.SMTP, sms notification.Sender) *outbox.Worker {
-	service := &notification.Service{DB: e.Worker, Email: smtp, SMS: sms, AdminWebURL: "https://admin.example"}
+	service := &notification.Service{DB: e.Worker, Email: smtp, SMS: sms, AdminWebURL: "https://admin.example", Now: e.Clock.Now}
 	return &outbox.Worker{DB: e.Worker, Box: e.Box, Now: e.Clock.Now, Log: slog.New(slog.DiscardHandler), Handlers: service.Handlers()}
 }
 

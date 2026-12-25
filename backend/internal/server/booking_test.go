@@ -66,13 +66,14 @@ type lobby struct {
 	front  testkit.Option
 	boss   testkit.Option
 	mail   *letterbox
+	phones *fakePhones
 	start  time.Time
 }
 
 func newLobby(t *testing.T) *lobby {
 	t.Helper()
 	e := testkit.New(t)
-	l := &lobby{Env: e, acme: e.NewTenant(t, "acme"), mail: &letterbox{}, start: e.Clock.Now().Add(72 * time.Hour)}
+	l := &lobby{Env: e, acme: e.NewTenant(t, "acme"), mail: &letterbox{}, phones: &fakePhones{}, start: e.Clock.Now().Add(72 * time.Hour)}
 	l.host = l.colleague(t, "ravi")
 	l.asHost = e.Lasting(t, l.host.SignIn(t))
 	l.front = e.Lasting(t, desk(t, l.acme, "front"))
@@ -99,7 +100,7 @@ func (l *lobby) work(t *testing.T) {
 	due := func() time.Time { return l.Clock.Now().Add(time.Minute) }
 	service := &notification.Service{
 		DB: l.Worker, Email: l.mail, SMS: l.mail, AdminWebURL: "https://staff.example", VisitorWebURL: "https://visit.example", Box: l.Box,
-		Visitors: &visitor.Service{DB: l.Worker, Box: l.Box, Region: "IN", Now: l.Clock.Now},
+		Visitors: &visitor.Service{DB: l.Worker, Box: l.Box, Region: "IN", Now: l.Clock.Now}, Now: l.Clock.Now, Phones: l.phones,
 	}
 	handlers := service.Handlers()
 	maps.Copy(handlers, (&booking.Worker{DB: l.Worker, Box: l.Box, Passes: &pass.Service{DB: l.Worker, Box: l.Box, Now: l.Clock.Now}, Now: l.Clock.Now}).Handlers())

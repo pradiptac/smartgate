@@ -40,7 +40,10 @@ type Config struct {
 	SMTPPassword   string
 	SMTPFrom       string
 	SMSProvider    string
-	Storage        storage.Config
+	PushProvider   string
+	// ExpoToken lets the worker send push messages for an Expo project that asks for it.
+	ExpoToken string
+	Storage   storage.Config
 	// UploadOrigins are the web apps from which browsers upload files.
 	UploadOrigins []string
 	ClamAVAddress string
@@ -80,6 +83,8 @@ func Load(binary Binary) (*Config, error) {
 		SMTPPassword:  os.Getenv("GATEPASS_SMTP_PASSWORD"),
 		SMTPFrom:      optional("GATEPASS_SMTP_FROM", "GatePass <no-reply@localhost>"),
 		SMSProvider:   os.Getenv("GATEPASS_SMS_PROVIDER"),
+		PushProvider:  os.Getenv("GATEPASS_PUSH_PROVIDER"),
+		ExpoToken:     os.Getenv("GATEPASS_EXPO_ACCESS_TOKEN"),
 		ClamAVAddress: os.Getenv("GATEPASS_CLAMAV_ADDRESS"),
 	}
 	c.SecureCookies = c.Environment != Development
@@ -101,6 +106,9 @@ func Load(binary Binary) (*Config, error) {
 		}
 		if c.Environment != Development && c.SMSProvider == "mailbox" {
 			problems = append(problems, errors.New("GATEPASS_SMS_PROVIDER=mailbox is for development only"))
+		}
+		if c.PushProvider != "" && c.PushProvider != "expo" {
+			problems = append(problems, errors.New("GATEPASS_PUSH_PROVIDER must be expo or empty"))
 		}
 		// A file must never count as clean because nobody looked at it.
 		if c.Environment != Development && c.ClamAVAddress == "" {

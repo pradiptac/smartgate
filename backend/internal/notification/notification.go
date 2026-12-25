@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/pradiptac/smartgate/backend/internal/auth"
 	"github.com/pradiptac/smartgate/backend/internal/booking"
@@ -36,14 +37,17 @@ type Sender interface {
 
 // Service handles outbox events.
 type Service struct {
-	DB          *database.DB
-	Email       Sender
-	SMS         Sender
+	DB    *database.DB
+	Email Sender
+	SMS   Sender
+	// Phones is nil where no push provider is set up. The inbox in the app works without it.
+	Phones      Pusher
 	AdminWebURL string
 	// VisitorWebURL, Box and Visitors serve messages about bookings.
 	VisitorWebURL string
 	Box           *secrets.Box
 	Visitors      *visitor.Service
+	Now           func() time.Time
 }
 
 // Handlers lists the events that this package handles.
@@ -55,6 +59,7 @@ func (s *Service) Handlers() map[string]outbox.Handler {
 		booking.EventTellVisitor:       s.tellVisitor,
 		document.EventIdentityRejected: s.identityRejected,
 		pass.EventTellVisitor:          s.tellPass,
+		EventPush:                      s.push,
 	}
 }
 
@@ -112,10 +117,15 @@ func (s *Service) send(ctx context.Context, d outbox.Delivery, kind contact.Type
 	if sender == nil {
 		return outbox.Permanent(fmt.Errorf("no provider is configured for %s", channel))
 	}
-	sendErr := sender.Send(ctx, m)
+	err := sender.Send(ctx, m)
+	s.log(ctx, d, channel, sender.Provider(), err)
+	return err
+}
 
+// log keeps the outcome of an attempt.
+func (s *Service) log(ctx context.Context, d outbox.Delivery, channel, provider string, sendErr error) {
 	params := db.InsertNotificationDeliveryParams{
-		TenantID: d.TenantID, OutboxEventID: d.ID, Channel: channel, Provider: sender.Provider(), Attempt: d.Attempt, Status: "sent",
+		TenantID: d.TenantID, OutboxEventID: d.ID, Channel: channel, Provider: provider, Attempt: d.Attempt, Status: "sent",
 	}
 	if sendErr != nil {
 		text := sendErr.Error()
@@ -130,5 +140,4 @@ func (s *Service) send(ctx context.Context, d outbox.Delivery, kind contact.Type
 	if logErr != nil {
 		slog.ErrorContext(ctx, "delivery not logged", "event_id", d.ID, "error", logErr)
 	}
-	return sendErr
 }

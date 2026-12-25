@@ -90,6 +90,9 @@ type Handler func(context.Context, Delivery) error
 // Permanent marks an error that a retry cannot fix.
 func Permanent(err error) error { return permanent{err} }
 
+// IsPermanent tells whether a retry is pointless.
+func IsPermanent(err error) bool { return errors.As(err, new(permanent)) }
+
 type permanent struct{ error }
 
 func (p permanent) Unwrap() error { return p.error }
@@ -176,7 +179,7 @@ func (w *Worker) process(ctx context.Context, event db.ClaimOutboxEventsRow) err
 		log.InfoContext(ctx, "outbox event delivered")
 		return w.finish(ctx, event, "delivered", "")
 	}
-	if errors.As(err, new(permanent)) || event.Attempts >= event.MaxAttempts {
+	if IsPermanent(err) || event.Attempts >= event.MaxAttempts {
 		log.ErrorContext(ctx, "outbox event is dead", "error", err)
 		return w.finish(ctx, event, "dead", err.Error())
 	}

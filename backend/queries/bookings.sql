@@ -303,6 +303,7 @@ SELECT b.id, b.visitor_id, b.employee_id, b.location_id, b.status, b.purpose, b.
        t.name AS tenant_name, t.slug AS tenant_slug, l.name AS location_name, l.timezone, v.full_name AS visitor_name, o.name AS organization,
        e.full_name AS host_name, e.status AS host_status, e.work_email, e.work_mobile,
        app.can_answer_requests(b.tenant_id, b.employee_id)::boolean AS host_answers, a.id AS approval_id, a.expires_at AS approval_expires_at,
+       hu.id AS host_user_id,
        (SELECT count(*) FROM booking_visitors p WHERE p.tenant_id = b.tenant_id AND p.booking_id = b.id) AS people,
        (SELECT x.comment FROM booking_approvals x WHERE x.tenant_id = b.tenant_id AND x.booking_id = b.id AND x.decision IN ('approved', 'rejected')
         ORDER BY x.decided_at DESC, x.created_at DESC LIMIT 1) AS decision_comment,
@@ -314,6 +315,7 @@ JOIN locations l ON l.tenant_id = b.tenant_id AND l.id = b.location_id
 JOIN visitors v ON v.tenant_id = b.tenant_id AND v.id = b.visitor_id
 LEFT JOIN visitor_organizations o ON o.tenant_id = v.tenant_id AND o.id = v.organization_id
 JOIN employees e ON e.tenant_id = b.tenant_id AND e.id = b.employee_id
+LEFT JOIN users hu ON hu.tenant_id = b.tenant_id AND hu.employee_id = b.employee_id AND hu.status = 'active'
 LEFT JOIN booking_approvals a ON a.tenant_id = b.tenant_id AND a.booking_id = b.id AND a.decision = 'pending'
 WHERE b.tenant_id = @tenant_id AND b.id = @id;
 

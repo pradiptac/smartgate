@@ -405,10 +405,14 @@ func (s *Service) pass(ctx context.Context, q *db.Queries, g station, in passage
 	}); err != nil {
 		return nil, err
 	}
+	about := booking.AboutArrived
 	if in.Direction == exit {
-		return out, booking.Complete(ctx, q, b, g.who.UserID, now)
+		about = booking.AboutLeft
+		if err := booking.Complete(ctx, q, b, g.who.UserID, now); err != nil {
+			return nil, err
+		}
 	}
-	return out, nil
+	return out, booking.TellPassage(ctx, q, g.who.TenantID, r.BookingID, r.BookingVisitorID, about, now)
 }
 
 // repeated finds the first request with the same key, whose answer may have got lost. The

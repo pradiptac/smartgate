@@ -151,6 +151,35 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Me' }
         default: { $ref: '#/components/responses/Error' }
+  /auth/push-token:
+    put:
+      tags: [auth]
+      operationId: setPushToken
+      summary: Get push messages on this phone
+      description: |
+        For the employee app. The token belongs to the session, so messages stop when the
+        caller signs out. A token that another session had moves to this one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, platform]
+              properties:
+                token: { type: string, example: 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]' }
+                platform: { type: string, enum: [ios, android] }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [auth]
+      operationId: deletePushToken
+      summary: Stop push messages on this phone
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
   /auth/sessions:
     get:
       tags: [auth]
@@ -1936,6 +1965,45 @@ paths:
       responses:
         '204': { description: Done }
         default: { $ref: '#/components/responses/Error' }
+  /employee/notifications:
+    get:
+      tags: [employees]
+      operationId: listNotifications
+      summary: What the caller was told, the latest first
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: A page of notifications
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor, unread]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+                  unread: { type: integer, description: How many on all pages the caller has not seen }
+        default: { $ref: '#/components/responses/Error' }
+  /employee/notifications/read:
+    post:
+      tags: [employees]
+      operationId: readNotifications
+      summary: Mark notifications as seen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [until]
+              properties:
+                until: { type: string, format: date-time, description: When the newest one that was shown came in }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
   /employee/invitations:
     post:
       tags: [employees]
@@ -3512,6 +3580,21 @@ components:
         ip_address: { type: string, nullable: true }
         before: { nullable: true, description: State before the change }
         after: { nullable: true, description: State after the change }
+        created_at: { type: string, format: date-time }
+    Notification:
+      type: object
+      additionalProperties: false
+      required: [id, type, title, body, booking_id, read_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        type:
+          type: string
+          enum: [request, waiting, request_for_other, cancelled, arrived, left]
+          description: request_for_other is a request to somebody else, which the caller can answer in the administration portal
+        title: { type: string }
+        body: { type: string }
+        booking_id: { type: string, format: uuid, nullable: true }
+        read_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
     Direction: { type: string, enum: [entry, exit] }
     GateEventType: { type: string, enum: [entry, exit, denied, manual_exception] }

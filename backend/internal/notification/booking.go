@@ -28,42 +28,94 @@ type recipient struct {
 	to   string
 }
 
-// tellHost writes to the meeting person. If they cannot answer a request, it passes the
-// request on to everybody who can answer for them.
+// forOther is the inbox entry of somebody who answers in place of the meeting person.
+const forOther = "request_for_other"
+
+// tellHost writes to the meeting person: into their inbox if they have an account, and by
+// email or text message. If they cannot answer a request, it passes the request on to
+// everybody who can answer for them.
 func (s *Service) tellHost(ctx context.Context, d outbox.Delivery) error {
 	var in booking.HostMessage
 	if err := json.Unmarshal(d.Payload, &in); err != nil {
 		return outbox.Permanent(fmt.Errorf("payload: %w", err))
 	}
-	var b db.GetMessageBookingRow
+	var m Message
 	var to recipient
-	err := s.DB.InTenant(ctx, d.TenantID, func(q *db.Queries) (err error) {
-		if b, err = q.GetMessageBooking(ctx, db.GetMessageBookingParams{TenantID: d.TenantID, ID: in.BookingID}); err != nil {
+	err := s.DB.InTenant(ctx, d.TenantID, func(q *db.Queries) error {
+		b, err := q.GetMessageBooking(ctx, db.GetMessageBookingParams{TenantID: d.TenantID, ID: in.BookingID})
+		if err != nil {
 			return fmt.Errorf("find booking: %w", err)
 		}
-		if in.About == booking.AboutCancelled {
-			if b.HostStatus == "active" {
-				to = host(b)
+		reader, kind := b.HostUserID, in.About
+		switch in.About {
+		case booking.AboutArrived, booking.AboutLeft:
+			if b.HostStatus != "active" {
+				return nil
 			}
+			name, err := q.GetPersonOfVisit(ctx, db.GetPersonOfVisitParams{TenantID: d.TenantID, ID: in.PersonID})
+			if err != nil {
+				return fmt.Errorf("find visitor: %w", err)
+			}
+			m = passageMessage(b, in.About, name)
+			if to, err = s.unlessOnPhone(ctx, q, d.TenantID, b, in.About); err != nil {
+				return err
+			}
+		case booking.AboutCancelled:
+			if b.HostStatus != "active" {
+				return nil
+			}
+			to, m = host(b), s.hostMessage(b, in)
+		default:
+			if b.Status != booking.Pending || b.ApprovalID == nil || *b.ApprovalID != in.ApprovalID {
+				return nil // Answered or moved meanwhile.
+			}
+			if in.UserID == uuid.Nil && !b.HostAnswers {
+				return s.passOn(ctx, q, d.TenantID, b, in)
+			}
+			to, m = host(b), s.hostMessage(b, in)
+			if in.UserID != uuid.Nil {
+				reader, kind = &in.UserID, forOther
+				if to, err = account(ctx, q, d.TenantID, in.UserID); err != nil {
+					return err
+				}
+			}
+		}
+		if reader == nil {
 			return nil
 		}
-		if b.Status != booking.Pending || b.ApprovalID == nil || *b.ApprovalID != in.ApprovalID {
-			return nil // Answered or moved meanwhile.
-		}
-		if in.UserID != uuid.Nil {
-			to, err = account(ctx, q, d.TenantID, in.UserID)
-			return err
-		}
-		if b.HostAnswers {
-			to = host(b)
-			return nil
-		}
-		return s.passOn(ctx, q, d.TenantID, b, in)
+		return s.inbox(ctx, q, d, *reader, b.ID, kind, m.Subject, when(b)+", "+b.LocationName)
 	})
 	if err != nil || to.to == "" {
 		return err
 	}
-	return s.send(ctx, d, to.kind, s.hostMessage(b, in, to.to))
+	m.To = to.to
+	return s.send(ctx, d, to.kind, m)
+}
+
+func passageMessage(b db.GetMessageBookingRow, about, name string) Message {
+	what := " has arrived"
+	if about == booking.AboutLeft {
+		what = " has left"
+	}
+	return Message{Subject: name + what, Body: fmt.Sprintf("%s%s.\n\n%s\n%s\n%s", name, what, when(b), b.LocationName, b.Purpose)}
+}
+
+// unlessOnPhone finds the email address for an arrival. A host whose phone gets the news
+// needs no email as well, and nobody needs one because a visitor has left.
+func (s *Service) unlessOnPhone(ctx context.Context, q *db.Queries, tenantID uuid.UUID, b db.GetMessageBookingRow, about string) (recipient, error) {
+	if about == booking.AboutLeft || b.WorkEmail == nil {
+		return recipient{}, nil
+	}
+	if b.HostUserID != nil && s.Phones != nil {
+		phones, err := q.ListPushTokens(ctx, db.ListPushTokensParams{TenantID: tenantID, UserID: *b.HostUserID, Now: s.Now()})
+		if err != nil {
+			return recipient{}, fmt.Errorf("list push tokens: %w", err)
+		}
+		if len(phones) > 0 {
+			return recipient{}, nil
+		}
+	}
+	return host(b), nil
 }
 
 // passOn asks everybody with the configured role who may answer at this location. If there
@@ -108,7 +160,7 @@ func account(ctx context.Context, q *db.Queries, tenantID, userID uuid.UUID) (re
 	return recipient{contact.Type(identities[0].IdentityType), identities[0].Value}, nil
 }
 
-func (s *Service) hostMessage(b db.GetMessageBookingRow, in booking.HostMessage, to string) Message {
+func (s *Service) hostMessage(b db.GetMessageBookingRow, in booking.HostMessage) Message {
 	who := b.VisitorName
 	if b.Organization != nil {
 		who += " of " + *b.Organization
@@ -118,7 +170,7 @@ func (s *Service) hostMessage(b db.GetMessageBookingRow, in booking.HostMessage,
 	}
 	facts := fmt.Sprintf("%s\n%s\n%s", when(b), b.LocationName, b.Purpose)
 	if in.About == booking.AboutCancelled {
-		return Message{To: to, Subject: "Visit cancelled: " + b.VisitorName, Body: fmt.Sprintf("The visit of %s was cancelled.\n\n%s", who, facts)}
+		return Message{Subject: "Visit cancelled: " + b.VisitorName, Body: fmt.Sprintf("The visit of %s was cancelled.\n\n%s", who, facts)}
 	}
 	subject, first := "Visit request from "+b.VisitorName, who+" would like to visit you."
 	if in.UserID != uuid.Nil {
@@ -127,7 +179,7 @@ func (s *Service) hostMessage(b db.GetMessageBookingRow, in booking.HostMessage,
 	if in.About == booking.AboutWaiting {
 		subject = "Still waiting for an answer: " + b.VisitorName
 	}
-	return Message{To: to, Subject: subject, Body: fmt.Sprintf("%s\n\n%s\n\nAnswer by %s:\n%s", first, facts, localtime.Moment(*b.ApprovalExpiresAt, b.Timezone),
+	return Message{Subject: subject, Body: fmt.Sprintf("%s\n\n%s\n\nAnswer by %s:\n%s", first, facts, localtime.Moment(*b.ApprovalExpiresAt, b.Timezone),
 		strings.TrimSuffix(s.AdminWebURL, "/")+"/hosting")}
 }
 
