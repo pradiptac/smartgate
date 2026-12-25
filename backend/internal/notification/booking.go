@@ -1,11 +1,13 @@
 package notification
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log/slog"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,7 +17,9 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/contact"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
 	"github.com/pradiptac/smartgate/backend/internal/document"
+	"github.com/pradiptac/smartgate/backend/internal/localtime"
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
+	"github.com/pradiptac/smartgate/backend/internal/pass"
 )
 
 // recipient is one address or number.
@@ -123,7 +127,7 @@ func (s *Service) hostMessage(b db.GetMessageBookingRow, in booking.HostMessage,
 	if in.About == booking.AboutWaiting {
 		subject = "Still waiting for an answer: " + b.VisitorName
 	}
-	return Message{To: to, Subject: subject, Body: fmt.Sprintf("%s\n\n%s\n\nAnswer by %s:\n%s", first, facts, moment(*b.ApprovalExpiresAt, b.Timezone),
+	return Message{To: to, Subject: subject, Body: fmt.Sprintf("%s\n\n%s\n\nAnswer by %s:\n%s", first, facts, localtime.Moment(*b.ApprovalExpiresAt, b.Timezone),
 		strings.TrimSuffix(s.AdminWebURL, "/")+"/visits")}
 }
 
@@ -132,7 +136,13 @@ func (s *Service) tellVisitor(ctx context.Context, d outbox.Delivery) error {
 	if err := json.Unmarshal(d.Payload, &in); err != nil {
 		return outbox.Permanent(fmt.Errorf("payload: %w", err))
 	}
-	return s.toVisitor(ctx, d, in.BookingID, func(b db.GetMessageBookingRow) (subject, first string) {
+	// An approved visit comes with its passes.
+	withPasses := func([]pass.Link) []pass.Link { return nil }
+	switch in.About {
+	case booking.AboutApproved, booking.AboutInvited, booking.AboutMoved, booking.AboutReminder:
+		withPasses = func(all []pass.Link) []pass.Link { return all }
+	}
+	return s.toVisitor(ctx, d, in.BookingID, withPasses, func(b db.GetMessageBookingRow) (subject, first string) {
 		if !current(in, b) {
 			return "", ""
 		}
@@ -177,7 +187,8 @@ func (s *Service) identityRejected(ctx context.Context, d outbox.Delivery) error
 	if err := json.Unmarshal(d.Payload, &in); err != nil {
 		return outbox.Permanent(fmt.Errorf("payload: %w", err))
 	}
-	return s.toVisitor(ctx, d, in.BookingID, func(b db.GetMessageBookingRow) (subject, first string) {
+	none := func([]pass.Link) []pass.Link { return nil }
+	return s.toVisitor(ctx, d, in.BookingID, none, func(b db.GetMessageBookingRow) (subject, first string) {
 		if b.Status != booking.Pending && b.Status != booking.Approved {
 			return "", ""
 		}
@@ -185,12 +196,55 @@ func (s *Service) identityRejected(ctx context.Context, d outbox.Delivery) error
 	})
 }
 
-func (s *Service) toVisitor(ctx context.Context, d outbox.Delivery, id uuid.UUID, write func(db.GetMessageBookingRow) (subject, first string)) error {
+// tellPass writes about one pass that reception replaced or withdrew.
+func (s *Service) tellPass(ctx context.Context, d outbox.Delivery) error {
+	var in pass.Message
+	if err := json.Unmarshal(d.Payload, &in); err != nil {
+		return outbox.Permanent(fmt.Errorf("payload: %w", err))
+	}
+	var p pass.Record
+	err := s.DB.InTenant(ctx, d.TenantID, func(q *db.Queries) error {
+		rows, err := q.ReadPasses(ctx, db.ReadPassesParams{TenantID: d.TenantID, ID: &in.PassID})
+		if err == nil && len(rows) != 1 {
+			err = errors.New("the pass does not exist")
+		}
+		if err != nil {
+			return fmt.Errorf("read pass: %w", err)
+		}
+		p = rows[0]
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	only := func(all []pass.Link) []pass.Link {
+		return slices.DeleteFunc(all, func(l pass.Link) bool { return l.PassID != p.ID })
+	}
+	return s.toVisitor(ctx, d, p.BookingID, only, func(b db.GetMessageBookingRow) (subject, first string) {
+		switch {
+		case p.Status == "active":
+			return "New pass for " + b.TenantName, fmt.Sprintf("Here is a new pass for %s. An earlier one no longer works.", p.FullName)
+		case p.RevokeCause != nil && *p.RevokeCause == pass.CauseStaff:
+			return "Pass withdrawn at " + b.TenantName, fmt.Sprintf("The pass of %s was withdrawn and no longer works. Ask %s or the reception desk.", p.FullName, b.HostName)
+		}
+		return "", "" // Replaced or cancelled meanwhile. Another message says so.
+	})
+}
+
+// toVisitor writes to whoever made the booking. The message has the link to the visit, and
+// links to the passes that choose picks.
+func (s *Service) toVisitor(ctx context.Context, d outbox.Delivery, id uuid.UUID, choose func([]pass.Link) []pass.Link,
+	write func(db.GetMessageBookingRow) (subject, first string),
+) error {
 	var b db.GetMessageBookingRow
 	var to recipient
+	var passes []pass.Link
 	err := s.DB.InTenant(ctx, d.TenantID, func(q *db.Queries) (err error) {
 		if b, err = q.GetMessageBooking(ctx, db.GetMessageBookingParams{TenantID: d.TenantID, ID: id}); err != nil {
 			return fmt.Errorf("find booking: %w", err)
+		}
+		if passes, err = pass.Links(ctx, q, s.Box, d.TenantID, id); err != nil {
+			return err
 		}
 		to.kind, to.to, _, err = s.Visitors.Reach(ctx, q, d.TenantID, b.VisitorID)
 		return err
@@ -202,9 +256,36 @@ func (s *Service) toVisitor(ctx context.Context, d outbox.Delivery, id uuid.UUID
 	if subject == "" {
 		return nil
 	}
+	var links strings.Builder
+	passes = choose(passes)
+	for _, p := range passes {
+		label := "Your pass"
+		if len(passes) > 1 || b.People > 1 {
+			label = "Pass for " + p.Name
+		}
+		fmt.Fprintf(&links, "%s: %s\n", label, pass.URL(s.VisitorWebURL, p.Token))
+	}
+	if len(passes) > 0 {
+		links.WriteString("\nSee or change the visit: ")
+	}
 	token, _ := booking.LinkToken(s.Box, d.TenantID, b.ID)
-	body := fmt.Sprintf("%s\n\n%s\n%s, %s\n\n%s", first, when(b), b.TenantName, b.LocationName, BookingURL(s.VisitorWebURL, b.TenantSlug, token))
-	return s.send(ctx, d, to.kind, Message{To: to.to, Subject: subject, Body: body})
+	links.WriteString(BookingURL(s.VisitorWebURL, b.TenantSlug, token))
+	body := fmt.Sprintf("%s\n\n%s\n%s, %s\n\n%s", first, when(b), b.TenantName, b.LocationName, links.String())
+	if err := s.send(ctx, d, to.kind, Message{To: to.to, Subject: subject, Body: body}); err != nil || len(passes) == 0 {
+		return err
+	}
+	// The message is out. If this fails, another attempt would only send it again.
+	if err := s.DB.InTenant(ctx, d.TenantID, func(q *db.Queries) error {
+		for _, p := range passes {
+			if err := q.InsertPassHistory(ctx, db.InsertPassHistoryParams{TenantID: d.TenantID, PassID: p.PassID, Action: "link_sent", Now: time.Now()}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		slog.ErrorContext(ctx, "could not record that a pass was sent", "event", d.ID, "error", err)
+	}
+	return nil
 }
 
 // BookingURL is the page on which a visitor follows a booking. The token is in the fragment,
@@ -220,28 +301,6 @@ func withRemark(text string, remark *string) string {
 	return text + "\n\n" + *remark
 }
 
-const (
-	dateFormat = "Monday 2 January 2006"
-	timeFormat = "15:04"
-)
-
-// when gives the time of a visit as clocks show it at the location.
 func when(b db.GetMessageBookingRow) string {
-	start, end := local(b.ScheduledStart, b.Timezone), local(b.ScheduledEnd, b.Timezone)
-	if start.Format(time.DateOnly) == end.Format(time.DateOnly) {
-		return fmt.Sprintf("%s, %s to %s", start.Format(dateFormat), start.Format(timeFormat), end.Format(timeFormat))
-	}
-	return fmt.Sprintf("%s to %s", start.Format(dateFormat+", "+timeFormat), end.Format(dateFormat+", "+timeFormat))
-}
-
-func moment(t time.Time, zone string) string {
-	return local(t, zone).Format(dateFormat + ", " + timeFormat)
-}
-
-func local(t time.Time, zone string) time.Time {
-	at, err := time.LoadLocation(cmp.Or(zone, "UTC"))
-	if err != nil {
-		return t.UTC()
-	}
-	return t.In(at)
+	return localtime.Span(b.ScheduledStart, b.ScheduledEnd, b.Timezone)
 }

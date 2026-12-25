@@ -22,6 +22,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/malware"
 	"github.com/pradiptac/smartgate/backend/internal/notification"
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
+	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 	"github.com/pradiptac/smartgate/backend/internal/testkit"
 	"github.com/pradiptac/smartgate/backend/internal/visitor"
@@ -101,7 +102,7 @@ func (l *lobby) work(t *testing.T) {
 		Visitors: &visitor.Service{DB: l.Worker, Box: l.Box, Region: "IN", Now: l.Clock.Now},
 	}
 	handlers := service.Handlers()
-	maps.Copy(handlers, (&booking.Worker{DB: l.Worker, Box: l.Box, Now: l.Clock.Now}).Handlers())
+	maps.Copy(handlers, (&booking.Worker{DB: l.Worker, Box: l.Box, Passes: &pass.Service{DB: l.Worker, Box: l.Box, Now: l.Clock.Now}, Now: l.Clock.Now}).Handlers())
 	maps.Copy(handlers, (&document.Worker{DB: l.Worker, Box: l.Box, Store: l.Store, Scanner: malware.Development{}, Log: log, Now: l.Clock.Now}).Handlers())
 	worker := &outbox.Worker{DB: l.Worker, Box: l.Box, Handlers: handlers, Log: log, Now: due, Timeout: document.HandlerTimeout}
 	for {

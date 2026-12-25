@@ -65,7 +65,7 @@ func run(log *slog.Logger) error {
 		Addr: cfg.ListenAddress,
 		Handler: server.New(server.Dependencies{
 			DB: db, Redis: redisClient, Box: box, Tokens: tokens, Store: storage.Open(cfg.Storage), Log: log, Now: time.Now,
-			PhoneRegion: cfg.PhoneRegion, SecureCookies: cfg.SecureCookies,
+			PhoneRegion: cfg.PhoneRegion, VisitorWebURL: cfg.VisitorWebURL, SecureCookies: cfg.SecureCookies,
 			TrustedProxies: cfg.TrustedProxies, AllowedOrigins: cfg.AllowedOrigins,
 		}),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,

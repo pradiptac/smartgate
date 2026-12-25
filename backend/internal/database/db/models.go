@@ -412,6 +412,7 @@ type PassIssuanceHistory struct {
 	ActorUserID    *uuid.UUID
 	Reason         *string
 	CreatedAt      time.Time
+	Position       *int64
 }
 
 type PassTemplate struct {
@@ -817,10 +818,11 @@ type VisitorOrganization struct {
 }
 
 type VisitorPass struct {
-	ID                uuid.UUID
-	TenantID          uuid.UUID
-	BookingID         uuid.UUID
-	BookingVisitorID  uuid.UUID
+	ID               uuid.UUID
+	TenantID         uuid.UUID
+	BookingID        uuid.UUID
+	BookingVisitorID uuid.UUID
+	// The design that the pass was issued with. Empty means the standard design.
 	TemplateVersionID *uuid.UUID
 	PassNumber        string
 	TokenHash         []byte
@@ -832,6 +834,7 @@ type VisitorPass struct {
 	RevokeReason      *string
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
+	RevokeCause       *string
 }
 
 type VisitorPhoto struct {

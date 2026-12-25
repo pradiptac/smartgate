@@ -831,6 +831,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicBooking'
         default: { $ref: '#/components/responses/Error' }
+  /public/passes/{passToken}:
+    get:
+      tags: [visitor]
+      operationId: getPublicPass
+      summary: Open a pass
+      description: |
+        For whoever has the code. It never contains contact details, a photograph or anything
+        from an identity document. Once a pass is over, `pass` is empty.
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/PassToken' }
+      responses:
+        '200':
+          description: The pass
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicPass'
+        default: { $ref: '#/components/responses/Error' }
+  /public/passes/{passToken}/pdf:
+    get:
+      tags: [visitor]
+      operationId: getPublicPassFile
+      summary: The pass as a file to save or print
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/PassToken' }
+      responses:
+        '200':
+          description: A PDF file with one page of A6
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Error' }
   /public/bookings/{publicToken}/cancel:
     post:
       tags: [visitor]
@@ -1570,6 +1604,126 @@ paths:
       responses:
         '204': { description: Done }
         default: { $ref: '#/components/responses/Error' }
+  /reception/bookings/{id}/passes:
+    get:
+      tags: [reception]
+      operationId: listBookingPasses
+      summary: Everybody on a visit with their pass (pass.read)
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: The people of the visit, with the newest pass of each
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/PersonPass' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [reception]
+      operationId: issuePass
+      summary: Give one person a new pass (pass.issue)
+      description: |
+        An approval issues the passes by itself. This replaces the pass of one person: the
+        earlier code stops working at once, and the visitor gets a message with the new one.
+        A person who has already come in cannot get another pass.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [booking_visitor_id]
+              properties:
+                booking_visitor_id: { type: string, format: uuid }
+                reason: { type: string, maxLength: 300, nullable: true, description: Required if the person already had a pass. The visitor does not see it }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/passes:
+    get:
+      tags: [reception]
+      operationId: listPasses
+      summary: Issued passes, the latest visit first (pass.read)
+      parameters:
+        - { name: search, in: query, description: Part of the number of a pass or of a visitor's name, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [active, consumed, expired, revoked] } }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/IssuedPass' }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/passes/{id}/revoke:
+    post:
+      tags: [reception]
+      operationId: revokePass
+      summary: Withdraw a pass (pass.revoke)
+      description: |
+        The code stops working at once, and the visitor gets a message. The visit stays
+        approved.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 300, description: The visitor does not see it }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /reception/passes/{id}/print:
+    post:
+      tags: [reception]
+      operationId: printPass
+      summary: A file to print (pass.issue)
+      description: |
+        `card` is the visitor card, with the photograph if the design has one. It needs a
+        checked identity document. `pass` is the same file that the visitor can open. Every
+        call is recorded.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [document]
+              properties:
+                document: { type: string, enum: [card, pass] }
+      responses:
+        '200':
+          description: A PDF file
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Error' }
   /reception/bookings/{id}/reschedule:
     post:
       tags: [reception]
@@ -1705,6 +1859,109 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BookingPolicy'
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/pass-policy:
+    get:
+      tags: [organization]
+      operationId: getPassPolicy
+      summary: How long passes are valid (settings.manage)
+      responses:
+        '200':
+          description: The rules
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PassPolicy'
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      tags: [organization]
+      operationId: updatePassPolicy
+      summary: Change how long passes are valid (settings.manage)
+      description: Passes that exist keep their times.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PassPolicy'
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/pass-templates:
+    get:
+      tags: [organization]
+      operationId: listPassTemplates
+      summary: Designs of passes and visitor cards (pass.template.manage)
+      responses:
+        '200':
+          description: The designs, and the standard one that is used while none is the default
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, standard]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/PassTemplate' }
+                  standard: { $ref: '#/components/schemas/PassLayout' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [organization]
+      operationId: createPassTemplate
+      summary: Add a design (pass.template.manage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PassTemplateFields'
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/pass-templates/preview:
+    post:
+      tags: [organization]
+      operationId: previewPassTemplate
+      summary: Draw a card for an invented visitor (pass.template.manage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PassLayout'
+      responses:
+        '200':
+          description: The card as an image
+          content:
+            image/svg+xml:
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/pass-templates/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [organization]
+      operationId: updatePassTemplate
+      summary: Change a design (pass.template.manage)
+      description: |
+        A changed layout becomes a new version. Passes keep the version they were issued with.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PassTemplateFields'
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [organization]
+      operationId: deletePassTemplate
+      summary: Remove a design (pass.template.manage)
+      description: Passes that were issued with it can still be printed.
       responses:
         '204': { description: Done }
         default: { $ref: '#/components/responses/Error' }
@@ -1986,6 +2243,7 @@ components:
     TenantSlug: { name: tenantSlug, in: path, required: true, schema: { type: string } }
     Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     Cursor: { name: cursor, in: query, description: next_cursor of the previous page, schema: { type: string } }
+    PassToken: { name: passToken, in: path, required: true, schema: { type: string } }
     PublicToken: { name: publicToken, in: path, required: true, schema: { type: string } }
     IdempotencyKey:
       name: Idempotency-Key
@@ -2479,7 +2737,7 @@ components:
     PublicBooking:
       type: object
       additionalProperties: false
-      required: [status, tenant, location, meeting_person, purpose, scheduled_start, scheduled_end, people, answer_by, comment, changeable, identity, privacy_notice]
+      required: [status, tenant, location, meeting_person, purpose, scheduled_start, scheduled_end, people, answer_by, comment, changeable, passes, identity, privacy_notice]
       properties:
         status: { $ref: '#/components/schemas/BookingStatus' }
         tenant:
@@ -2512,6 +2770,17 @@ components:
         answer_by: { type: string, format: date-time, nullable: true, description: When the request expires }
         comment: { type: string, nullable: true, description: 'From whoever answered, or why the visit was cancelled' }
         changeable: { type: boolean, description: Whether the visit can still be moved or cancelled }
+        passes:
+          type: array
+          description: The passes that work, one for each person
+          items:
+            type: object
+            additionalProperties: false
+            required: [token, full_name, number]
+            properties:
+              token: { type: string, description: Opens the pass }
+              full_name: { type: string }
+              number: { type: string }
         identity:
           type: object
           additionalProperties: false
@@ -2528,6 +2797,134 @@ components:
           properties:
             text: { type: string }
             version: { type: integer, format: int32 }
+    PassState:
+      type: string
+      enum: [ready, too_early, identity_required, identity_rejected, used, expired, revoked, closed]
+      description: |
+        used means that the person has come in, and needs the code again to leave. closed means
+        that the visit behind the pass no longer stands.
+    RevokeCause: { type: string, nullable: true, enum: [staff, replaced, moved, cancelled, null] }
+    PublicPass:
+      type: object
+      additionalProperties: false
+      required: [state, revoke_cause, tenant, pass]
+      properties:
+        state: { $ref: '#/components/schemas/PassState' }
+        revoke_cause: { $ref: '#/components/schemas/RevokeCause' }
+        tenant:
+          type: object
+          additionalProperties: false
+          required: [name, brand_color]
+          properties:
+            name: { type: string }
+            brand_color: { type: string, nullable: true }
+        pass:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [number, full_name, organization, meeting_person, location, scheduled_start, scheduled_end, valid_from, valid_until]
+          properties:
+            number: { type: string, description: To read out to reception. It opens nothing }
+            full_name: { type: string }
+            organization: { type: string, nullable: true }
+            meeting_person: { type: string }
+            location:
+              type: object
+              additionalProperties: false
+              required: [name, address, timezone]
+              properties:
+                name: { type: string }
+                address: { $ref: '#/components/schemas/Address' }
+                timezone: { type: string }
+            scheduled_start: { type: string, format: date-time }
+            scheduled_end: { type: string, format: date-time }
+            valid_from: { type: string, format: date-time }
+            valid_until: { type: string, format: date-time }
+    StaffPass:
+      type: object
+      required: [id, number, state, valid_from, valid_until, revoke_cause]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string }
+        state: { $ref: '#/components/schemas/PassState' }
+        valid_from: { type: string, format: date-time }
+        valid_until: { type: string, format: date-time }
+        revoke_cause: { $ref: '#/components/schemas/RevokeCause' }
+    IssuedPass:
+      allOf:
+        - { $ref: '#/components/schemas/StaffPass' }
+        - type: object
+          required: [booking_id, full_name, meeting_person, location_name, timezone]
+          properties:
+            booking_id: { type: string, format: uuid }
+            full_name: { type: string }
+            meeting_person: { type: string }
+            location_name: { type: string }
+            timezone: { type: string }
+    PersonPass:
+      type: object
+      additionalProperties: false
+      required: [booking_visitor_id, full_name, pass, can_issue, history]
+      properties:
+        booking_visitor_id: { type: string, format: uuid }
+        full_name: { type: string }
+        pass:
+          nullable: true
+          allOf:
+            - { $ref: '#/components/schemas/StaffPass' }
+        can_issue: { type: boolean, description: Whether you can give this person a new pass now }
+        history:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [action, number, reason, by, at]
+            properties:
+              action: { type: string, enum: [issued, reissued, revoked, expired, printed, link_sent] }
+              number: { type: string }
+              reason: { type: string, nullable: true }
+              by: { type: string, nullable: true, description: Empty for a visitor and for the system }
+              at: { type: string, format: date-time }
+    PassPolicy:
+      type: object
+      additionalProperties: false
+      required: [early_entry_minutes, grace_minutes]
+      properties:
+        early_entry_minutes: { type: integer, format: int32, minimum: 0, maximum: 1440, description: How long before the start of a visit its passes begin to work }
+        grace_minutes: { type: integer, format: int32, minimum: 0, maximum: 1440, description: How long after the end of a visit somebody can still come in }
+    PassLayout:
+      type: object
+      additionalProperties: false
+      required: [size, heading, color, show_photo, details, note]
+      properties:
+        size: { type: string, enum: [card, label], description: card is 54 by 86 mm. label is 62 by 100 mm }
+        heading: { type: string, maxLength: 24 }
+        color: { type: string, pattern: '^#[0-9a-fA-F]{6}$', nullable: true, description: Empty means the brand colour }
+        show_photo: { type: boolean }
+        details:
+          type: array
+          maxItems: 4
+          items: { type: string, enum: [organization, meeting_person, department, location, category, valid_until] }
+        note: { type: string, maxLength: 120, nullable: true }
+    PassTemplateFields:
+      type: object
+      additionalProperties: false
+      required: [name, is_default, layout]
+      properties:
+        name: { type: string, maxLength: 60 }
+        is_default: { type: boolean, description: Whether new passes use this design }
+        layout: { $ref: '#/components/schemas/PassLayout' }
+    PassTemplate:
+      type: object
+      additionalProperties: false
+      required: [id, name, is_default, layout, version, changed_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        is_default: { type: boolean }
+        layout: { $ref: '#/components/schemas/PassLayout' }
+        version: { type: integer, format: int32 }
+        changed_at: { type: string, format: date-time }
     BookingPolicy:
       type: object
       additionalProperties: false

@@ -316,7 +316,7 @@ func (q *Queries) FindReturningVisitor(ctx context.Context, arg FindReturningVis
 
 const getActiveLocation = `-- name: GetActiveLocation :one
 SELECT id, company_id, name, timezone, address FROM locations
-WHERE tenant_id = $1 AND id = $2 AND status = 'active'
+WHERE tenant_id = $1 AND id = $2 AND status = 'active' FOR SHARE
 `
 
 type GetActiveLocationParams struct {
@@ -332,6 +332,7 @@ type GetActiveLocationRow struct {
 	Address   json.RawMessage
 }
 
+// The lock keeps the location from being deactivated before the visit is written.
 func (q *Queries) GetActiveLocation(ctx context.Context, arg GetActiveLocationParams) (GetActiveLocationRow, error) {
 	row := q.db.QueryRow(ctx, getActiveLocation, arg.TenantID, arg.ID)
 	var i GetActiveLocationRow
@@ -623,7 +624,7 @@ type GetPublicBookingRow struct {
 	People               int64
 }
 
-// What somebody with the link may see: nobody's contact details, and no visitor's name.
+// What somebody with the link may see: nobody's contact details. Names come with the passes.
 func (q *Queries) GetPublicBooking(ctx context.Context, arg GetPublicBookingParams) (GetPublicBookingRow, error) {
 	row := q.db.QueryRow(ctx, getPublicBooking, arg.TenantID, arg.PublicTokenHash)
 	var i GetPublicBookingRow

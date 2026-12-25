@@ -258,6 +258,13 @@ func (c *Clock) Advance(d time.Duration) {
 	c.now = c.now.Add(d)
 }
 
+// registerFiles teaches the contract check the kinds of file that the API sends.
+var registerFiles = sync.OnceFunc(func() {
+	for _, kind := range []string{"application/pdf", "image/svg+xml"} {
+		openapi3filter.RegisterBodyDecoder(kind, openapi3filter.FileBodyDecoder)
+	}
+})
+
 // Env is a running API with its database.
 type Env struct {
 	*Database
@@ -289,9 +296,10 @@ func New(t testing.TB) *Env {
 	tokens, err := auth.NewTokens("test:" + key(tokenKey))
 	Must(t, err)
 	e.Handler = server.New(server.Dependencies{
-		DB: d.App, Box: e.Box, Store: e.Store, Tokens: tokens, Now: e.Clock.Now, PhoneRegion: "IN", SecureCookies: true,
+		DB: d.App, Box: e.Box, Store: e.Store, Tokens: tokens, Now: e.Clock.Now, PhoneRegion: "IN", VisitorWebURL: "https://visit.example", SecureCookies: true,
 		Log: slog.New(slog.DiscardHandler),
 	})
+	registerFiles()
 	contract, err := openapi3.NewLoader().LoadFromData(api.Contract)
 	Must(t, err)
 	e.router, err = gorillamux.NewRouter(contract)

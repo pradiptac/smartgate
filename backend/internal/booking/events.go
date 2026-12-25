@@ -11,6 +11,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
+	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 )
 
@@ -22,7 +23,7 @@ const (
 	EventTellVisitor = "booking.tell_visitor"
 	// EventExpire closes a request that nobody answered.
 	EventExpire = "booking.expire"
-	// EventClose looks after the end of a visit whether anybody came.
+	// EventClose ends the unused passes after a visit, and the visit if nobody came.
 	EventClose = "booking.close"
 )
 
@@ -83,7 +84,7 @@ func tellVisitor(ctx context.Context, q *db.Queries, box *secrets.Box, tenantID,
 }
 
 // planVisit arranges what happens around an approved visit: a reminder a day before, or two
-// hours before if it is sooner, and a look afterwards whether anybody came.
+// hours before if it is sooner, and an end to the passes that nobody used.
 func (s *Service) planVisit(ctx context.Context, q *db.Queries, tenantID, id uuid.UUID, start, end time.Time) error {
 	for _, ahead := range []time.Duration{24 * time.Hour, 2 * time.Hour} {
 		at := start.Add(-ahead)
@@ -97,8 +98,14 @@ func (s *Service) planVisit(ctx context.Context, q *db.Queries, tenantID, id uui
 		}
 		break
 	}
+	policy, err := q.GetPassPolicy(ctx, tenantID)
+	if err != nil {
+		return fmt.Errorf("read pass policy: %w", err)
+	}
+	// Not while a pass can still open a gate.
+	after := max(closeAfter, time.Duration(policy.PassGraceMinutes)*time.Minute)
 	return outbox.Add(ctx, q, s.Box, outbox.Event{
-		TenantID: tenantID, Type: EventClose, Payload: closing{BookingID: id, End: end}, NotBefore: end.Add(closeAfter), MaxAttempts: jobAttempts,
+		TenantID: tenantID, Type: EventClose, Payload: closing{BookingID: id, End: end}, NotBefore: end.Add(after), MaxAttempts: jobAttempts,
 	})
 }
 
@@ -120,9 +127,10 @@ func Reroute(ctx context.Context, q *db.Queries, tenantID, employeeID uuid.UUID)
 
 // Worker closes requests and visits whose time has passed.
 type Worker struct {
-	DB  *database.DB
-	Box *secrets.Box
-	Now func() time.Time
+	DB     *database.DB
+	Box    *secrets.Box
+	Passes *pass.Service
+	Now    func() time.Time
 }
 
 // Handlers returns what the worker can do.
@@ -173,6 +181,9 @@ func (w *Worker) close(ctx context.Context, d outbox.Delivery) error {
 		}
 		if b.Status != Approved || !b.ScheduledEnd.Equal(in.End) {
 			return nil // Cancelled, or moved: then another event does this later.
+		}
+		if err := w.Passes.ExpireAll(ctx, q, d.TenantID, b.ID); err != nil {
+			return err
 		}
 		came, err := q.HasVisitSession(ctx, db.HasVisitSessionParams{TenantID: d.TenantID, BookingID: b.ID})
 		if err != nil || came {

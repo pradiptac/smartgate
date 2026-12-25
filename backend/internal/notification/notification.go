@@ -15,6 +15,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
 	"github.com/pradiptac/smartgate/backend/internal/document"
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
+	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 	"github.com/pradiptac/smartgate/backend/internal/visitor"
 )
@@ -53,6 +54,7 @@ func (s *Service) Handlers() map[string]outbox.Handler {
 		booking.EventTellHost:          s.tellHost,
 		booking.EventTellVisitor:       s.tellVisitor,
 		document.EventIdentityRejected: s.identityRejected,
+		pass.EventTellVisitor:          s.tellPass,
 	}
 }
 

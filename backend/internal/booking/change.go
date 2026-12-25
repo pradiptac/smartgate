@@ -11,6 +11,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
+	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 )
 
@@ -110,6 +111,9 @@ func (s *Service) conclude(ctx context.Context, q *db.Queries, b db.LockBookingR
 	if in.decision == Rejected {
 		return tellVisitor(ctx, q, s.Box, b.TenantID, b.ID, AboutRejected)
 	}
+	if err := s.Passes.IssueAll(ctx, q, b.TenantID, b.ID, by.holder()); err != nil {
+		return err
+	}
 	about := AboutApproved
 	if b.Source == invitation {
 		about = AboutInvited
@@ -129,6 +133,9 @@ func (s *Service) cancel(ctx context.Context, q *db.Queries, b db.LockBookingRow
 		return err
 	}
 	if err := closeRequest(ctx, q, b, "withdrawn", by.user(), s.Now()); err != nil {
+		return err
+	}
+	if err := s.Passes.RevokeAll(ctx, q, b.TenantID, b.ID, pass.CauseCancelled, by.holder()); err != nil {
 		return err
 	}
 	if err := q.SetBookingStatus(ctx, db.SetBookingStatusParams{TenantID: b.TenantID, ID: b.ID, Status: Cancelled}); err != nil {
@@ -178,6 +185,10 @@ func (s *Service) reschedule(ctx context.Context, q *db.Queries, b db.LockBookin
 	if err := closeRequest(ctx, q, b, "withdrawn", by.user(), now); err != nil {
 		return err
 	}
+	// The old codes stop working even if the new time is approved at once.
+	if err := s.Passes.RevokeAll(ctx, q, b.TenantID, b.ID, pass.CauseMoved, by.holder()); err != nil {
+		return err
+	}
 	if err := q.MoveBooking(ctx, db.MoveBookingParams{TenantID: b.TenantID, ID: b.ID, ScheduledStart: in.Start, ScheduledEnd: in.End}); err != nil {
 		return fmt.Errorf("move booking: %w", err)
 	}
@@ -220,6 +231,9 @@ func (s *Service) reschedule(ctx context.Context, q *db.Queries, b db.LockBookin
 		return err
 	}
 	if by.kind == byHost {
+		if err := s.Passes.IssueAll(ctx, q, b.TenantID, b.ID, by.holder()); err != nil {
+			return err
+		}
 		if err := tellVisitor(ctx, q, s.Box, b.TenantID, b.ID, AboutMoved); err != nil {
 			return err
 		}

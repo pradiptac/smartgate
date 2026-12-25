@@ -1,5 +1,5 @@
 // Package booking takes a visit from the request to the decision: who comes, whom they
-// meet and when. Passes and entries are kept elsewhere. See ADR-0008.
+// meet and when. An approval issues the passes. See ADR-0008 and ADR-0009.
 package booking
 
 import (
@@ -17,6 +17,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
 	"github.com/pradiptac/smartgate/backend/internal/document"
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
+	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/ratelimit"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
@@ -70,6 +71,7 @@ type Service struct {
 	Contacts  *contact.Service
 	Visitors  *visitor.Service
 	Documents *document.Service
+	Passes    *pass.Service
 	Now       func() time.Time
 }
 
@@ -98,6 +100,9 @@ func (a actor) user() *uuid.UUID {
 	}
 	return &a.userID
 }
+
+// holder is the same person as far as passes are concerned.
+func (a actor) holder() pass.By { return pass.By{UserID: a.userID, Visitor: a.kind == byVisitor} }
 
 // record leaves names and comments out: the audit log can never be corrected or erased.
 func (a actor) record(ctx context.Context, q *db.Queries, tenantID, id uuid.UUID, action string, before, after map[string]any) error {

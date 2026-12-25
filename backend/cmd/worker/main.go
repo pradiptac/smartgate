@@ -19,6 +19,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/malware"
 	"github.com/pradiptac/smartgate/backend/internal/notification"
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
+	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 	"github.com/pradiptac/smartgate/backend/internal/storage"
 	"github.com/pradiptac/smartgate/backend/internal/visitor"
@@ -72,7 +73,7 @@ func run(log *slog.Logger) error {
 		log.Warn("no malware scanner is configured; only the EICAR test file will be found")
 	}
 	handlers := service.Handlers()
-	maps.Copy(handlers, (&booking.Worker{DB: db, Box: box, Now: time.Now}).Handlers())
+	maps.Copy(handlers, (&booking.Worker{DB: db, Box: box, Passes: &pass.Service{DB: db, Box: box, Now: time.Now}, Now: time.Now}).Handlers())
 	// Two loops, so that a sign-in code never waits for a scan.
 	var loops sync.WaitGroup
 	for _, worker := range []*outbox.Worker{

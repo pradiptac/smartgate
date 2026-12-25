@@ -403,7 +403,9 @@ const locationInUse = `-- name: LocationInUse :one
 SELECT (EXISTS (SELECT 1 FROM buildings b WHERE b.tenant_id = $1 AND b.location_id = $2 AND b.status = 'active')
     OR EXISTS (SELECT 1 FROM employee_location_assignments a
                JOIN employees e ON e.tenant_id = a.tenant_id AND e.id = a.employee_id
-               WHERE a.tenant_id = $1 AND a.location_id = $2 AND e.status <> 'inactive'))::boolean
+               WHERE a.tenant_id = $1 AND a.location_id = $2 AND e.status <> 'inactive')
+    OR EXISTS (SELECT 1 FROM visitor_bookings v
+               WHERE v.tenant_id = $1 AND v.location_id = $2 AND v.status IN ('pending_approval', 'approved')))::boolean
 `
 
 type LocationInUseParams struct {

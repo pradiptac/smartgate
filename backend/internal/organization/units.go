@@ -114,7 +114,7 @@ var locations = &kind{
 	inUse: func(ctx context.Context, q *db.Queries, tenantID, id uuid.UUID) (bool, error) {
 		return q.LocationInUse(ctx, db.LocationInUseParams{TenantID: tenantID, ID: id})
 	},
-	inUseMessage: "This location still has active buildings or employees. Deactivate or move them first.",
+	inUseMessage: "This location still has active buildings, employees or visits to come. Deactivate, move or cancel them first.",
 }
 
 func (l *location) parent() uuid.UUID { return l.CompanyID }

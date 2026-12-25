@@ -665,6 +665,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/passes/{passToken}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open a pass
+         * @description For whoever has the code. It never contains contact details, a photograph or anything
+         *     from an identity document. Once a pass is over, `pass` is empty.
+         */
+        get: operations["getPublicPass"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/passes/{passToken}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The pass as a file to save or print */
+        get: operations["getPublicPassFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/bookings/{publicToken}/cancel": {
         parameters: {
             query?: never;
@@ -1280,6 +1318,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reception/bookings/{id}/passes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everybody on a visit with their pass (pass.read) */
+        get: operations["listBookingPasses"];
+        put?: never;
+        /**
+         * Give one person a new pass (pass.issue)
+         * @description An approval issues the passes by itself. This replaces the pass of one person: the
+         *     earlier code stops working at once, and the visitor gets a message with the new one.
+         *     A person who has already come in cannot get another pass.
+         */
+        post: operations["issuePass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/passes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Issued passes, the latest visit first (pass.read) */
+        get: operations["listPasses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/passes/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw a pass (pass.revoke)
+         * @description The code stops working at once, and the visitor gets a message. The visit stays
+         *     approved.
+         */
+        post: operations["revokePass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reception/passes/{id}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A file to print (pass.issue)
+         * @description `card` is the visitor card, with the photograph if the design has one. It needs a
+         *     checked identity document. `pass` is the same file that the visitor can open. Every
+         *     call is recorded.
+         */
+        post: operations["printPass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reception/bookings/{id}/reschedule": {
         parameters: {
             query?: never;
@@ -1373,6 +1494,88 @@ export interface paths {
         put: operations["updateBookingPolicy"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/pass-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How long passes are valid (settings.manage) */
+        get: operations["getPassPolicy"];
+        /**
+         * Change how long passes are valid (settings.manage)
+         * @description Passes that exist keep their times.
+         */
+        put: operations["updatePassPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/pass-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Designs of passes and visitor cards (pass.template.manage) */
+        get: operations["listPassTemplates"];
+        put?: never;
+        /** Add a design (pass.template.manage) */
+        post: operations["createPassTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/pass-templates/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draw a card for an invented visitor (pass.template.manage) */
+        post: operations["previewPassTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/pass-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a design (pass.template.manage)
+         * @description A changed layout becomes a new version. Passes keep the version they were issued with.
+         */
+        put: operations["updatePassTemplate"];
+        post?: never;
+        /**
+         * Remove a design (pass.template.manage)
+         * @description Passes that were issued with it can still be printed.
+         */
+        delete: operations["deletePassTemplate"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2070,6 +2273,13 @@ export interface components {
             comment: string | null;
             /** @description Whether the visit can still be moved or cancelled */
             changeable: boolean;
+            /** @description The passes that work, one for each person */
+            passes: {
+                /** @description Opens the pass */
+                token: string;
+                full_name: string;
+                number: string;
+            }[];
             identity: {
                 /**
                  * @description refused means that the file failed its safety check
@@ -2084,6 +2294,121 @@ export interface components {
                 /** Format: int32 */
                 version: number;
             } | null;
+        };
+        /**
+         * @description used means that the person has come in, and needs the code again to leave. closed means
+         *     that the visit behind the pass no longer stands.
+         * @enum {string}
+         */
+        PassState: "ready" | "too_early" | "identity_required" | "identity_rejected" | "used" | "expired" | "revoked" | "closed";
+        /** @enum {string|null} */
+        RevokeCause: "staff" | "replaced" | "moved" | "cancelled" | null;
+        PublicPass: {
+            state: components["schemas"]["PassState"];
+            revoke_cause: components["schemas"]["RevokeCause"];
+            tenant: {
+                name: string;
+                brand_color: string | null;
+            };
+            pass: {
+                /** @description To read out to reception. It opens nothing */
+                number: string;
+                full_name: string;
+                organization: string | null;
+                meeting_person: string;
+                location: {
+                    name: string;
+                    address: components["schemas"]["Address"];
+                    timezone: string;
+                };
+                /** Format: date-time */
+                scheduled_start: string;
+                /** Format: date-time */
+                scheduled_end: string;
+                /** Format: date-time */
+                valid_from: string;
+                /** Format: date-time */
+                valid_until: string;
+            } | null;
+        };
+        StaffPass: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            state: components["schemas"]["PassState"];
+            /** Format: date-time */
+            valid_from: string;
+            /** Format: date-time */
+            valid_until: string;
+            revoke_cause: components["schemas"]["RevokeCause"];
+        };
+        IssuedPass: components["schemas"]["StaffPass"] & {
+            /** Format: uuid */
+            booking_id: string;
+            full_name: string;
+            meeting_person: string;
+            location_name: string;
+            timezone: string;
+        };
+        PersonPass: {
+            /** Format: uuid */
+            booking_visitor_id: string;
+            full_name: string;
+            pass: components["schemas"]["StaffPass"] | null;
+            /** @description Whether you can give this person a new pass now */
+            can_issue: boolean;
+            history: {
+                /** @enum {string} */
+                action: "issued" | "reissued" | "revoked" | "expired" | "printed" | "link_sent";
+                number: string;
+                reason: string | null;
+                /** @description Empty for a visitor and for the system */
+                by: string | null;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        PassPolicy: {
+            /**
+             * Format: int32
+             * @description How long before the start of a visit its passes begin to work
+             */
+            early_entry_minutes: number;
+            /**
+             * Format: int32
+             * @description How long after the end of a visit somebody can still come in
+             */
+            grace_minutes: number;
+        };
+        PassLayout: {
+            /**
+             * @description card is 54 by 86 mm. label is 62 by 100 mm
+             * @enum {string}
+             */
+            size: "card" | "label";
+            heading: string;
+            /** @description Empty means the brand colour */
+            color: string | null;
+            show_photo: boolean;
+            details: ("organization" | "meeting_person" | "department" | "location" | "category" | "valid_until")[];
+            note: string | null;
+        };
+        PassTemplateFields: {
+            name: string;
+            /** @description Whether new passes use this design */
+            is_default: boolean;
+            layout: components["schemas"]["PassLayout"];
+        };
+        PassTemplate: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            is_default: boolean;
+            layout: components["schemas"]["PassLayout"];
+            /** Format: int32 */
+            version: number;
+            /** Format: date-time */
+            changed_at: string;
         };
         BookingPolicy: {
             /** @description Whether visitors can book online */
@@ -2284,6 +2609,7 @@ export interface components {
         Id: string;
         /** @description next_cursor of the previous page */
         Cursor: string;
+        PassToken: string;
         PublicToken: string;
         /**
          * @description A random value, the same when a request is repeated because its answer got lost. The
@@ -3374,6 +3700,52 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getPublicPass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passToken: components["parameters"]["PassToken"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pass */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPass"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPublicPassFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passToken: components["parameters"]["PassToken"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A PDF file with one page of A6 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     cancelPublicBooking: {
         parameters: {
             query?: never;
@@ -4354,6 +4726,143 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listBookingPasses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The people of the visit, with the newest pass of each */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["PersonPass"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    issuePass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    booking_visitor_id: string;
+                    /** @description Required if the person already had a pass. The visitor does not see it */
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: components["responses"]["Created"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listPasses: {
+        parameters: {
+            query?: {
+                /** @description Part of the number of a pass or of a visitor's name */
+                search?: string;
+                status?: "active" | "consumed" | "expired" | "revoked";
+                /** @description next_cursor of the previous page */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["IssuedPass"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    revokePass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The visitor does not see it */
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    printPass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    document: "card" | "pass";
+                };
+            };
+        };
+        responses: {
+            /** @description A PDF file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     rescheduleBooking: {
         parameters: {
             query?: never;
@@ -4523,6 +5032,162 @@ export interface operations {
                 "application/json": components["schemas"]["BookingPolicy"];
             };
         };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPassPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PassPolicy"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updatePassPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassPolicy"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listPassTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The designs, and the standard one that is used while none is the default */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["PassTemplate"][];
+                        standard: components["schemas"]["PassLayout"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createPassTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassTemplateFields"];
+            };
+        };
+        responses: {
+            201: components["responses"]["Created"];
+            default: components["responses"]["Error"];
+        };
+    };
+    previewPassTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassLayout"];
+            };
+        };
+        responses: {
+            /** @description The card as an image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": string;
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updatePassTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassTemplateFields"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deletePassTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Done */
             204: {

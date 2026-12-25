@@ -77,6 +77,10 @@ func TestEveryoneOnABookingCanBeInside(t *testing.T) {
 	}
 }
 
+// newcomer adds somebody to the seeded booking who has not come in.
+const newcomer = `WITH friend AS (INSERT INTO visitors (tenant_id, full_name) SELECT tenant_id, 'Friend' FROM visitors RETURNING id, tenant_id)
+	INSERT INTO booking_visitors (tenant_id, booking_id, visitor_id) SELECT f.tenant_id, b.id, f.id FROM friend f JOIN visitor_bookings b ON b.tenant_id = f.tenant_id; `
+
 func TestDatabaseRejectsInvalidChanges(t *testing.T) {
 	t.Parallel()
 	d := testkit.NewDatabase(t)
@@ -91,10 +95,16 @@ func TestDatabaseRejectsInvalidChanges(t *testing.T) {
 		"exception without a reason":             {"UPDATE visit_sessions SET status = 'exception_closed', checked_out_at = now()", checkViolation},
 		"rejection without a reason":             {"UPDATE booking_approvals SET decision = 'rejected', decided_at = now(), decided_by = (SELECT id FROM users)", checkViolation},
 		"document rejected without a reason":     {"INSERT INTO visitor_document_reviews (tenant_id, document_id, reviewer_user_id, decision) SELECT d.tenant_id, d.id, u.id, 'rejected' FROM visitor_documents d, users u", checkViolation},
-		"approval without a decision":            {"UPDATE visitor_bookings SET status = 'pending_approval'; UPDATE visitor_bookings SET status = 'approved', decided_at = now()", checkViolation},
+		"approval without a decision":            {"UPDATE visitor_passes SET status = 'expired'; UPDATE visitor_bookings SET status = 'pending_approval'; UPDATE visitor_bookings SET status = 'approved', decided_at = now()", checkViolation},
 		"manual exception without a reason":      {"INSERT INTO gate_events (tenant_id, event_type, direction, decision_code, visit_session_id, booking_id, pass_id, gate_id, operator_user_id) SELECT tenant_id, 'manual_exception', 'exit', 'OK', visit_session_id, booking_id, pass_id, gate_id, operator_user_id FROM gate_events", checkViolation},
 		"blank reason":                           {"UPDATE visit_sessions SET status = 'exception_closed', checked_out_at = now(), closed_reason = '  '", checkViolation},
-		"second active pass for a person":        {"INSERT INTO visitor_passes (tenant_id, booking_id, booking_visitor_id, pass_number, token_hash, valid_from, valid_until) SELECT tenant_id, booking_id, booking_visitor_id, 'P-9', sha256('x'), valid_from, valid_until FROM visitor_passes", uniqueViolation},
+		"second active pass for a person":        {newcomer + "INSERT INTO visitor_passes (tenant_id, booking_id, booking_visitor_id, pass_number, token_hash, valid_from, valid_until) SELECT p.tenant_id, p.booking_id, bv.id, 'P-' || n, sha256(convert_to('x' || n, 'UTF8')), valid_from, valid_until FROM visitor_passes p, booking_visitors bv, generate_series(8, 9) n WHERE NOT bv.is_primary", uniqueViolation},
+		"new pass after entry":                   {"UPDATE visitor_passes SET status = 'expired'; INSERT INTO visitor_passes (tenant_id, booking_id, booking_visitor_id, pass_number, token_hash, valid_from, valid_until) SELECT tenant_id, booking_id, booking_visitor_id, 'P-9', sha256('x'), valid_from, valid_until FROM visitor_passes", checkViolation},
+		"pass without an approval":               {newcomer + "UPDATE visitor_passes SET status = 'expired'; UPDATE visitor_bookings SET status = 'cancelled'; INSERT INTO visitor_passes (tenant_id, booking_id, booking_visitor_id, pass_number, token_hash, valid_from, valid_until) SELECT p.tenant_id, p.booking_id, bv.id, 'P-9', sha256('x'), valid_from, valid_until FROM visitor_passes p, booking_visitors bv WHERE NOT bv.is_primary", checkViolation},
+		"visit cancelled while its pass works":   {"UPDATE visitor_bookings SET status = 'cancelled'", checkViolation},
+		"visit moved while its pass works":       {"UPDATE visitor_bookings SET scheduled_end = scheduled_end + interval '1 day'", checkViolation},
+		"pass withdrawn without a cause":         {"UPDATE visitor_passes SET status = 'revoked', revoked_at = now()", checkViolation},
+		"pass withdrawn by nobody":               {"UPDATE visitor_passes SET status = 'revoked', revoked_at = now(), revoke_cause = 'staff', revoke_reason = 'Lost'", checkViolation},
 		"review of a file that was not scanned":  {"UPDATE visitor_documents SET review_status = 'verified', scan_status = 'quarantined'", checkViolation},
 		"file of a checked document replaced":    {"UPDATE visitor_documents SET checksum_sha256 = sha256('other')", checkViolation},
 		"infected file declared clean":           {"UPDATE visitor_documents SET scan_status = 'infected'", checkViolation},

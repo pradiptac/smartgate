@@ -16,6 +16,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
 	"github.com/pradiptac/smartgate/backend/internal/document"
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
+	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/ratelimit"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 	"github.com/pradiptac/smartgate/backend/internal/visitor"
@@ -257,6 +258,12 @@ type noticeView struct {
 	Version int32  `json:"version"`
 }
 
+type linkView struct {
+	Token    string `json:"token"`
+	FullName string `json:"full_name"`
+	Number   string `json:"number"`
+}
+
 type publicView struct {
 	Status string `json:"status"`
 	Tenant struct {
@@ -273,14 +280,16 @@ type publicView struct {
 		FullName    string  `json:"full_name"`
 		Designation *string `json:"designation"`
 	} `json:"meeting_person"`
-	Purpose    string       `json:"purpose"`
-	Start      time.Time    `json:"scheduled_start"`
-	End        time.Time    `json:"scheduled_end"`
-	People     int64        `json:"people"`
-	AnswerBy   *time.Time   `json:"answer_by"`
-	Comment    *string      `json:"comment"`
-	Changeable bool         `json:"changeable"`
-	Identity   identityView `json:"identity"`
+	Purpose    string     `json:"purpose"`
+	Start      time.Time  `json:"scheduled_start"`
+	End        time.Time  `json:"scheduled_end"`
+	People     int64      `json:"people"`
+	AnswerBy   *time.Time `json:"answer_by"`
+	Comment    *string    `json:"comment"`
+	Changeable bool       `json:"changeable"`
+	// Passes are those that work. Whoever has this link may open and hand on all of them.
+	Passes   []linkView   `json:"passes"`
+	Identity identityView `json:"identity"`
 	// Notice is what the visitor still has to accept before sending a document.
 	Notice *noticeView `json:"privacy_notice"`
 }
@@ -298,7 +307,7 @@ func (s *Service) publicGet(w http.ResponseWriter, r *http.Request) error {
 		}
 		v = publicView{
 			Status: b.Status, Purpose: b.Purpose, Start: b.ScheduledStart, End: b.ScheduledEnd, People: b.People, AnswerBy: b.ApprovalExpiresAt,
-			Changeable: open(b.Status, b.ScheduledEnd, s.Now()),
+			Changeable: open(b.Status, b.ScheduledEnd, s.Now()), Passes: []linkView{},
 		}
 		v.Tenant.Name, v.Tenant.Slug, v.Tenant.BrandColor = b.TenantName, b.TenantSlug, b.BrandColor
 		v.Location.Name, v.Location.Address, v.Location.Timezone = b.LocationName, b.Address, b.Timezone
@@ -311,6 +320,13 @@ func (s *Service) publicGet(w http.ResponseWriter, r *http.Request) error {
 		}
 		if v.Identity, err = identityOf(r, q, tenantID, b); err != nil {
 			return err
+		}
+		links, err := pass.Links(r.Context(), q, s.Box, tenantID, b.ID)
+		if err != nil {
+			return err
+		}
+		for _, l := range links {
+			v.Passes = append(v.Passes, linkView{Token: l.Token, FullName: l.Name, Number: l.Number})
 		}
 		v.Notice, err = openNotice(r, q, tenantID, b)
 		return err

@@ -31,8 +31,9 @@ SELECT id, name, requires_document FROM visitor_categories
 WHERE tenant_id = @tenant_id AND is_active ORDER BY lower(name), id;
 
 -- name: GetActiveLocation :one
+-- The lock keeps the location from being deactivated before the visit is written.
 SELECT id, company_id, name, timezone, address FROM locations
-WHERE tenant_id = @tenant_id AND id = @id AND status = 'active';
+WHERE tenant_id = @tenant_id AND id = @id AND status = 'active' FOR SHARE;
 
 -- name: GetHost :one
 -- An employee to visit. Visitors can only choose those who take visitors at the location.
@@ -257,7 +258,7 @@ WHERE bv.tenant_id = @tenant_id AND bv.booking_id = ANY (@booking_ids::uuid[])
 ORDER BY bv.is_primary DESC, lower(v.full_name), bv.id;
 
 -- name: GetPublicBooking :one
--- What somebody with the link may see: nobody's contact details, and no visitor's name.
+-- What somebody with the link may see: nobody's contact details. Names come with the passes.
 SELECT b.id, b.visitor_id, b.status, b.purpose, b.scheduled_start, b.scheduled_end, b.source, l.name AS location_name, l.address, l.timezone,
        e.full_name AS host_name, e.designation AS host_designation, t.name AS tenant_name, t.slug AS tenant_slug, t.status AS tenant_status,
        s.brand_color, s.privacy_notice, s.privacy_notice_version, a.expires_at AS approval_expires_at, last.comment AS decision_comment,
