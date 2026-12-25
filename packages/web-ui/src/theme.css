@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+@source "./";
+
+/* The colours repeat packages/design-tokens; a test keeps them equal. */
+@theme {
+  --color-*: initial;
+  --color-concrete: #e8eceb;
+  --color-card: #ffffff;
+  --color-ink: #16262b;
+  --color-muted: #4c5f65;
+  --color-line: #b9c4c4;
+  --color-green: #00604a;
+  --color-green-dark: #00473a;
+  --color-strap: #f5b400;
+  --color-danger: #a8201a;
+  --color-danger-soft: #fbeae8;
+  --color-green-soft: #e2f1ec;
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    background: var(--color-concrete);
+    color: var(--color-ink);
+  }
+  h1,
+  h2 {
+    font-stretch: 112%;
+    font-weight: 650;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-green);
+    outline-offset: 2px;
+  }
+}
+
+/* The pass hangs from the top of the page and settles once. */
+@keyframes settle {
+  from {
+    transform: rotate(-1.6deg);
+  }
+  45% {
+    transform: rotate(0.7deg);
+  }
+}
+@utility hang {
+  transform-origin: 50% -7rem;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: settle 900ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+}

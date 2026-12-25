@@ -1,0 +1,29 @@
+{
+  "name": "@gatepass/mobile-ui",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@gatepass/api-client": "workspace:*",
+    "@gatepass/design-tokens": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo-secure-store": "~58.0.4",
+    "react": "catalog:",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "expo": "~58.1.5",
+    "expo-secure-store": "~58.0.4",
+    "react": "catalog:",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "typescript": "catalog:"
+  }
+}

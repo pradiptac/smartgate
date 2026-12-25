@@ -1,0 +1,10 @@
+backend
+docs
+pnpm-lock.yaml
+packages/api-client/src/schema.ts
+.next
+dist
+.expo
+next-env.d.ts
+expo-env.d.ts
+AGENTS.md
