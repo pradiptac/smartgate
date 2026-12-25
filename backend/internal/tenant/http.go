@@ -1,0 +1,122 @@
+// Package tenant serves the public booking page's settings and the audit log.
+package tenant
+
+import (
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+
+	"github.com/pradiptac/smartgate/backend/internal/apperr"
+	"github.com/pradiptac/smartgate/backend/internal/audit"
+	"github.com/pradiptac/smartgate/backend/internal/database"
+	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/httpx"
+	"github.com/pradiptac/smartgate/backend/internal/ratelimit"
+	"github.com/pradiptac/smartgate/backend/internal/rbac"
+)
+
+const auditPageSize = 50
+
+var publicIP = ratelimit.Rule{Name: "public-config-ip", Limit: 300, Window: 5 * time.Minute}
+
+// Service reads tenant-level data.
+type Service struct {
+	DB      *database.DB
+	Limiter *ratelimit.Limiter
+}
+
+// PublicRoutes serves visitors.
+func (s *Service) PublicRoutes(r chi.Router) {
+	r.Method(http.MethodGet, "/public/{tenantSlug}/config", httpx.Handler(s.config))
+}
+
+// Routes serves staff.
+func (s *Service) Routes(r chi.Router) {
+	r.Method(http.MethodGet, "/admin/audit-logs", httpx.Handler(s.auditLogs))
+}
+
+type configView struct {
+	Name                 string  `json:"name"`
+	Slug                 string  `json:"slug"`
+	Timezone             string  `json:"timezone"`
+	BrandColor           *string `json:"brand_color"`
+	PrivacyNotice        *string `json:"privacy_notice"`
+	PrivacyNoticeVersion int32   `json:"privacy_notice_version"`
+	BookingEnabled       bool    `json:"booking_enabled"`
+}
+
+func (s *Service) config(w http.ResponseWriter, r *http.Request) error {
+	if err := s.Limiter.Check(r.Context(), publicIP, audit.RequestFrom(r.Context()).IP.String()); err != nil {
+		return err
+	}
+	tenant, found, err := s.DB.ResolveTenant(r.Context(), chi.URLParam(r, "tenantSlug"))
+	if err != nil {
+		return err
+	}
+	if !found || tenant.Status != "active" {
+		return apperr.New(http.StatusNotFound, "TENANT_NOT_FOUND", "This organization was not found.")
+	}
+	var row db.GetPublicTenantConfigRow
+	if err := s.DB.InTenant(r.Context(), tenant.ID, func(q *db.Queries) (err error) {
+		row, err = q.GetPublicTenantConfig(r.Context(), tenant.ID)
+		return err
+	}); err != nil {
+		return fmt.Errorf("read config: %w", err)
+	}
+	httpx.WriteJSON(w, http.StatusOK, configView{
+		Name: row.Name, Slug: row.Slug, Timezone: row.Timezone, BrandColor: row.BrandColor, PrivacyNotice: row.PrivacyNotice,
+		PrivacyNoticeVersion: row.PrivacyNoticeVersion, BookingEnabled: row.PublicBookingEnabled,
+	})
+	return nil
+}
+
+func (s *Service) auditLogs(w http.ResponseWriter, r *http.Request) error {
+	p := rbac.FromContext(r.Context())
+	if err := p.Require(rbac.AuditRead, rbac.Resource{}); err != nil {
+		return err
+	}
+	query := r.URL.Query()
+	params := db.ListAuditLogsParams{TenantID: p.TenantID, PageSize: auditPageSize + 1}
+	var err error
+	if params.BeforeTime, params.BeforeID, err = httpx.DecodeTimeCursor(query.Get("cursor")); err != nil {
+		return err
+	}
+	if action := query.Get("action"); action != "" {
+		params.Action = &action
+	}
+	if text := query.Get("actor_user_id"); text != "" {
+		id, err := uuid.Parse(text)
+		if err != nil {
+			return apperr.Problems{"actor_user_id": "This is not a valid ID."}.Err()
+		}
+		params.ActorUserID = &id
+	}
+	page := httpx.Page[audit.Entry]{Items: []audit.Entry{}}
+	err = s.DB.InTenant(r.Context(), p.TenantID, func(q *db.Queries) error {
+		rows, err := q.ListAuditLogs(r.Context(), params)
+		if err != nil {
+			return fmt.Errorf("list audit logs: %w", err)
+		}
+		if len(rows) > auditPageSize {
+			rows = rows[:auditPageSize]
+			last := rows[auditPageSize-1]
+			page.NextCursor = httpx.EncodeCursor(last.CreatedAt.Format(time.RFC3339Nano), last.ID.String())
+		}
+		for _, row := range rows {
+			page.Items = append(page.Items, audit.Entry{
+				ID: row.ID, ActorType: row.ActorType, ActorUserID: row.ActorUserID, ActorName: row.ActorName, Action: row.Action,
+				ResourceType: row.ResourceType, ResourceID: row.ResourceID, RequestID: row.RequestID, IPAddress: row.IpAddress,
+				Before: row.BeforeData, After: row.AfterData, CreatedAt: row.CreatedAt,
+			})
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	httpx.WriteJSON(w, http.StatusOK, page)
+	return nil
+}

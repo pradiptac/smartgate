@@ -1,0 +1,100 @@
+// Package server assembles the HTTP API.
+package server
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"net/netip"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
+	"github.com/redis/go-redis/v9"
+
+	"github.com/pradiptac/smartgate/backend/internal/apperr"
+	"github.com/pradiptac/smartgate/backend/internal/auth"
+	"github.com/pradiptac/smartgate/backend/internal/contact"
+	"github.com/pradiptac/smartgate/backend/internal/database"
+	"github.com/pradiptac/smartgate/backend/internal/device"
+	"github.com/pradiptac/smartgate/backend/internal/httpx"
+	"github.com/pradiptac/smartgate/backend/internal/ratelimit"
+	"github.com/pradiptac/smartgate/backend/internal/role"
+	"github.com/pradiptac/smartgate/backend/internal/secrets"
+	"github.com/pradiptac/smartgate/backend/internal/tenant"
+	"github.com/pradiptac/smartgate/backend/internal/user"
+)
+
+// Dependencies is what the API needs from outside.
+type Dependencies struct {
+	DB             *database.DB
+	Redis          *redis.Client
+	Box            *secrets.Box
+	Tokens         *auth.Tokens
+	Log            *slog.Logger
+	Now            func() time.Time
+	PhoneRegion    string
+	SecureCookies  bool
+	TrustedProxies []netip.Prefix
+	AllowedOrigins []string
+}
+
+// New returns the API's router.
+func New(d Dependencies) *chi.Mux {
+	limiter := ratelimit.New(d.Redis, d.Log)
+	authService := &auth.Service{DB: d.DB, Box: d.Box, Tokens: d.Tokens, Limiter: limiter, Region: d.PhoneRegion, Now: d.Now}
+	authHTTP := &auth.HTTP{Service: authService, SecureCookies: d.SecureCookies}
+	contacts := &contact.Service{DB: d.DB, Box: d.Box, Limiter: limiter, Region: d.PhoneRegion, Now: d.Now}
+	tenants := &tenant.Service{DB: d.DB, Limiter: limiter}
+
+	r := chi.NewRouter()
+	r.Use(httpx.RequestDetails(d.TrustedProxies), httpx.Log, httpx.Recover, httpx.SecurityHeaders, middleware.Timeout(20*time.Second))
+	if len(d.AllowedOrigins) > 0 {
+		r.Use(cors.Handler(cors.Options{
+			AllowedOrigins: d.AllowedOrigins, AllowCredentials: true, MaxAge: 600,
+			AllowedMethods: []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete},
+			AllowedHeaders: []string{"Authorization", "Content-Type", "X-GatePass-Client"},
+			ExposedHeaders: []string{"X-Request-Id"},
+		}))
+	}
+	r.NotFound(httpx.Handler(func(http.ResponseWriter, *http.Request) error { return apperr.NotFound }).ServeHTTP)
+	r.MethodNotAllowed(httpx.Handler(func(http.ResponseWriter, *http.Request) error {
+		return apperr.New(http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", "This address does not support that method.")
+	}).ServeHTTP)
+
+	// healthz says that the process runs; readyz that it can serve.
+	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	r.Method(http.MethodGet, "/readyz", httpx.Handler(func(w http.ResponseWriter, r *http.Request) error {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		// Redis is not checked: the API works without it.
+		if err := d.DB.Ping(ctx); err != nil {
+			d.Log.ErrorContext(ctx, "database is not reachable", "error", err)
+			return apperr.New(http.StatusServiceUnavailable, "NOT_READY", "The service is starting or cannot reach its database.")
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	}))
+
+	r.Route("/api/v1", func(r chi.Router) {
+		r.Group(func(r chi.Router) {
+			authHTTP.PublicRoutes(r)
+			contacts.PublicRoutes(r)
+			tenants.PublicRoutes(r)
+		})
+		r.Group(func(r chi.Router) {
+			r.Use(authService.Require(true))
+			authHTTP.PendingRoutes(r)
+		})
+		r.Group(func(r chi.Router) {
+			r.Use(authService.Require(false))
+			authHTTP.Routes(r)
+			tenants.Routes(r)
+			(&role.Service{DB: d.DB}).Routes(r)
+			(&user.Service{DB: d.DB, Now: d.Now}).Routes(r)
+			(&device.Service{DB: d.DB, Now: d.Now}).Routes(r)
+		})
+	})
+	return r
+}

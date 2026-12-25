@@ -1,0 +1,717 @@
+openapi: 3.0.3
+info:
+  title: GatePass 360 API
+  version: 0.1.0
+  description: |
+    The only copy of the API contract. Client types are generated from it, and the
+    backend tests check every response against it.
+servers:
+  - url: /api/v1
+security:
+  - bearer: []
+tags:
+  - name: auth
+  - name: visitor
+  - name: access
+  - name: devices
+  - name: audit
+paths:
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Sign in with a password
+      security: []
+      requestBody: { $ref: '#/components/requestBodies/Login' }
+      responses:
+        '200': { $ref: '#/components/responses/Session' }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refresh
+      summary: Exchange a refresh token for new tokens
+      description: |
+        Mobile apps send the token in the body. Browsers send the cookie set at sign-in
+        together with the header X-GatePass-Client. Reusing an old token ends the session.
+      security: []
+      parameters:
+        - { name: X-GatePass-Client, in: header, schema: { type: string, enum: [web] } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Session' }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: End the current session
+      responses:
+        '204': { description: Signed out }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/password/forgot:
+    post:
+      tags: [auth]
+      operationId: forgotPassword
+      summary: Request a password reset link
+      description: The answer is the same whether or not the account exists.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [tenant, identifier]
+              properties:
+                tenant: { type: string }
+                identifier: { type: string }
+      responses:
+        '202': { description: A link is sent if the account exists }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/password/set:
+    post:
+      tags: [auth]
+      operationId: setPassword
+      summary: Choose a password with an invitation or reset link
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, password]
+              properties:
+                token: { type: string }
+                password: { type: string, minLength: 12, maxLength: 128 }
+      responses:
+        '204': { description: Password set and all sessions ended }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/mfa/enroll:
+    post:
+      tags: [auth]
+      operationId: enrollMfa
+      summary: Create an authenticator secret
+      description: It takes effect once a code from it is verified.
+      responses:
+        '200':
+          description: Secret for the authenticator app
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [secret, otpauth_url]
+                properties:
+                  secret: { type: string }
+                  otpauth_url: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/mfa/verify:
+    post:
+      tags: [auth]
+      operationId: verifyMfa
+      summary: Complete sign-in with an authenticator code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Session' }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      summary: The signed-in user
+      responses:
+        '200':
+          description: The signed-in user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/sessions:
+    get:
+      tags: [auth]
+      operationId: listSessions
+      summary: The user's own sessions
+      responses:
+        '200':
+          description: Live sessions
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/UserSession' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/sessions/{id}:
+    delete:
+      tags: [auth]
+      operationId: revokeSession
+      summary: End one of the user's own sessions
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Session ended }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/visitor/challenge:
+    post:
+      tags: [visitor]
+      operationId: startContactVerification
+      summary: Send a verification code to a visitor
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [tenant, type, value]
+              properties:
+                tenant: { type: string }
+                type: { $ref: '#/components/schemas/ContactType' }
+                value: { type: string }
+      responses:
+        '201':
+          description: Code sent
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [challenge_id, expires_at, resend_after]
+                properties:
+                  challenge_id: { type: string, format: uuid }
+                  expires_at: { type: string, format: date-time }
+                  resend_after: { type: string, format: date-time }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/visitor/verify:
+    post:
+      tags: [visitor]
+      operationId: verifyContact
+      summary: Check a visitor's code
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [tenant, challenge_id, code]
+              properties:
+                tenant: { type: string }
+                challenge_id: { type: string, format: uuid }
+                code: { type: string }
+      responses:
+        '200':
+          description: Contact verified. The token works once, for this contact only.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [verification_token, expires_at]
+                properties:
+                  verification_token: { type: string }
+                  expires_at: { type: string, format: date-time }
+        default: { $ref: '#/components/responses/Error' }
+  /public/{tenantSlug}/config:
+    get:
+      tags: [visitor]
+      operationId: getPublicConfig
+      summary: What the public booking page shows
+      security: []
+      parameters:
+        - { name: tenantSlug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Public settings
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [name, slug, timezone, brand_color, privacy_notice, privacy_notice_version, booking_enabled]
+                properties:
+                  name: { type: string }
+                  slug: { type: string }
+                  timezone: { type: string }
+                  brand_color: { type: string, nullable: true }
+                  privacy_notice: { type: string, nullable: true }
+                  privacy_notice_version: { type: integer }
+                  booking_enabled: { type: boolean }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/permissions:
+    get:
+      tags: [access]
+      operationId: listPermissions
+      summary: The permission catalogue (role.read)
+      responses:
+        '200':
+          description: Every permission
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [key, description]
+                      properties:
+                        key: { type: string }
+                        description: { type: string }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/roles:
+    get:
+      tags: [access]
+      operationId: listRoles
+      summary: Roles (role.read)
+      responses:
+        '200':
+          description: Built-in and custom roles
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Role' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [access]
+      operationId: createRole
+      summary: Create a role (role.manage)
+      description: It can only hold permissions that the caller holds organization-wide.
+      requestBody: { $ref: '#/components/requestBodies/Role' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [id]
+                properties:
+                  id: { type: string, format: uuid }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/roles/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [access]
+      operationId: updateRole
+      summary: Replace a custom role (role.manage)
+      requestBody: { $ref: '#/components/requestBodies/Role' }
+      responses:
+        '204': { description: Saved }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [access]
+      operationId: deleteRole
+      summary: Delete an unused custom role (role.manage)
+      responses:
+        '204': { description: Deleted }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/users:
+    get:
+      tags: [access]
+      operationId: listUsers
+      summary: Accounts (user.read)
+      parameters:
+        - { name: search, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: A page of accounts
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/User' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/users/{id}/roles:
+    put:
+      tags: [access]
+      operationId: setUserRoles
+      summary: Replace an account's roles and sign it out (role.manage)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [roles]
+              properties:
+                roles:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [role_id, tenant_wide]
+                    properties:
+                      role_id: { type: string, format: uuid }
+                      tenant_wide: { type: boolean }
+                      scopes: { type: array, items: { $ref: '#/components/schemas/Scope' } }
+      responses:
+        '204': { description: Saved }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/users/{id}/suspend:
+    post:
+      tags: [access]
+      operationId: suspendUser
+      summary: Block an account and end its sessions (user.manage)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Suspended }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/users/{id}/reactivate:
+    post:
+      tags: [access]
+      operationId: reactivateUser
+      summary: Lift a suspension (user.manage)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Reactivated }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/users/{id}/sign-out:
+    post:
+      tags: [access]
+      operationId: signOutUser
+      summary: End an account's sessions (user.manage)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Signed out }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/users/{id}/mfa/reset:
+    post:
+      tags: [access]
+      operationId: resetUserMfa
+      summary: Remove a lost second factor (user.manage)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Removed }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/audit-logs:
+    get:
+      tags: [audit]
+      operationId: listAuditLogs
+      summary: Audit log, newest first (audit.read)
+      parameters:
+        - { name: action, in: query, schema: { type: string } }
+        - { name: actor_user_id, in: query, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: A page of entries
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /gate/devices:
+    get:
+      tags: [devices]
+      operationId: listDevices
+      summary: Devices at the caller's locations (device.manage)
+      responses:
+        '200':
+          description: Devices
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Device' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /gate/devices/register:
+    post:
+      tags: [devices]
+      operationId: registerDevice
+      summary: Ask for approval of the device in use (device.register)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, platform, location_id]
+              properties:
+                name: { type: string, maxLength: 80 }
+                platform: { type: string, enum: [ios, android, web] }
+                location_id: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Waiting for approval. The token is shown once; send it at each sign-in.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [id, status, device_token]
+                properties:
+                  id: { type: string, format: uuid }
+                  status: { type: string, enum: [pending] }
+                  device_token: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+  /gate/devices/{id}/approve:
+    post:
+      tags: [devices]
+      operationId: approveDevice
+      summary: Approve a device, or change its gates (device.manage)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [gate_ids]
+              properties:
+                gate_ids: { type: array, minItems: 1, maxItems: 100, items: { type: string, format: uuid } }
+      responses:
+        '204': { description: Approved }
+        default: { $ref: '#/components/responses/Error' }
+  /gate/devices/{id}/revoke:
+    post:
+      tags: [devices]
+      operationId: revokeDevice
+      summary: Revoke a device and end its sessions (device.manage)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Revoked }
+        default: { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    Cursor: { name: cursor, in: query, description: next_cursor of the previous page, schema: { type: string } }
+  requestBodies:
+    Login:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [tenant, identifier, password, client_type]
+            properties:
+              tenant: { type: string, description: Organization ID }
+              identifier: { type: string, description: Work email or mobile number }
+              password: { type: string }
+              client_type: { type: string, enum: [web, employee_mobile, security_mobile] }
+              device_token: { type: string }
+    Role:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [name, permissions]
+            properties:
+              name: { type: string, maxLength: 80 }
+              description: { type: string, maxLength: 500 }
+              requires_mfa: { type: boolean }
+              permissions: { type: array, minItems: 1, items: { type: string } }
+  responses:
+    Session:
+      description: |
+        Tokens. While `next` is not `none`, the access token works only for the MFA and
+        logout endpoints. Browsers get the refresh token as a cookie, never in the body.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Session' }
+    Error:
+      description: Error envelope
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    NextCursor: { type: string, nullable: true }
+    ContactType: { type: string, enum: [mobile, email] }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, request_id]
+          properties:
+            code: { type: string, description: Stable and safe to compare }
+            message: { type: string, description: Text for people. It may change }
+            request_id: { type: string }
+            fields: { type: object, additionalProperties: { type: string } }
+    Session:
+      type: object
+      additionalProperties: false
+      required: [access_token, token_type, expires_at, next]
+      properties:
+        access_token: { type: string }
+        token_type: { type: string, enum: [Bearer] }
+        expires_at: { type: string, format: date-time }
+        next: { type: string, enum: [none, mfa_verify, mfa_enroll] }
+        refresh_token: { type: string }
+    Scope:
+      type: object
+      additionalProperties: false
+      required: [type, id]
+      properties:
+        type: { type: string, enum: [company, location, department, gate] }
+        id: { type: string, format: uuid }
+    Me:
+      type: object
+      additionalProperties: false
+      required: [id, display_name, employee_id, tenant, roles, permissions, device]
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string }
+        employee_id: { type: string, format: uuid, nullable: true }
+        tenant:
+          type: object
+          additionalProperties: false
+          required: [id, name, slug]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            slug: { type: string }
+        roles:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, name, tenant_wide, scopes]
+            properties:
+              key: { type: string }
+              name: { type: string }
+              tenant_wide: { type: boolean }
+              scopes: { type: array, items: { $ref: '#/components/schemas/Scope' } }
+        permissions: { type: array, items: { type: string } }
+        device:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [id, status]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [pending, active, revoked] }
+    UserSession:
+      type: object
+      additionalProperties: false
+      required: [id, client_type, device_id, ip_address, user_agent, created_at, last_seen_at, expires_at, current]
+      properties:
+        id: { type: string, format: uuid }
+        client_type: { type: string, enum: [web, employee_mobile, security_mobile] }
+        device_id: { type: string, format: uuid, nullable: true }
+        ip_address: { type: string, nullable: true }
+        user_agent: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        current: { type: boolean }
+    Role:
+      type: object
+      additionalProperties: false
+      required: [id, key, name, description, is_system, requires_mfa, permissions, user_count]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string }
+        name: { type: string }
+        description: { type: string }
+        is_system: { type: boolean }
+        requires_mfa: { type: boolean }
+        permissions: { type: array, items: { type: string } }
+        user_count: { type: integer }
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, display_name, status, employee_id, role_keys, has_mfa, last_login_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string }
+        status: { type: string, enum: [invited, active, suspended] }
+        employee_id: { type: string, format: uuid, nullable: true }
+        role_keys: { type: array, items: { type: string } }
+        has_mfa: { type: boolean }
+        last_login_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+    AuditEntry:
+      type: object
+      additionalProperties: false
+      required: [id, actor_type, actor_user_id, actor_name, action, resource_type, resource_id, request_id, ip_address, before, after, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        actor_type: { type: string, enum: [user, visitor, system, support] }
+        actor_user_id: { type: string, format: uuid, nullable: true }
+        actor_name: { type: string, nullable: true }
+        action: { type: string }
+        resource_type: { type: string }
+        resource_id: { type: string, format: uuid, nullable: true }
+        request_id: { type: string, nullable: true }
+        ip_address: { type: string, nullable: true }
+        before: { nullable: true, description: State before the change }
+        after: { nullable: true, description: State after the change }
+        created_at: { type: string, format: date-time }
+    Device:
+      type: object
+      additionalProperties: false
+      required: [id, name, platform, status, location_id, location_name, gate_ids, registered_by, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        platform: { type: string, enum: [ios, android, web] }
+        status: { type: string, enum: [pending, active, revoked] }
+        location_id: { type: string, format: uuid }
+        location_name: { type: string }
+        gate_ids: { type: array, items: { type: string, format: uuid } }
+        registered_by: { type: string }
+        created_at: { type: string, format: date-time }

@@ -1,0 +1,146 @@
+// Package config reads and validates settings from the environment.
+package config
+
+import (
+	"errors"
+	"fmt"
+	"net/netip"
+	"net/url"
+	"os"
+	"strconv"
+	"strings"
+)
+
+// Environment names.
+const (
+	Development = "development"
+	Production  = "production"
+)
+
+// Config holds every setting the binaries share. Fields that a binary does not use may
+// be empty; Load reports only what the named binary needs.
+type Config struct {
+	Environment    string
+	ListenAddress  string
+	DatabaseURL    string
+	RedisURL       string
+	JWTKeys        string
+	EncryptionKeys string
+	LookupKey      string
+	SecureCookies  bool
+	TrustedProxies []netip.Prefix
+	AllowedOrigins []string
+	AdminWebURL    string
+	PhoneRegion    string
+	SMTPAddress    string
+	SMTPUsername   string
+	SMTPPassword   string
+	SMTPFrom       string
+	SMSProvider    string
+}
+
+// Binary selects which settings are mandatory.
+type Binary int
+
+// The binaries that load a configuration.
+const (
+	API Binary = iota
+	Worker
+	Provision
+)
+
+// Load reads the environment and reports every problem at once.
+func Load(binary Binary) (*Config, error) {
+	var problems []error
+	require := func(name string) string {
+		value := os.Getenv(name)
+		if value == "" {
+			problems = append(problems, fmt.Errorf("%s is not set", name))
+		}
+		return value
+	}
+
+	c := &Config{
+		Environment:   optional("GATEPASS_ENV", Development),
+		ListenAddress: optional("GATEPASS_LISTEN", ":8080"),
+		AdminWebURL:   optional("GATEPASS_ADMIN_WEB_URL", "http://localhost:3000"),
+		PhoneRegion:   optional("GATEPASS_PHONE_REGION", "IN"),
+		SMTPAddress:   os.Getenv("GATEPASS_SMTP_ADDRESS"),
+		SMTPUsername:  os.Getenv("GATEPASS_SMTP_USERNAME"),
+		SMTPPassword:  os.Getenv("GATEPASS_SMTP_PASSWORD"),
+		SMTPFrom:      optional("GATEPASS_SMTP_FROM", "GatePass <no-reply@localhost>"),
+		SMSProvider:   os.Getenv("GATEPASS_SMS_PROVIDER"),
+	}
+	c.SecureCookies = c.Environment != Development
+
+	if c.Environment != Development && c.Environment != "staging" && c.Environment != Production {
+		problems = append(problems, fmt.Errorf("GATEPASS_ENV must be development, staging or production"))
+	}
+
+	// Each binary has its own database login. See ADR-0002.
+	switch binary {
+	case API:
+		c.DatabaseURL = require("GATEPASS_API_DATABASE_URL")
+		c.RedisURL = require("GATEPASS_REDIS_URL")
+		c.JWTKeys = require("GATEPASS_JWT_KEYS")
+	case Worker:
+		c.DatabaseURL = require("GATEPASS_WORKER_DATABASE_URL")
+		if c.SMTPAddress == "" {
+			problems = append(problems, errors.New("GATEPASS_SMTP_ADDRESS is not set"))
+		}
+		if c.Environment != Development && c.SMSProvider == "mailbox" {
+			problems = append(problems, errors.New("GATEPASS_SMS_PROVIDER=mailbox is for development only"))
+		}
+	case Provision:
+		c.DatabaseURL = require("GATEPASS_PLATFORM_DATABASE_URL")
+	}
+	c.EncryptionKeys = require("GATEPASS_ENCRYPTION_KEYS")
+	c.LookupKey = require("GATEPASS_LOOKUP_KEY")
+
+	for _, item := range list("GATEPASS_TRUSTED_PROXIES") {
+		prefix, err := netip.ParsePrefix(item)
+		if err != nil {
+			problems = append(problems, fmt.Errorf("GATEPASS_TRUSTED_PROXIES: %w", err))
+			continue
+		}
+		c.TrustedProxies = append(c.TrustedProxies, prefix)
+	}
+	for _, origin := range list("GATEPASS_ALLOWED_ORIGINS") {
+		u, err := url.Parse(origin)
+		if err != nil || u.Scheme == "" || u.Host == "" || u.Path != "" {
+			problems = append(problems, fmt.Errorf("GATEPASS_ALLOWED_ORIGINS: %q is not an origin", origin))
+			continue
+		}
+		c.AllowedOrigins = append(c.AllowedOrigins, origin)
+	}
+	if value := os.Getenv("GATEPASS_SECURE_COOKIES"); value != "" {
+		secure, err := strconv.ParseBool(value)
+		if err != nil {
+			problems = append(problems, errors.New("GATEPASS_SECURE_COOKIES must be true or false"))
+		} else if !secure && c.Environment == Production {
+			problems = append(problems, errors.New("GATEPASS_SECURE_COOKIES cannot be false in production"))
+		}
+		c.SecureCookies = secure
+	}
+	if len(problems) > 0 {
+		return nil, fmt.Errorf("configuration: %w", errors.Join(problems...))
+	}
+	return c, nil
+}
+
+func optional(name, fallback string) string {
+	if value := os.Getenv(name); value != "" {
+		return value
+	}
+	return fallback
+}
+
+func list(name string) []string {
+	var items []string
+	for item := range strings.SplitSeq(os.Getenv(name), ",") {
+		if item = strings.TrimSpace(item); item != "" {
+			items = append(items, item)
+		}
+	}
+	return items
+}

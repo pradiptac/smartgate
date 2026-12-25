@@ -1,0 +1,46 @@
+package config
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestLoadReportsEveryProblem(t *testing.T) {
+	t.Setenv("GATEPASS_ENV", "production")
+	t.Setenv("GATEPASS_SECURE_COOKIES", "false")
+	t.Setenv("GATEPASS_ALLOWED_ORIGINS", "https://ok.example, *")
+	t.Setenv("GATEPASS_TRUSTED_PROXIES", "everyone")
+	_, err := Load(API)
+	if err == nil {
+		t.Fatal("accepted")
+	}
+	for _, name := range []string{
+		"GATEPASS_API_DATABASE_URL", "GATEPASS_REDIS_URL", "GATEPASS_JWT_KEYS", "GATEPASS_ENCRYPTION_KEYS",
+		"GATEPASS_LOOKUP_KEY", "GATEPASS_SECURE_COOKIES", "GATEPASS_ALLOWED_ORIGINS", "GATEPASS_TRUSTED_PROXIES",
+	} {
+		if !strings.Contains(err.Error(), name) {
+			t.Errorf("%s is not reported", name)
+		}
+	}
+}
+
+func TestCookiesAreSecureOutsideDevelopment(t *testing.T) {
+	for _, name := range []string{"GATEPASS_API_DATABASE_URL", "GATEPASS_REDIS_URL", "GATEPASS_JWT_KEYS", "GATEPASS_ENCRYPTION_KEYS", "GATEPASS_LOOKUP_KEY"} {
+		t.Setenv(name, "x")
+	}
+	for environment, want := range map[string]bool{"development": false, "staging": true, "production": true} {
+		t.Setenv("GATEPASS_ENV", environment)
+		c, err := Load(API)
+		if err != nil || c.SecureCookies != want {
+			t.Errorf("%s: %v, %v", environment, c, err)
+		}
+	}
+}
+
+func TestDevelopmentMailboxIsRefusedInProduction(t *testing.T) {
+	t.Setenv("GATEPASS_ENV", "production")
+	t.Setenv("GATEPASS_SMS_PROVIDER", "mailbox")
+	if _, err := Load(Worker); err == nil || !strings.Contains(err.Error(), "GATEPASS_SMS_PROVIDER") {
+		t.Errorf("got %v", err)
+	}
+}
