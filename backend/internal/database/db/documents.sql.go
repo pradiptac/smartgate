@@ -243,14 +243,23 @@ SELECT d.id, d.visitor_id::uuid AS visitor_id, v.full_name AS visitor_name, d.do
        d.deleted_at, d.created_at, l.company_id, v.location_id,
        EXISTS (SELECT 1 FROM visitor_documents n
                WHERE n.tenant_id = d.tenant_id AND n.document_group_id = d.document_group_id
-                 AND n.version > d.version AND n.scan_status = 'clean') AS replaced
+                 AND n.version > d.version AND n.scan_status = 'clean') AS replaced,
+       (d.review_status = 'pending' OR d.review_status = 'verified' AND EXISTS (SELECT 1 FROM booking_attachments a
+               JOIN booking_visitors bv ON bv.tenant_id = a.tenant_id AND bv.id = a.booking_visitor_id AND bv.identity_review_status = 'pending'
+               JOIN visitor_bookings b ON b.tenant_id = bv.tenant_id AND b.id = bv.booking_id AND b.status IN ('pending_approval', 'approved')
+               WHERE a.tenant_id = d.tenant_id AND a.document_id = d.id))::boolean AS awaits_review
 FROM visitor_documents d
 JOIN visitors v ON v.tenant_id = d.tenant_id AND v.id = d.visitor_id
 LEFT JOIN locations l ON l.tenant_id = v.tenant_id AND l.id = v.location_id
 WHERE d.tenant_id = $1
   AND ($2::uuid IS NULL OR d.id = $2::uuid)
   AND ($3::uuid IS NULL OR d.visitor_id = $3::uuid)
-  AND ($4::boolean OR l.id = ANY ($5::uuid[]) OR l.company_id = ANY ($6::uuid[]))
+  AND ($4::boolean OR l.id = ANY ($5::uuid[]) OR l.company_id = ANY ($6::uuid[]) OR EXISTS (
+        SELECT 1 FROM booking_visitors bv
+        JOIN visitor_bookings b ON b.tenant_id = bv.tenant_id AND b.id = bv.booking_id
+        JOIN locations bl ON bl.tenant_id = b.tenant_id AND bl.id = b.location_id
+        WHERE bv.tenant_id = v.tenant_id AND bv.visitor_id = v.id
+          AND (bl.id = ANY ($5::uuid[]) OR bl.company_id = ANY ($6::uuid[]))))
 ORDER BY d.created_at DESC, d.id
 LIMIT $7
 `
@@ -284,9 +293,11 @@ type ListDocumentsRow struct {
 	CompanyID       *uuid.UUID
 	LocationID      *uuid.UUID
 	Replaced        bool
+	AwaitsReview    bool
 }
 
-// Without everywhere, only documents of visitors registered at the given places.
+// Without everywhere, only documents of visitors registered at the given places or with a
+// booking there.
 func (q *Queries) ListDocuments(ctx context.Context, arg ListDocumentsParams) ([]ListDocumentsRow, error) {
 	rows, err := q.db.Query(ctx, listDocuments,
 		arg.TenantID,
@@ -323,6 +334,7 @@ func (q *Queries) ListDocuments(ctx context.Context, arg ListDocumentsParams) ([
 			&i.CompanyID,
 			&i.LocationID,
 			&i.Replaced,
+			&i.AwaitsReview,
 		); err != nil {
 			return nil, err
 		}
@@ -340,11 +352,20 @@ SELECT d.id, d.visitor_id::uuid AS visitor_id, v.full_name AS visitor_name, d.ve
 FROM visitor_documents d
 JOIN visitors v ON v.tenant_id = d.tenant_id AND v.id = d.visitor_id
 LEFT JOIN locations l ON l.tenant_id = v.tenant_id AND l.id = v.location_id
-WHERE d.tenant_id = $1 AND d.review_status = 'pending' AND d.scan_status = 'clean' AND d.deleted_at IS NULL
+WHERE d.tenant_id = $1 AND d.scan_status = 'clean' AND d.deleted_at IS NULL
+  AND (d.review_status = 'pending' OR d.review_status = 'verified' AND EXISTS (SELECT 1 FROM booking_attachments a
+               JOIN booking_visitors bv ON bv.tenant_id = a.tenant_id AND bv.id = a.booking_visitor_id AND bv.identity_review_status = 'pending'
+               JOIN visitor_bookings b ON b.tenant_id = bv.tenant_id AND b.id = bv.booking_id AND b.status IN ('pending_approval', 'approved')
+               WHERE a.tenant_id = d.tenant_id AND a.document_id = d.id))
   AND NOT EXISTS (SELECT 1 FROM visitor_documents n
                   WHERE n.tenant_id = d.tenant_id AND n.document_group_id = d.document_group_id
                     AND n.version > d.version AND n.scan_status = 'clean')
-  AND ($2::boolean OR l.id = ANY ($3::uuid[]) OR l.company_id = ANY ($4::uuid[]))
+  AND ($2::boolean OR l.id = ANY ($3::uuid[]) OR l.company_id = ANY ($4::uuid[]) OR EXISTS (
+        SELECT 1 FROM booking_visitors bv
+        JOIN visitor_bookings b ON b.tenant_id = bv.tenant_id AND b.id = bv.booking_id
+        JOIN locations bl ON bl.tenant_id = b.tenant_id AND bl.id = b.location_id
+        WHERE bv.tenant_id = v.tenant_id AND bv.visitor_id = v.id
+          AND (bl.id = ANY ($3::uuid[]) OR bl.company_id = ANY ($4::uuid[]))))
   AND ($5::timestamptz IS NULL
        OR (d.uploaded_at, d.id) > ($5::timestamptz, $6::uuid))
 ORDER BY d.uploaded_at, d.id
@@ -372,7 +393,8 @@ type ListDocumentsToReviewRow struct {
 	LocationName *string
 }
 
-// The oldest first, and only the newest version of each.
+// The oldest first, and only the newest version of each. A document that was verified
+// before a visit was booked waits again: a review counts for the visits of its time.
 func (q *Queries) ListDocumentsToReview(ctx context.Context, arg ListDocumentsToReviewParams) ([]ListDocumentsToReviewRow, error) {
 	rows, err := q.db.Query(ctx, listDocumentsToReview,
 		arg.TenantID,

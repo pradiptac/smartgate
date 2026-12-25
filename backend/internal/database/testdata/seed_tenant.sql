@@ -56,13 +56,14 @@ BEGIN
     INSERT INTO visitor_categories (tenant_id, name) VALUES (t, 'Guest') RETURNING id INTO cat;
     INSERT INTO visitor_restrictions (tenant_id, visitor_id, restriction_type, reason, created_by) VALUES (t, vis, 'watch', 'Test', usr);
 
-    INSERT INTO visitor_bookings (tenant_id, visitor_id, employee_id, location_id, category_id, source, purpose, scheduled_start, status, submitted_at, decided_at)
-        VALUES (t, vis, emp, loc, cat, 'online', 'Meeting', now(), 'approved', now(), now()) RETURNING id INTO bk;
+    INSERT INTO visitor_bookings (tenant_id, visitor_id, employee_id, location_id, category_id, source, purpose, scheduled_start, scheduled_end, status, submitted_at, decided_at)
+        VALUES (t, vis, emp, loc, cat, 'online', 'Meeting', now(), now() + interval '1 hour', 'approved', now(), now()) RETURNING id INTO bk;
     INSERT INTO booking_visitors (tenant_id, booking_id, visitor_id, is_primary) VALUES (t, bk, vis, true) RETURNING id INTO bv;
-    INSERT INTO booking_approvals (tenant_id, booking_id, approver_employee_id) VALUES (t, bk, emp);
+    INSERT INTO booking_approvals (tenant_id, booking_id, approver_employee_id, expires_at) VALUES (t, bk, emp, now() + interval '1 day');
     INSERT INTO booking_status_history (tenant_id, booking_id, to_status) VALUES (t, bk, 'approved');
     INSERT INTO booking_attachments (tenant_id, booking_visitor_id, document_id) VALUES (t, bv, doc);
-    INSERT INTO booking_reschedule_requests (tenant_id, booking_id, requested_by, proposed_start) VALUES (t, bk, 'visitor', now());
+    INSERT INTO booking_reschedule_requests (tenant_id, booking_id, requested_by, previous_start, previous_end, proposed_start, proposed_end)
+        VALUES (t, bk, 'visitor', now(), now() + interval '1 hour', now(), now() + interval '2 hours');
     INSERT INTO pass_templates (tenant_id, name) VALUES (t, 'Template') RETURNING id INTO tpl;
     INSERT INTO pass_template_versions (tenant_id, template_id, version, layout) VALUES (t, tpl, 1, '{}') RETURNING id INTO ver;
     INSERT INTO visitor_passes (tenant_id, booking_id, booking_visitor_id, template_version_id, pass_number, token_hash, valid_from, valid_until)

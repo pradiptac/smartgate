@@ -90,6 +90,7 @@ type BookingApproval struct {
 	Comment            *string
 	DecidedAt          *time.Time
 	CreatedAt          time.Time
+	ExpiresAt          time.Time
 }
 
 type BookingAttachment struct {
@@ -106,12 +107,14 @@ type BookingRescheduleRequest struct {
 	RequestedBy       string
 	RequestedByUserID *uuid.UUID
 	ProposedStart     time.Time
-	ProposedEnd       *time.Time
+	ProposedEnd       time.Time
 	Reason            *string
 	Status            string
 	DecidedBy         *uuid.UUID
 	DecidedAt         *time.Time
 	CreatedAt         time.Time
+	PreviousStart     time.Time
+	PreviousEnd       time.Time
 }
 
 type BookingStatusHistory struct {
@@ -123,6 +126,7 @@ type BookingStatusHistory struct {
 	ChangedBy  *uuid.UUID
 	Reason     *string
 	CreatedAt  time.Time
+	Position   *int64
 }
 
 type BookingVisitor struct {
@@ -739,7 +743,7 @@ type VisitorBooking struct {
 	Purpose         string
 	Notes           *string
 	ScheduledStart  time.Time
-	ScheduledEnd    *time.Time
+	ScheduledEnd    time.Time
 	Status          string
 	PublicTokenHash []byte
 	CreatedBy       *uuid.UUID

@@ -136,6 +136,13 @@ func (d *DB) ResolveTenant(ctx context.Context, slug string) (Tenant, bool, erro
 // IsNotFound reports whether a query that expects one row found none.
 func IsNotFound(err error) bool { return errors.Is(err, pgx.ErrNoRows) }
 
+// IsCheckViolation reports whether a write broke the named rule, which can be a check
+// constraint or a rule that a trigger enforces.
+func IsCheckViolation(err error, constraint string) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23514" && pgErr.ConstraintName == constraint
+}
+
 // IsUniqueViolation reports whether a write broke the named unique constraint or index.
 func IsUniqueViolation(err error, constraint string) bool {
 	var pgErr *pgconn.PgError

@@ -35,8 +35,8 @@ FROM visitor_contacts WHERE tenant_id = @tenant_id AND visitor_id = ANY (@visito
 ORDER BY is_primary DESC, contact_type;
 
 -- name: ListVisitors :many
--- Without everywhere, only visitors registered at the given places. A contact is found by
--- its hash, so it must match as a whole.
+-- Without everywhere, only visitors registered at the given places or with a booking there.
+-- A contact is found by its hash, so it must match as a whole.
 SELECT v.id, v.full_name, o.name AS organization, v.location_id, l.name AS location_name, l.company_id,
        v.created_at, p.object_key AS photo_key
 FROM visitors v
@@ -50,7 +50,12 @@ WHERE v.tenant_id = @tenant_id AND v.status = 'active'
   AND (sqlc.narg(contact_hmac)::bytea IS NULL OR EXISTS (
         SELECT 1 FROM visitor_contacts c
         WHERE c.tenant_id = v.tenant_id AND c.visitor_id = v.id AND c.lookup_hmac = sqlc.narg(contact_hmac)::bytea))
-  AND (@everywhere::boolean OR l.id = ANY (@in_locations::uuid[]) OR l.company_id = ANY (@in_companies::uuid[]))
+  AND (@everywhere::boolean OR l.id = ANY (@in_locations::uuid[]) OR l.company_id = ANY (@in_companies::uuid[]) OR EXISTS (
+        SELECT 1 FROM booking_visitors bv
+        JOIN visitor_bookings b ON b.tenant_id = bv.tenant_id AND b.id = bv.booking_id
+        JOIN locations bl ON bl.tenant_id = b.tenant_id AND bl.id = b.location_id
+        WHERE bv.tenant_id = v.tenant_id AND bv.visitor_id = v.id
+          AND (bl.id = ANY (@in_locations::uuid[]) OR bl.company_id = ANY (@in_companies::uuid[]))))
   AND (sqlc.narg(after_name)::text IS NULL
        OR (lower(v.full_name), v.id) > (lower(sqlc.narg(after_name)::text), sqlc.narg(after_id)::uuid))
 ORDER BY lower(v.full_name), v.id
@@ -67,7 +72,12 @@ SELECT m.id, m.same_mobile, m.same_email, m.same_name FROM (
     FROM visitors v
     LEFT JOIN locations l ON l.tenant_id = v.tenant_id AND l.id = v.location_id
     WHERE v.tenant_id = @tenant_id AND v.status = 'active'
-      AND (@everywhere::boolean OR l.id = ANY (@in_locations::uuid[]) OR l.company_id = ANY (@in_companies::uuid[]))
+      AND (@everywhere::boolean OR l.id = ANY (@in_locations::uuid[]) OR l.company_id = ANY (@in_companies::uuid[]) OR EXISTS (
+            SELECT 1 FROM booking_visitors bv
+            JOIN visitor_bookings b ON b.tenant_id = bv.tenant_id AND b.id = bv.booking_id
+            JOIN locations bl ON bl.tenant_id = b.tenant_id AND bl.id = b.location_id
+            WHERE bv.tenant_id = v.tenant_id AND bv.visitor_id = v.id
+              AND (bl.id = ANY (@in_locations::uuid[]) OR bl.company_id = ANY (@in_companies::uuid[]))))
 ) m
 WHERE m.same_mobile OR m.same_email OR m.same_name
 ORDER BY (m.same_mobile OR m.same_email) DESC, m.same_name DESC, lower(m.full_name), m.id
