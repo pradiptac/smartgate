@@ -1,0 +1,28 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+coverage/
+
+# Go
+backend/bin/
+
+# Next.js
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Expo
+.expo/
+dist/
+expo-env.d.ts
+/apps/*/ios
+/apps/*/android
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
