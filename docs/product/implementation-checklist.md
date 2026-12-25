@@ -67,18 +67,38 @@ Left out on purpose:
 - Merging two records of the same person. Nothing in the plan asks for it.
 - Deleting visitor records. Their date is recorded; the job comes with Phase 9.
 
+## Phase 4: booking and approval (Prompt 6)
+
+- [x] Public booking: location, person to meet, time, purpose, people who come along
+- [x] Verified mobile number or email address, used for one booking
+- [x] Identity document with the booking or later. Types of visit can do without
+- [x] Privacy notice of the organization, accepted before anything is sent
+- [x] Approve or decline with a comment, by the person to meet only
+- [x] Administrators answer, with a reason, when the person to meet cannot
+- [x] Cancel and move, by the visitor, the host and reception
+- [x] A page where the visitor follows the visit, without an account
+- [x] Invitations by employees, and visits booked at the desk
+- [x] Messages by email or text through the outbox, with a reminder before the visit
+- [x] Requests expire, and visits where nobody came are closed
+- [x] Every action tried in every state, and decisions tried in parallel
+- [x] Screens for visitors, hosts, reception and the booking rules
+
+Left out on purpose:
+
+- A screen for types of visit. The API reads them; until there is a screen they are added
+  in the database.
+- Checking the restriction list. It comes with its own screens in Phase 6.
+- Pushing requests to a phone. Hosts get an email until the employee app is built (Phase 7).
+
 ## Later phases
 
-- [ ] Phase 4: booking and approval (Prompt 6).
-  - A request for somebody who has since become inactive must go to the fallback queue
-  - Take a visitor's uploads into their record, or they are deleted after a day
-  - A document must not be deleted before the visit it was uploaded for
-  - A receptionist must reach visitors who have a booking at their location, wherever they
-    were registered
-  - Identity is reviewed for each booking: an older review does not count
-- [ ] Phase 5: passes and QR (Prompt 7). Decide what happens to passes for a location that is
-      deactivated
+- [ ] Phase 5: passes and QR (Prompt 7)
+  - Decide what happens to passes for a location that is deactivated
+  - Cancelling or moving a visit must revoke its passes
 - [ ] Phase 6: reception and gates (Prompt 8), with the emergency register
+  - A visit cannot be cancelled or moved once somebody is inside
+  - Leaving completes the visit. Until then, visits without an entry end as "nobody came"
+  - Check the restriction list when a visitor books and at the gate
 - [ ] Phase 7: full portals and apps (Prompts 9 to 12)
 - [ ] Phase 8: reports, billing
 - [ ] Phase 9: hardening and deployment. Write `docs/operations/backup-recovery.md` and

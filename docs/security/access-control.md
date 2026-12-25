@@ -28,8 +28,14 @@ The exact lists are in `backend/internal/rbac/permissions.go`. Tenants can add r
 - Someone whose role is limited to a location sees every employee who works there, but can
   change only those who work nowhere else.
 - Someone whose role is limited to a location registers visitors there, and sees only the
-  visitors registered there. Mobile numbers and email addresses are complete only for people
+  visitors who were registered there or have a booking there. Mobile numbers and email addresses are complete only for people
   who may change the visitor.
 - An invitation goes to one address, and only that address signs in. Changing it ends the
   person's sessions.
+- Only the person to meet answers a request. Reception cannot, whatever its role covers. An
+  administrator can answer in their place, has to say why, and is recorded as doing so.
+- Moving a visit asks the person to meet again, unless they moved it themselves.
+- The meeting employee sees whether identity was verified, never the document.
+- Whoever has the link to a booking can follow, move and cancel it and add a document. They
+  never see a name of a visitor, a contact or a document.
 - Every change is in the audit log with who, what, before and after.

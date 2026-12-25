@@ -6,14 +6,21 @@ counsel before launch.
 
 | Data | Kept | Then |
 | --- | --- | --- |
-| Identity documents | 90 days after upload. Administrators can change it under Organization | The file is deleted. The record of its type, versions and decisions stays |
+| Identity documents | 90 days after upload, or until the visit has ended if that is later. Administrators can change it under Organization | The file is deleted. The record of its type, versions and decisions stays |
 | Uploads that were never finished, or not used for a booking | 1 day | Deleted |
 | Infected, damaged or wrong files | Not at all | Deleted right after the check |
 | Visitor details and photograph | 365 days, recorded with the visitor | **Not deleted automatically yet** (Phase 9) |
 | A replaced photograph | Not at all | Deleted within seconds |
+| Bookings, their purpose and comments | No limit yet | To decide with the legal review |
 | Audit log | No limit yet | To decide with the legal review |
 
 A changed period applies to documents that are uploaded afterwards.
+
+## Telling the visitor
+
+Administrators write a privacy notice under Organization. Visitors accept it before they send
+a request or a document, and GatePass records which version they accepted and when. Without a
+notice, nothing is asked. GatePass supplies no text: what it must say is a legal question.
 
 ## Collecting less
 

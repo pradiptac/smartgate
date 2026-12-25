@@ -20,3 +20,5 @@ belongs to a later phase and the risk is not yet mitigated.
 | R13 | Evacuation register unavailable in an outage | L | Critical | Show data age, printed fallback procedure | Open, Phase 8 |
 | R14 | Personal data kept too long | M | High | Documents are deleted on time. Visitor records have a date but no job yet | Partly, Phase 3. Rest in Phase 9. Needs legal review |
 | R15 | Malware scanner down, so documents cannot be reviewed | M | Medium | Files wait and are tried again for about half a day. Reception can look at the original | Phase 3. Alert on it in Phase 9 |
+| R16 | Link to a booking forwarded or found | M | Medium | It can move, cancel or add a document, and shows no names of visitors, contacts or files. Moving needs a new approval | Phase 4. Residual: somebody with the link can cancel the visit |
+| R17 | Hosts flooded with false requests | M | Medium | Verified contact for every request, 30 requests an hour per address, online booking can be turned off | Phase 4. CAPTCHA still to decide |

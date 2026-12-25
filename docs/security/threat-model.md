@@ -2,7 +2,7 @@
 
 Covers what is built: sign-in, access control, visitor contact verification, messages and
 tenant isolation, organization and employee management,
-visitors and their documents ([details](document-security.md)). Passes and gates are added
+visitors and their documents ([details](document-security.md)), booking and approval. Passes and gates are added
 with their phases. Open risks are in
 the [risk register](risk-register.md).
 
@@ -22,10 +22,16 @@ the [risk register](risk-register.md).
 | Visitor | Swap a file after its check | Checksum, and a final key without upload link | `document_test.go` |
 | Anyone with an old link | See an identity document | Links end after a minute and are not cached | `document_test.go`, `storage_test.go` |
 | Curious employee | Look through identity documents | Permission and location scope, every look recorded | `document_test.go` |
+| Employee or receptionist | Approve a visit to somebody else | Only the person to meet answers, checked in the API and by the database. An override needs a permission and a reason | `booking_test.go` |
+| Two people | Give two answers to one request at once | The booking is locked while it is decided. An answer names the request it is about | `booking_test.go` |
+| Visitor | Get a time approved, then change it | A move asks the host again | `booking_test.go`, `visitor.spec.ts` |
+| Anyone | Guess the link to a booking | 256-bit token, only its hash is stored, limits per address, the same answer for every wrong link | `booking_test.go` |
 | Holder of a database copy | Use tokens or codes from it | Hashes only; pending messages are encrypted | `auth_test.go`, `visitor_test.go` |
 
 ## Known limits
 
+- Blocked visitors can still book: restrictions exist in the database but nothing checks them
+  yet.
 - Verification codes are limited to 30 an hour from one address. A busy reception desk that
   verifies every visitor shares that limit with the visitors on its network.
 - An attacker inside the 10-second grace period can use a stolen refresh token once

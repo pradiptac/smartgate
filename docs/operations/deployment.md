@@ -33,7 +33,7 @@ API and worker refuse to start with it.
 1. Run `/migrate up` as a one-off job. Two at once are safe: one waits.
 2. Start `/api` and `/worker` from the same image.
 3. Start the web apps with `GATEPASS_API_ORIGIN` set to the API's internal address, and
-   reception with `GATEPASS_STORAGE_ORIGIN` set to where browsers reach the files. For Amazon
+   reception and the visitor app with `GATEPASS_STORAGE_ORIGIN` set to where browsers reach the files. For Amazon
    S3 that is `https://<bucket>.s3.<region>.amazonaws.com`.
 4. Create a customer: `/provision tenant -slug acme -name "Acme" -admin-name "..." -admin-email "..."`.
 
@@ -48,6 +48,10 @@ All settings are listed in [.env.example](../../.env.example). For production:
 - To rotate a key, put the new one first and keep the old one until nothing uses it: 10
   minutes for `GATEPASS_JWT_KEYS`. Nothing re-encrypts stored values yet, so keep old
   `GATEPASS_ENCRYPTION_KEYS`.
+- `GATEPASS_VISITOR_WEB_URL` and `GATEPASS_ADMIN_WEB_URL` are the public addresses of those
+  apps. Links in messages start with them.
+- Never change `GATEPASS_LOOKUP_KEY`: visitors would no longer be found by their number, and
+  links in new messages would not open earlier bookings.
 - `GATEPASS_CLAMAV_ADDRESS` is required. The worker does not start without it.
 - `GATEPASS_TRUSTED_PROXIES` must list the web apps and load balancer, and nothing wider.
   Otherwise rate limits see one address for everybody, or an address that callers invent.

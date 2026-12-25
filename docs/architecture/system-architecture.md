@@ -1,6 +1,6 @@
 # System architecture
 
-What exists after Phase 3. The target is blueprint sections 4, 10, 12 and 13; the reasons
+What exists after Phase 4. The target is blueprint sections 4, 10, 12 and 13; the reasons
 are in the [decision records](../decisions).
 
 ```text
@@ -22,7 +22,8 @@ are in the [decision records](../decisions).
 - **`api`** is stateless. **`worker`** claims events from `outbox_events` with a lease, so
   several can run and a crashed one loses nothing. A message can go out twice, never zero
   times, unless it expires or fails eight times. One loop sends messages and another checks
-  and deletes files, so a scan never delays a sign-in code.
+  and deletes files, so a scan never delays a sign-in code. Reminders, the
+  expiry of requests and the end of a visit are events with a time, not nightly jobs.
 - **`migrate`** and **`provision`** run when needed, with their own database logins.
 
 ## Backend
@@ -41,7 +42,7 @@ carry the request ID that appears in the logs.
 | Package | Holds |
 | --- | --- |
 | `packages/api-client` | Types generated from `openapi.yaml`, error handling, the session |
-| `packages/web-ui` | Sign-in, page header and navigation, account page, form controls, theme, security headers |
+| `packages/web-ui` | Sign-in, page header and navigation, account page, form controls, uploads, times at a location, theme, security headers |
 | `packages/design-tokens` | Colours shared with the mobile apps |
 
 - The access token lives in memory. After a reload the session is renewed from the
@@ -49,6 +50,10 @@ carry the request ID that appears in the logs.
 - `src/proxy.ts` adds a content security policy with a new nonce for each page. Pages are
   therefore rendered per request and cannot be cached by a CDN; static files can. Only apps
   that handle files may connect to the storage.
+- A visitor follows a booking at `/{tenant}/booking#{token}`. The token is behind the `#`, so
+  the web server never sees it ([ADR-0008](../decisions/ADR-0008-booking-and-approval.md)).
+- Times of a visit are entered and shown as clocks show them at the location, wherever the
+  reader is.
 - Forms that edit records in `admin-web` use React Hook Form and Zod. The server checks
   everything again, and its errors appear beside the field. Sign-in forms use native
   validation, which keeps the visitor page small.

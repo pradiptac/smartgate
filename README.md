@@ -1,9 +1,9 @@
 # GatePass 360
 
-Visitor management and digital gate passes for organizations. Phases 1 to 3 of the
-plan are built: sign-in, access control, the organization and its employees, and visitors
-with their identity documents. Booking, passes and gate scanning come next; see the
-[checklist](docs/product/implementation-checklist.md).
+Visitor management and digital gate passes for organizations. Phases 1 to 4 of the
+plan are built: sign-in, access control, the organization and its employees, visitors with
+their identity documents, and booking and approving visits. Passes and gate scanning come
+next; see the [checklist](docs/product/implementation-checklist.md).
 
 ## Run it
 
@@ -16,12 +16,13 @@ make worker                  # in another
 pnpm install && pnpm dev     # in a third
 ```
 
-| Open                       | For                                                                         |
-| -------------------------- | --------------------------------------------------------------------------- |
-| http://localhost:3000      | Administration. Organization `demo`, `hr@demo.example`, `gatepass-demo-1`   |
-| http://localhost:3001      | Reception. Organization `demo`, `reception@demo.example`, `gatepass-demo-1` |
-| http://localhost:3002/demo | Visitors                                                                    |
-| http://localhost:8025      | Every email and text message the system sends                               |
+| Open                         | For                                                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| http://localhost:3000        | Administration. Organization `demo`, `hr@demo.example`, `gatepass-demo-1`                |
+| http://localhost:3000/visits | A host who answers requests. Organization `demo`, `asha@demo.example`, `gatepass-demo-1` |
+| http://localhost:3001        | Reception. Organization `demo`, `reception@demo.example`, `gatepass-demo-1`              |
+| http://localhost:3002/demo   | Visitors                                                                                 |
+| http://localhost:8025        | Every email and text message the system sends                                            |
 
 The administrator, `admin@demo.example`, has no password yet: open the invitation in the
 mailbox. For a mobile app, copy `apps/employee-mobile/.env.example` to `.env`, enter your
@@ -31,7 +32,7 @@ Uploaded files are checked for malware. Without a scanner, only the harmless EIC
 is found. For real scans, run `docker compose --profile scanner up -d --wait` and set
 `GATEPASS_CLAMAV_ADDRESS=localhost:3310` in `.env`.
 
-If you have an older `.env`, copy the new storage settings from `.env.example`.
+If you have an older `.env`, copy the new settings from `.env.example`.
 
 ## Test it
 

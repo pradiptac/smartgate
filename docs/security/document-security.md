@@ -12,7 +12,7 @@ How identity documents and photographs are protected. The reasons for the design
 | No malware | Quarantine until the scanner says clean. Infected files are deleted | `TestMalwareIsNeverShown`, `reception.spec.ts` with real ClamAV |
 | A scanner that is down lets nothing through | An error is never clean | `TestScannerOutage`, `malware_test.go` |
 | What was checked is what is shown | Checksum, and a final key that no upload link knows | `TestFileCannotBeSwappedAfterTheUpload` |
-| A visitor reaches only their own uploads | The verified contact owns the upload | `TestVisitorUploadsDocuments` |
+| A visitor reaches only their own uploads | The verified contact or the link to the booking owns the upload. Nobody can read it back | `TestVisitorUploadsDocuments`, `booking_test.go` |
 | Photographs carry nothing hidden | Decoded and written again | `TestVisitorPhoto` |
 
 ## Who may do what
@@ -23,8 +23,8 @@ How identity documents and photographs are protected. The reasons for the design
 | Visitor with a verified contact | Own, for a booking | No | No |
 | HR, Security, Auditor, Employee | No | No | No |
 
-A receptionist who is limited to a location sees the visitors registered there and their
-documents. Access through a booking at another location comes with Phase 4.
+A receptionist who is limited to a location sees the visitors who were registered there or
+have a booking there, and their documents. Identity is reviewed again for every visit.
 
 ## Known limits
 
