@@ -1,13 +1,21 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
-import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
+import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Dialog, Field, Problem, Select, useAction, useCan } from "@gatepass/web-ui";
+import {
+  Button,
+  Dialog,
+  documentNames,
+  Problem,
+  sendFile,
+  UploadForm,
+  useCan,
+} from "@gatepass/web-ui";
 
-import { day, documentNames } from "./labels";
+import { day } from "./labels";
 import { Review } from "./review";
 
 type Document = Schemas["VisitorDocument"];
@@ -35,6 +43,7 @@ export function Documents({ visitor }: { visitor: Schemas["Visitor"] }) {
     await Promise.all([
       queries.invalidateQueries({ queryKey: ["documents", visitor.id] }),
       queries.invalidateQueries({ queryKey: ["documents-to-review"] }),
+      queries.invalidateQueries({ queryKey: ["visits"] }),
     ]);
   };
   return (
@@ -132,7 +141,7 @@ export function Documents({ visitor }: { visitor: Schemas["Visitor"] }) {
 
 function Open({ document, onOpen }: { document: Document; onOpen: (document: Document) => void }) {
   if (document.scan_status !== "clean" || document.deleted_at) return null;
-  const toReview = document.review_status === "pending" && !document.replaced;
+  const toReview = document.awaits_review;
   return (
     <Button look={toReview ? "primary" : "quiet"} onClick={() => onOpen(document)}>
       {toReview ? "Review" : "Open"}
@@ -173,6 +182,9 @@ function Standing({ document }: { document: Document }) {
             Verified by {last.reviewer_name} on {day(last.created_at)}
           </span>
         )}
+        {last?.decision === "verified" && document.awaits_review && (
+          <span className="block">Check it again for the next visit</span>
+        )}
         {last?.decision === "rejected" && (
           <span className="text-danger">
             Rejected by {last.reviewer_name} on {day(last.created_at)}: {last.reason}
@@ -182,37 +194,6 @@ function Standing({ document }: { document: Document }) {
       {kept && <p className="text-sm text-muted">{kept}</p>}
     </>
   );
-}
-
-const MAX_BYTES = 10 * 1024 * 1024;
-const accepted: Schemas["DocumentMimeType"][] = ["application/pdf", "image/jpeg", "image/png"];
-const isAccepted = (type: string): type is Schemas["DocumentMimeType"] =>
-  (accepted as string[]).includes(type);
-
-/** Sends a file straight to the storage and reports how much of it has arrived. */
-function sendFile(
-  { url, method, headers }: Schemas["DocumentUpload"]["upload"],
-  file: File,
-  onProgress: (share: number) => void,
-) {
-  // fetch cannot report progress.
-  return new Promise<void>((resolve, reject) => {
-    const request = new XMLHttpRequest();
-    const fail = () =>
-      reject(
-        new ApiError(
-          0,
-          "UPLOAD_FAILED",
-          "The file didn't arrive. Check your connection and retry.",
-        ),
-      );
-    request.upload.onprogress = (event) => onProgress(event.loaded / event.total);
-    request.onload = () => (request.status < 300 ? resolve() : fail());
-    request.onerror = request.onabort = fail;
-    request.open(method, url);
-    for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
-    request.send(file);
-  });
 }
 
 function Upload({
@@ -225,99 +206,24 @@ function Upload({
   onDone: () => Promise<void>;
 }) {
   const { session } = useSession();
-  const [progress, setProgress] = useState<number>();
-  const [problems, setProblems] = useState<{ type?: string; file?: string }>({});
-  const upload = useAction(
-    async (document_type: Schemas["DocumentType"], mime_type: string, file: File) => {
-      setProgress(0);
-      try {
+  return (
+    <UploadForm
+      type={replaces?.document_type}
+      send={async ({ announce, file }, onProgress) => {
         const started = await unwrap(
           session.api.POST("/reception/visitors/{id}/documents", {
             params: { path: { id: visitorId } },
-            body: {
-              document_type,
-              mime_type: mime_type as Schemas["DocumentMimeType"],
-              file_size_bytes: file.size,
-              ...(replaces && { replaces: replaces.id }),
-            },
+            body: { ...announce, ...(replaces && { replaces: replaces.id }) },
           }),
         );
-        await sendFile(started.upload, file, setProgress);
+        await sendFile(started.upload, file, onProgress);
         await unwrap(
           session.api.POST("/reception/documents/{id}/complete", {
             params: { path: { id: started.id } },
           }),
         );
         await onDone();
-      } finally {
-        setProgress(undefined);
-      }
-    },
-  );
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    const type = replaces?.document_type ?? String(values.get("document_type"));
-    const file = values.get("file") as File;
-    const found = {
-      type: type ? undefined : "Choose a type of document.",
-      file: !file.size
-        ? "Choose a file."
-        : !isAccepted(file.type)
-          ? "Choose a PDF, JPEG or PNG file."
-          : file.size > MAX_BYTES
-            ? "Choose a file of at most 10 MB."
-            : undefined,
-    };
-    setProblems(found);
-    if (!found.type && !found.file) {
-      void upload.run(type as Schemas["DocumentType"], file.type, file);
-    }
-  };
-  return (
-    <form noValidate onSubmit={submit} className="grid gap-5">
-      <Problem error={upload.error} />
-      {!replaces && (
-        <Select
-          label="Type of document"
-          hint="Hide all but the last four digits of an Aadhaar number before you scan it."
-          name="document_type"
-          defaultValue=""
-          problem={problems.type}
-        >
-          <option value="">Choose one</option>
-          {Object.entries(documentNames).map(([type, name]) => (
-            <option key={type} value={type}>
-              {name}
-            </option>
-          ))}
-        </Select>
-      )}
-      <Field
-        label="File"
-        hint="PDF, JPEG or PNG, at most 10 MB."
-        name="file"
-        type="file"
-        accept={accepted.join()}
-        problem={problems.file}
-      />
-      {progress !== undefined && (
-        <div>
-          <label htmlFor="upload-progress">
-            {progress < 1 ? "Uploading" : "Checking the file"}
-          </label>
-          <progress
-            id="upload-progress"
-            value={progress}
-            className="mt-1 block h-3 w-full appearance-none overflow-hidden rounded-full bg-concrete [&::-moz-progress-bar]:bg-green [&::-webkit-progress-bar]:bg-concrete [&::-webkit-progress-value]:bg-green"
-          />
-        </div>
-      )}
-      <div>
-        <Button type="submit" busy={upload.busy}>
-          Upload
-        </Button>
-      </div>
-    </form>
+      }}
+    />
   );
 }

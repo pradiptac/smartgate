@@ -10,6 +10,7 @@ import {
   Button,
   buttonLook,
   Dialog,
+  documentNames,
   Field,
   Problem,
   useAction,
@@ -17,9 +18,7 @@ import {
   useForm,
 } from "@gatepass/web-ui";
 
-import { documentNames } from "./labels";
-
-/** What the review window needs to know. A document from the queue is always undecided. */
+/** What the review window needs to know. A document from the queue always waits. */
 interface Reviewable {
   id: string;
   visitor_name: string;
@@ -27,6 +26,7 @@ interface Reviewable {
   version: number;
   review_status?: Schemas["ReviewStatus"];
   replaced?: boolean;
+  awaits_review?: boolean;
 }
 
 /** Shows a document and takes the decision about it. Opening it is recorded. */
@@ -70,7 +70,7 @@ export function Review({
           <form onSubmit={reject.onSubmit} className="grid gap-5">
             <Field
               label="Why do you reject it?"
-              hint="Reception sees this next to the document, for example: the name can't be read."
+              hint="The visitor sees this and can send another, for example: the name can't be read."
               name="reason"
               maxLength={300}
               autoComplete="off"
@@ -88,7 +88,7 @@ export function Review({
           </form>
         ) : (
           <div className="flex flex-wrap gap-3">
-            {open && status === "pending" && (
+            {open && (status === "pending" || document.awaits_review) && (
               <Button busy={verify.busy} onClick={() => void verify.run()}>
                 Verify
               </Button>
@@ -244,6 +244,7 @@ export function ReviewQueue() {
           onDecided={async () => {
             await queries.invalidateQueries({ queryKey: ["documents-to-review"] });
             await queries.invalidateQueries({ queryKey: ["documents", opened.visitor_id] });
+            await queries.invalidateQueries({ queryKey: ["visits"] });
           }}
         />
       )}

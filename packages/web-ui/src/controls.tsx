@@ -68,6 +68,43 @@ export function Field({
   );
 }
 
+/** A field for text of several lines. */
+export function TextArea({
+  label,
+  hint,
+  problem,
+  ...props
+}: ComponentProps<"textarea"> & { label: string; hint?: ReactNode; problem?: string }) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="font-semibold">
+        {label}
+      </label>
+      {hint && (
+        <p id={`${id}-hint`} className="text-sm text-muted">
+          {hint}
+        </p>
+      )}
+      <textarea
+        rows={6}
+        {...props}
+        id={id}
+        aria-invalid={problem ? true : undefined}
+        aria-describedby={
+          [hint && `${id}-hint`, problem && `${id}-problem`].filter(Boolean).join(" ") || undefined
+        }
+        className="mt-1.5 block w-full rounded-lg border border-muted bg-card px-3 py-2 text-base aria-invalid:border-danger"
+      />
+      {problem && (
+        <p id={`${id}-problem`} className="mt-1 text-sm text-danger">
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** A search field that waits for a pause in the typing. */
 export function SearchField({
   label,
