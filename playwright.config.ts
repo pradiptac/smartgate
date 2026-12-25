@@ -18,12 +18,13 @@ export default defineConfig({
   reporter: "list",
   use: {
     trace: "retain-on-failure",
+    actionTimeout: 10_000,
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
   projects: [
     {
       name: "desktop",
-      testMatch: "staff.spec.ts",
+      testIgnore: "visitor.spec.ts",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } },
     },
     { name: "phone", testMatch: "visitor.spec.ts", use: devices["Pixel 7"] },

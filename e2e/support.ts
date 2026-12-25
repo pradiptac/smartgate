@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { createHmac } from "node:crypto";
+
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
@@ -33,4 +36,77 @@ export function watchConsole(page: Page, allowed = /status of (401|422)/) {
     if (message.type() === "error" && !allowed.test(message.text())) errors.push(message.text());
   });
   return () => expect(errors).toEqual([]);
+}
+
+export async function signIn(page: Page, tenant: string, identifier: string, password: string) {
+  await page.getByLabel("Organization ID").fill(tenant);
+  await page.getByLabel("Email or mobile number").fill(identifier);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+export const password = "correct horse battery staple";
+
+/** Follows the newest invitation to somebody and leaves them at the sign-in page. */
+export async function acceptInvitation(
+  page: Page,
+  request: APIRequestContext,
+  email: string,
+  after: Date,
+) {
+  const text = await newestMessage(request, email, after);
+  await page.goto(/http\S+set-password\S+/.exec(text)![0]);
+  await expect(page).toHaveURL(`${admin}/set-password`);
+  await expectAccessible(page);
+  await page.getByLabel("New password").fill(password);
+  await page.getByLabel("Repeat it").fill(password);
+  await page.getByRole("button", { name: "Save password" }).click();
+  await page.getByRole("link", { name: "Sign in" }).click();
+}
+
+/** Sets up a new organization and signs in as its first administrator. Returns its ID. */
+export async function joinAsAdministrator(page: Page, request: APIRequestContext) {
+  const started = new Date();
+  const slug = `e2e-${started.getTime()}-${Math.floor(Math.random() * 1000)}`;
+  const email = `admin@${slug}.example`;
+  provision(
+    "--slug",
+    slug,
+    "--name",
+    "Test Works",
+    "--admin-name",
+    "Meera Rao",
+    "--admin-email",
+    email,
+  );
+  await acceptInvitation(page, request, email, started);
+
+  await signIn(page, slug, email, password);
+  await page.getByRole("button", { name: "Show the QR code" }).click();
+  await expect(page.getByRole("img", { name: /QR code/ })).toBeVisible();
+  await expectAccessible(page);
+  const secret = (await page.getByText(/^([A-Z2-7]{4} ?)+$/).innerText()).replaceAll(" ", "");
+  await page.getByLabel("Code", { exact: true }).fill(oneTimeCode(secret));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("button", { name: "Sign out" }).first()).toBeVisible();
+  return slug;
+}
+
+function provision(...flags: string[]) {
+  const command = 'set -a; . ./.env; cd backend && go run ./cmd/provision tenant "$@"';
+  execFileSync("sh", ["-c", command, "sh", ...flags]);
+}
+
+/** What an authenticator app would show now (RFC 6238). */
+function oneTimeCode(secret: string) {
+  let bits = "";
+  for (const letter of secret) {
+    bits += "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(letter).toString(2).padStart(5, "0");
+  }
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((byte) => parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const sum = createHmac("sha1", key).update(counter).digest();
+  const value = sum.readUInt32BE(sum.at(-1)! & 0xf) & 0x7fffffff;
+  return String(value % 1_000_000).padStart(6, "0");
 }
