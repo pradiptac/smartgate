@@ -1,12 +1,14 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
 import {
   Button,
+  buttonLook,
   CodeField,
   Dialog,
   Problem,
@@ -21,6 +23,7 @@ import { Documents } from "./documents";
 import { TakePhoto } from "./photo";
 import { Back, EditDetails } from "./visitor-form";
 import { Portrait } from "./visitors";
+import { VisitsOf } from "./visits";
 
 type Window = "details" | "photo" | Schemas["ContactType"];
 
@@ -78,13 +81,21 @@ export function Visitor({ id }: { id: string }) {
                   />
                 ))}
               </dl>
-              {mayChange && (
-                <Button look="quiet" className="mt-6" onClick={() => setOpen("details")}>
-                  Edit details
-                </Button>
-              )}
+              <div className="mt-6 flex flex-wrap gap-3">
+                {can("booking.create") && can("visitor.create") && (
+                  <Link href={`/visitors/${id}/visit`} className={buttonLook()}>
+                    Start a visit
+                  </Link>
+                )}
+                {mayChange && (
+                  <Button look="quiet" onClick={() => setOpen("details")}>
+                    Edit details
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
+          {can("booking.read") && <VisitsOf visitorId={id} />}
           {can("visitor.document.read") && <Documents visitor={visitor} />}
           {open === "details" && (
             <Dialog title="Edit details" onClose={close}>
