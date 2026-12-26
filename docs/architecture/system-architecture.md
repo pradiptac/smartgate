@@ -59,7 +59,7 @@ carry the request ID that appears in the logs.
 | `packages/api-client` | Types generated from `openapi.yaml`, error handling, the session |
 | `packages/visits` | Words and times of a visit, and what a scan means. Shared with the mobile apps |
 | `packages/language` | Hindi texts, by their English ones ([ADR-0017](../decisions/ADR-0017-languages.md)). Shared with the mobile apps |
-| `packages/web-ui` | Sign-in, page header and navigation, account page, form controls, uploads, times at a location, codes, list of passes, restriction list, theme, security headers. `desk` holds whole screens that reception and administration share ([ADR-0011](../decisions/ADR-0011-portals-and-visitor-app.md)) |
+| `packages/web-ui` | Sign-in, page header and navigation, account page, form controls, uploads, times at a location, codes, list of passes, restriction list, the parts and the theme ([ADR-0018](../decisions/ADR-0018-look-of-the-web-apps.md)), security headers. `desk` holds whole screens that reception and administration share ([ADR-0011](../decisions/ADR-0011-portals-and-visitor-app.md)) |
 | `packages/design-tokens` | Colours shared with the mobile apps |
 
 - The access token lives in memory. After a reload the session is renewed from the

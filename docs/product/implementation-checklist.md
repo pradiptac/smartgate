@@ -248,6 +248,8 @@ Left out on purpose:
   [known limitations](known-limitations.md)
 - [x] The tests of the web portals in Firefox and the engine of Safari, on every push
 - [x] The visitor pages and the security app in Hindi ([ADR-0017](../decisions/ADR-0017-languages.md))
+- [x] The web apps in a new look after shadcn/ui, ReUI and React Bits
+  ([ADR-0018](../decisions/ADR-0018-look-of-the-web-apps.md))
 - [ ] The Hindi texts read by somebody who speaks it well (product owner)
 - [ ] External penetration test (product owner)
 - [ ] Hosting for the shared service. Not chosen (product owner)
