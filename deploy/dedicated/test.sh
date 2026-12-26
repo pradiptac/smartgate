@@ -96,7 +96,11 @@ echo "Losing the server, and putting the backup back on a new one"
 backup() { docker exec gatepass-dedicated-backup-1 sh /backup.sh "$@"; }
 echo "a passport" > "$folder/file"
 signed /gatepass/tenant/probe.pdf -T "$folder/file" -H 'Content-Type: application/pdf'
+# The one that runs by itself may be at work, and somebody starts two more.
+backup once &
+other=$!
 backup once
+wait $other
 backup check
 docker exec gatepass-dedicated-backup-1 sh -c '[ "$(find /repository/data -type f | wc -l)" -gt 1 ]' || { echo "There is no backup in the folder." >&2; exit 1; }
 if docker exec gatepass-dedicated-backup-1 grep -rq "a passport" /repository; then echo "The backup can be read by anybody." >&2; exit 1; fi
@@ -104,6 +108,14 @@ sql "UPDATE tenants SET name = 'After the backup'"
 docker exec gatepass-dedicated-backup-1 wget -qO - http://127.0.0.1:9101/metrics | grep -q '^gatepass_backup_last_check_timestamp_seconds [0-9]' \
   || { echo "The backup says nothing about itself." >&2; exit 1; }
 people=$(sql "SELECT string_agg(id::text, ' ') FROM users")
+# The server is lost while it works on the backups, so its lock stays there.
+docker exec gatepass-dedicated-backup-1 sh -c 'exec 9> /state/lock; flock 9
+  until [ -n "$(ls /repository/locks)" ]; do
+    restic check --quiet --read-data > /dev/null 2>&1 &
+    while [ -z "$(ls /repository/locks)" ] && kill -0 $! 2> /dev/null; do :; done
+    kill -9 $! 2> /dev/null || true
+    wait $! 2> /dev/null || true
+  done'
 docker compose -p gatepass-dedicated --profile backup --profile monitoring down -v 2> /dev/null
 "$here/restore.sh" --yes "$folder"
 authority
@@ -112,5 +124,7 @@ expect "people after the restore" "$(sql "SELECT string_agg(id::text, ' ') FROM 
 expect "file after the restore" "$(signed /gatepass/tenant/probe.pdf -w ' %{content_type}')" "a passport
  application/pdf"
 get visitor /api/v1/public/example/config | grep -q '"Example Industries"' || { echo "The booking page does not work after the restore." >&2; exit 1; }
+# Otherwise it takes half an hour until the lock counts as left behind.
+docker exec gatepass-dedicated-backup-1 restic unlock --quiet --remove-all
 backup once
 echo "The installation works."
