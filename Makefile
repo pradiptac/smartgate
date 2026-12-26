@@ -29,6 +29,9 @@ test: ## Test everything (needs the services)
 	cd backend && go test -race ./...
 	pnpm test
 
+load: ## Measure the speed with the data of a large customer
+	cd backend && go test -tags load ./internal/server -run TestLoad -count=1 -v
+
 lint: ## Check style and types
 	cd backend && golangci-lint run ./...
 	pnpm lint

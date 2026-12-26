@@ -1,6 +1,9 @@
 name: CI
 
-on: push
+on:
+  push:
+  # New faults in what we use become known without a change of ours.
+  schedule: [{ cron: "17 3 * * 1" }]
 
 permissions:
   contents: read
@@ -77,17 +80,61 @@ jobs:
         if: failure()
         with: { name: playwright, path: test-results }
 
-  image:
+  security:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: docker build backend
+        with: { fetch-depth: 0 }
+      - name: Keys and passwords in any commit
+        run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 git /repo --redact -v --no-banner
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Known faults in Go modules that our code reaches
+        run: cd backend && go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - uses: pnpm/action-setup@v4
+      - name: Known faults in npm packages that we ship
+        run: pnpm audit --prod --audit-level high
+      - name: Known faults in our images
+        run: |
+          docker build -t gatepass-backend backend
+          docker build -t gatepass-web -f deploy/web.Dockerfile --build-arg APP=visitor-pwa .
+          docker build -t gatepass-backup -f deploy/dedicated/backup.Dockerfile deploy/dedicated
+          for image in backend web backup; do
+            docker run --rm -v trivy:/root/.cache -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 \
+              image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "gatepass-$image"
+          done
+
+  speed:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: docker compose up -d --wait storage
+      - run: make load
 
   dedicated:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: shellcheck deploy/dedicated/*.sh
+      - run: shellcheck -x deploy/dedicated/*.sh deploy/monitoring/*.sh
+      - name: Alerts are raised when they should be
+        run: >
+          docker run --rm -v "$PWD/deploy/monitoring:/m:ro" -w /m --entrypoint promtool
+          prom/prometheus:v3.9.1 test rules alerts_test.yaml
       - name: Install for one customer, update, and check from outside
         run: deploy/dedicated/test.sh
       - if: failure()
