@@ -18,6 +18,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/booking"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/metrics"
 	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/ratelimit"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
@@ -256,6 +257,9 @@ func (s *Service) validate(ctx context.Context, p *rbac.Principal, in scan) (*pr
 		out, err = s.show(ctx, q, p.TenantID, r, code)
 		return err
 	})
+	if err == nil {
+		metrics.GateDecision("scan", string(out.Code))
+	}
 	return out, err
 }
 
@@ -306,6 +310,11 @@ func (s *Service) authorize(ctx context.Context, p *rbac.Principal, permission r
 	if err != nil {
 		return nil, err
 	}
+	step := in.Direction
+	if in.reason != nil {
+		step = "exception"
+	}
+	metrics.GateDecision(step, string(out.Code))
 	if message, refused := messages[out.Code]; refused {
 		return nil, apperr.Conflict(string(out.Code), message)
 	}

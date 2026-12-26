@@ -16,6 +16,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/smithy-go"
+
+	"github.com/pradiptac/smartgate/backend/internal/metrics"
 )
 
 // Config says where the bucket is.
@@ -116,6 +118,7 @@ func (s *Store) PutFile(ctx context.Context, key, contentType string, data io.Re
 	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket: &s.bucket, Key: &key, ContentType: &contentType, ContentLength: &size, Body: data,
 	})
+	metrics.Storage("put", err)
 	if err != nil {
 		return fmt.Errorf("store file: %w", err)
 	}
@@ -126,8 +129,10 @@ func (s *Store) PutFile(ctx context.Context, key, contentType string, data io.Re
 func (s *Store) Get(ctx context.Context, key string) (io.ReadCloser, error) {
 	out, err := s.client.GetObject(ctx, &s3.GetObjectInput{Bucket: &s.bucket, Key: &key})
 	if errors.As(err, new(*types.NoSuchKey)) {
+		metrics.Storage("get", nil)
 		return nil, ErrNotFound
 	}
+	metrics.Storage("get", err)
 	if err != nil {
 		return nil, fmt.Errorf("open file: %w", err)
 	}
@@ -137,7 +142,12 @@ func (s *Store) Get(ctx context.Context, key string) (io.ReadCloser, error) {
 // Delete removes files. A file that is already gone is not an error.
 func (s *Store) Delete(ctx context.Context, keys ...string) error {
 	for _, key := range keys {
-		if _, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: &s.bucket, Key: &key}); err != nil && !hasCode(err, "NoSuchKey") {
+		_, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: &s.bucket, Key: &key})
+		if hasCode(err, "NoSuchKey") {
+			err = nil
+		}
+		metrics.Storage("delete", err)
+		if err != nil {
 			return fmt.Errorf("delete file: %w", err)
 		}
 	}

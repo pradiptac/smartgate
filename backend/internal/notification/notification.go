@@ -18,6 +18,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
 	"github.com/pradiptac/smartgate/backend/internal/document"
 	"github.com/pradiptac/smartgate/backend/internal/emergency"
+	"github.com/pradiptac/smartgate/backend/internal/metrics"
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
 	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
@@ -234,6 +235,7 @@ func (s *Service) log(ctx context.Context, d outbox.Delivery, channel, provider,
 	}
 	// The log must not decide the outcome: a message that went out is not sent again
 	// because logging it failed.
+	metrics.Message(channel, provider, sendErr)
 	ctx = context.WithoutCancel(ctx) // A send that ran out of time is logged too.
 	logErr := s.DB.InTenant(ctx, d.TenantID, func(q *db.Queries) error {
 		return q.InsertNotificationDelivery(ctx, params)

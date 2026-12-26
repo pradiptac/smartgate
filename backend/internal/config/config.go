@@ -47,6 +47,8 @@ type Config struct {
 	// UploadOrigins are the web apps from which browsers upload files.
 	UploadOrigins []string
 	ClamAVAddress string
+	// MetricsAddress is where Prometheus reads measurements. Empty turns them off.
+	MetricsAddress string
 }
 
 // Binary selects which settings are mandatory.
@@ -86,6 +88,8 @@ func Load(binary Binary) (*Config, error) {
 		PushProvider:  os.Getenv("GATEPASS_PUSH_PROVIDER"),
 		ExpoToken:     os.Getenv("GATEPASS_EXPO_ACCESS_TOKEN"),
 		ClamAVAddress: os.Getenv("GATEPASS_CLAMAV_ADDRESS"),
+
+		MetricsAddress: os.Getenv("GATEPASS_METRICS_LISTEN"),
 	}
 	c.SecureCookies = c.Environment != Development
 

@@ -17,6 +17,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/auth"
 	"github.com/pradiptac/smartgate/backend/internal/config"
 	"github.com/pradiptac/smartgate/backend/internal/database"
+	"github.com/pradiptac/smartgate/backend/internal/metrics"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 	"github.com/pradiptac/smartgate/backend/internal/server"
 	"github.com/pradiptac/smartgate/backend/internal/storage"
@@ -60,6 +61,8 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	defer db.Close()
+	metrics.Registry.MustRegister(metrics.Pool{Stat: db.Stat})
+	metrics.Serve(ctx, cfg.MetricsAddress, log)
 
 	srv := &http.Server{
 		Addr: cfg.ListenAddress,

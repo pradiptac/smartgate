@@ -40,6 +40,12 @@ WHERE target.id IN (
 RETURNING target.id, target.tenant_id, target.event_type, target.payload, target.secret_ciphertext,
     target.attempts, target.max_attempts, target.expires_at;
 
+-- name: MeasureOutbox :many
+-- Crosses tenants, so only the worker role gets rows. Work that is running or waits for
+-- another try is due later, so what is counted here is what nobody took.
+SELECT event_type, count(*) AS due, min(available_at)::timestamptz AS oldest FROM outbox_events
+WHERE status = 'pending' AND available_at <= @now::timestamptz GROUP BY event_type;
+
 -- name: FinishOutboxEvent :exec
 UPDATE outbox_events SET status = @status, finished_at = @now::timestamptz, last_error = @last_error, secret_ciphertext = NULL
 WHERE tenant_id = @tenant_id AND id = @id AND status = 'pending';

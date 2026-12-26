@@ -325,6 +325,39 @@ func (q *Queries) ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([
 	return items, nil
 }
 
+const measureOutbox = `-- name: MeasureOutbox :many
+SELECT event_type, count(*) AS due, min(available_at)::timestamptz AS oldest FROM outbox_events
+WHERE status = 'pending' AND available_at <= $1::timestamptz GROUP BY event_type
+`
+
+type MeasureOutboxRow struct {
+	EventType string
+	Due       int64
+	Oldest    time.Time
+}
+
+// Crosses tenants, so only the worker role gets rows. Work that is running or waits for
+// another try is due later, so what is counted here is what nobody took.
+func (q *Queries) MeasureOutbox(ctx context.Context, now time.Time) ([]MeasureOutboxRow, error) {
+	rows, err := q.db.Query(ctx, measureOutbox, now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MeasureOutboxRow{}
+	for rows.Next() {
+		var i MeasureOutboxRow
+		if err := rows.Scan(&i.EventType, &i.Due, &i.Oldest); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const retryOutboxEvent = `-- name: RetryOutboxEvent :exec
 UPDATE outbox_events SET available_at = $1, last_error = $2
 WHERE tenant_id = $3 AND id = $4 AND status = 'pending'

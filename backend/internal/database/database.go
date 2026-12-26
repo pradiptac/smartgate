@@ -65,6 +65,9 @@ func refuseExemptRole(ctx context.Context, pool *pgxpool.Pool) error {
 // Close releases every connection.
 func (d *DB) Close() { d.pool.Close() }
 
+// Stat describes the open connections.
+func (d *DB) Stat() *pgxpool.Stat { return d.pool.Stat() }
+
 // Ping reports whether the database answers.
 func (d *DB) Ping(ctx context.Context) error { return d.pool.Ping(ctx) }
 

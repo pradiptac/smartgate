@@ -17,6 +17,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
 	"github.com/pradiptac/smartgate/backend/internal/malware"
+	"github.com/pradiptac/smartgate/backend/internal/metrics"
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 	"github.com/pradiptac/smartgate/backend/internal/storage"
@@ -136,6 +137,7 @@ func (w *Worker) scan(ctx context.Context, doc db.VisitorDocument) (status, reas
 		return failed, "the file changed after the upload", nil
 	}
 	found, err := w.Scanner.Scan(ctx, content)
+	metrics.MalwareScan(found, err)
 	if err != nil {
 		return "", "", err
 	}

@@ -20,6 +20,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/dataexport"
 	"github.com/pradiptac/smartgate/backend/internal/document"
 	"github.com/pradiptac/smartgate/backend/internal/malware"
+	"github.com/pradiptac/smartgate/backend/internal/metrics"
 	"github.com/pradiptac/smartgate/backend/internal/notification"
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
 	"github.com/pradiptac/smartgate/backend/internal/pass"
@@ -55,6 +56,8 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	defer db.Close()
+	metrics.Registry.MustRegister(metrics.Pool{Stat: db.Stat}, metrics.Queue{DB: db, Now: time.Now})
+	metrics.Serve(ctx, cfg.MetricsAddress, log)
 
 	email := &notification.SMTP{
 		Address: cfg.SMTPAddress, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, From: cfg.SMTPFrom,

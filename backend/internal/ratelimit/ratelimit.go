@@ -11,6 +11,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/pradiptac/smartgate/backend/internal/apperr"
+	"github.com/pradiptac/smartgate/backend/internal/metrics"
 )
 
 // Rule allows Limit attempts per Window for each distinct key.
@@ -51,16 +52,18 @@ func (l *Limiter) Check(ctx context.Context, rule Rule, key string) error {
 	if l.redis != nil && now.UnixNano() >= l.retryAt.Load() {
 		n, err := increment.Run(ctx, l.redis, []string{key}, rule.Window.Milliseconds()).Int64()
 		if err == nil {
-			return verdict(n, rule.Limit)
+			return verdict(n, rule)
 		}
 		l.log.WarnContext(ctx, "rate limiter fell back to memory", "error", err)
+		metrics.RateLimiterFailed()
 		l.retryAt.Store(now.Add(pause).UnixNano())
 	}
-	return verdict(l.local.increment(key, rule.Window, now), rule.Limit)
+	return verdict(l.local.increment(key, rule.Window, now), rule)
 }
 
-func verdict(n, limit int64) error {
-	if n > limit {
+func verdict(n int64, rule Rule) error {
+	if n > rule.Limit {
+		metrics.RateLimited(rule.Name)
 		return apperr.RateLimited
 	}
 	return nil

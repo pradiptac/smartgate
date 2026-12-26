@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/pradiptac/smartgate/backend/internal/audit"
+	"github.com/pradiptac/smartgate/backend/internal/metrics"
 )
 
 // RequestDetails gives the request an ID and finds the client address. A forwarded
@@ -65,7 +66,7 @@ func truncate(s string, limit int) string {
 	return strings.ToValidUTF8(s, "")
 }
 
-// Log writes one line per request. It leaves out the path, query and headers, which can
+// Log writes one line per request and measures it. It leaves out the path, query and headers, which can
 // hold tokens.
 func Log(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -80,9 +81,11 @@ func Log(next http.Handler) http.Handler {
 		if status >= 500 {
 			level = slog.LevelError
 		}
+		took, route := time.Since(started), RoutePattern(r)
+		metrics.Request(r.Method, route, status, took)
 		slog.Log(r.Context(), level, "request",
-			"request_id", audit.RequestFrom(r.Context()).ID, "method", r.Method, "route", RoutePattern(r),
-			"status", status, "duration_ms", time.Since(started).Milliseconds())
+			"request_id", audit.RequestFrom(r.Context()).ID, "method", r.Method, "route", route,
+			"status", status, "duration_ms", took.Milliseconds())
 	})
 }
 

@@ -17,6 +17,7 @@ import (
 
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/metrics"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 )
 
@@ -169,21 +170,27 @@ func (w *Worker) process(ctx context.Context, event db.ClaimOutboxEventsRow) err
 	log := w.Log.With("event_id", event.ID, "event_type", event.EventType, "tenant_id", event.TenantID, "attempt", event.Attempts)
 	if event.ExpiresAt != nil && !w.Now().Before(*event.ExpiresAt) {
 		log.WarnContext(ctx, "outbox event expired")
+		metrics.OutboxEvent(event.EventType, "expired", 0)
 		return w.finish(ctx, event, "dead", "expired")
 	}
 
+	started := time.Now()
 	err := w.handle(ctx, event)
+	took := time.Since(started)
 	// Record the result even if the worker is being stopped right now.
 	ctx = context.WithoutCancel(ctx)
 	if err == nil {
 		log.InfoContext(ctx, "outbox event delivered")
+		metrics.OutboxEvent(event.EventType, "delivered", took)
 		return w.finish(ctx, event, "delivered", "")
 	}
 	if IsPermanent(err) || event.Attempts >= event.MaxAttempts {
 		log.ErrorContext(ctx, "outbox event is dead", "error", err)
+		metrics.OutboxEvent(event.EventType, "dead", took)
 		return w.finish(ctx, event, "dead", err.Error())
 	}
 	log.WarnContext(ctx, "outbox event will be retried", "error", err)
+	metrics.OutboxEvent(event.EventType, "retried", took)
 	message := err.Error()
 	return w.DB.InTenant(ctx, event.TenantID, func(q *db.Queries) error {
 		return q.RetryOutboxEvent(ctx, db.RetryOutboxEventParams{
