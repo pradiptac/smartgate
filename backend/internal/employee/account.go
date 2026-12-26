@@ -159,6 +159,12 @@ func (s *Service) updateAccount(ctx context.Context, q *db.Queries, p *rbac.Prin
 		if err := q.UpdateUserIdentity(ctx, db.UpdateUserIdentityParams{TenantID: p.TenantID, UserID: userID, IdentityType: string(kind), Value: *now}); err != nil {
 			return identityProblem(err, kind)
 		}
+		// The company account belonged to the old address. The new address finds the right one.
+		if kind == contact.Email {
+			if _, err := q.ForgetCompanyAccounts(ctx, db.ForgetCompanyAccountsParams{TenantID: p.TenantID, UserID: userID}); err != nil {
+				return fmt.Errorf("forget company account: %w", err)
+			}
+		}
 		if err := s.endAccess(ctx, q, p.TenantID, userID, "sign_in_changed"); err != nil {
 			return err
 		}

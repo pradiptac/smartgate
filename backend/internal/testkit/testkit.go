@@ -36,6 +36,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/auth"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/oidc"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 	"github.com/pradiptac/smartgate/backend/internal/server"
@@ -268,11 +269,13 @@ var registerFiles = sync.OnceFunc(func() {
 // Env is a running API with its database.
 type Env struct {
 	*Database
-	Box     *secrets.Box
-	Clock   *Clock
-	Store   *storage.Store
-	Handler http.Handler
-	router  routers.Router
+	Box   *secrets.Box
+	Clock *Clock
+	Store *storage.Store
+	// Companies is the client for company accounts. Tests point it to a provider of their own.
+	Companies *oidc.Client
+	Handler   http.Handler
+	router    routers.Router
 }
 
 const tokenKey = 3
@@ -293,10 +296,12 @@ func New(t testing.TB) *Env {
 	d := NewDatabase(t)
 	// Whole seconds survive the trip through PostgreSQL and JWT unchanged.
 	e := &Env{Database: d, Box: Box(t), Clock: &Clock{now: time.Now().UTC().Truncate(time.Second)}, Store: Store(t)}
+	e.Companies = oidc.NewClient("https://login.test", e.Clock.Now)
 	tokens, err := auth.NewTokens("test:" + key(tokenKey))
 	Must(t, err)
 	e.Handler = server.New(server.Dependencies{
 		DB: d.App, Box: e.Box, Store: e.Store, Tokens: tokens, Now: e.Clock.Now, PhoneRegion: "IN", VisitorWebURL: "https://visit.example", SecureCookies: true,
+		Companies: e.Companies, AdminWebURL: "https://admin.example", ReceptionWebURL: "https://reception.example",
 		Log: slog.New(slog.DiscardHandler),
 	})
 	registerFiles()

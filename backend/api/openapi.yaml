@@ -125,6 +125,66 @@ paths:
       responses:
         '204': { description: Password set and all sessions ended }
         default: { $ref: '#/components/responses/Error' }
+  /auth/company/start:
+    post:
+      tags: [auth]
+      operationId: startCompanySignIn
+      summary: Begin to sign in with a company account
+      security: []
+      description: |
+        For the web apps. The browser opens the address, where the person signs in, and comes
+        back to /company-sign-in of the same app with a code. A cookie ties the end to this
+        browser. It lasts ten minutes. 404 NO_COMPANY_SIGN_IN: the organization has not set it up.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [tenant, app]
+              properties:
+                tenant: { type: string }
+                app: { type: string, enum: [admin, reception] }
+      responses:
+        '200':
+          description: Where to go
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [url]
+                properties:
+                  url: { type: string, format: uri }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/company/finish:
+    post:
+      tags: [auth]
+      operationId: finishCompanySignIn
+      summary: Sign in with the code that the provider gave
+      security: []
+      description: |
+        Needs the cookie from the start and the X-GatePass-Client header. Each start serves one
+        try. 403 NO_ACCOUNT: nobody here has this account. 422 COMPANY_SIGN_IN_FAILED: start
+        again. 502 COMPANY_SIGN_IN_SETUP: the provider refuses GatePass. 503
+        COMPANY_SIGN_IN_UNAVAILABLE: it does not answer.
+      parameters:
+        - { name: X-GatePass-Client, in: header, required: true, schema: { type: string, enum: [web] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [state, code]
+              properties:
+                state: { type: string }
+                code: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Session' }
+        default: { $ref: '#/components/responses/Error' }
   /auth/mfa/enroll:
     post:
       tags: [auth]
@@ -1584,6 +1644,58 @@ paths:
       responses:
         '204': { description: Done }
         default: { $ref: '#/components/responses/Error' }
+  /admin/company-sign-in:
+    get:
+      tags: [access]
+      operationId: getCompanySignIn
+      summary: How people sign in with company accounts (sign_in.manage)
+      responses:
+        '200':
+          description: The settings
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [current, return_urls]
+                properties:
+                  current:
+                    nullable: true
+                    allOf: [{ $ref: '#/components/schemas/CompanySignIn' }]
+                  return_urls:
+                    type: array
+                    description: Addresses to register with the provider
+                    items: { type: string, format: uri }
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      tags: [access]
+      operationId: setCompanySignIn
+      summary: Let people sign in with company accounts (sign_in.manage)
+      description: |
+        The secret can be left empty if nothing else changes. No answer ever holds it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [provider, directory, client_id]
+              properties:
+                provider: { $ref: '#/components/schemas/CompanyProvider' }
+                directory: { type: string, description: The ID of a Microsoft directory or the domain of a Google Workspace }
+                client_id: { type: string }
+                client_secret: { type: string }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [access]
+      operationId: removeCompanySignIn
+      summary: Stop sign-in with company accounts (sign_in.manage)
+      responses:
+        '204': { description: Removed. Passwords work as before }
+        default: { $ref: '#/components/responses/Error' }
   /employee/visitors/inside:
     get:
       tags: [employees]
@@ -2506,12 +2618,14 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: [id, display_name, status, employee_id, roles]
+                required: [id, display_name, status, employee_id, has_mfa, has_company_account, roles]
                 properties:
                   id: { type: string, format: uuid }
                   display_name: { type: string }
                   status: { type: string, enum: [invited, active, suspended] }
                   employee_id: { type: string, format: uuid, nullable: true }
+                  has_mfa: { type: boolean }
+                  has_company_account: { type: boolean, description: Has signed in with a company account }
                   roles:
                     type: array
                     items:
@@ -2589,6 +2703,16 @@ paths:
       parameters: [{ $ref: '#/components/parameters/Id' }]
       responses:
         '204': { description: Removed }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/users/{id}/company-account/forget:
+    post:
+      tags: [access]
+      operationId: forgetCompanyAccount
+      summary: Let a person connect another company account (user.manage)
+      description: The next company account that signs in with the person's work email belongs to them.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Forgotten and signed out }
         default: { $ref: '#/components/responses/Error' }
   /admin/subscription:
     get:
@@ -3880,6 +4004,16 @@ components:
         booking_enabled: { type: boolean, description: Whether visitors can book online }
         approval_expiry_hours: { type: integer, format: int32, minimum: 1, maximum: 720 }
         privacy_notice: { type: string, maxLength: 5000, nullable: true }
+    CompanyProvider: { type: string, enum: [microsoft, google] }
+    CompanySignIn:
+      type: object
+      additionalProperties: false
+      required: [provider, directory, client_id, updated_at]
+      properties:
+        provider: { $ref: '#/components/schemas/CompanyProvider' }
+        directory: { type: string }
+        client_id: { type: string }
+        updated_at: { type: string, format: date-time }
     VisitorPolicy:
       type: object
       additionalProperties: false

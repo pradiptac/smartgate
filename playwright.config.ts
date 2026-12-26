@@ -56,7 +56,17 @@ export default defineConfig({
     },
   ],
   webServer: [
-    { command: "make api", url: "http://localhost:8080/readyz", reuseExistingServer },
+    {
+      command: "make api",
+      url: "http://localhost:8080/readyz",
+      env: { GATEPASS_MICROSOFT_LOGIN_URL: "http://localhost:3005" },
+      reuseExistingServer,
+    },
+    {
+      command: "node e2e/company-provider.mjs 3005",
+      url: "http://localhost:3005",
+      reuseExistingServer,
+    },
     { command: "make worker", reuseExistingServer, wait: { stdout: /worker started/ } },
     web("admin-web", 3000),
     web("reception-web", 3001),

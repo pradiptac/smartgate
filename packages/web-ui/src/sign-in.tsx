@@ -1,19 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 
-import { ApiError, createPublicClient, unwrap } from "@gatepass/api-client";
-import { useSession } from "@gatepass/api-client/react";
+import { ApiError, createPublicClient, Session, unwrap } from "@gatepass/api-client";
+import { SessionProvider, useSession } from "@gatepass/api-client/react";
 
-import { Button, CodeField, Field, Problem } from "./controls";
+import { Button, buttonLook, CodeField, Field, Problem } from "./controls";
 import { PassCard } from "./pass-card";
 import { QrCode } from "./qr-code";
 import { useAction, useForm } from "./use-action";
 
 const TENANT_KEY = "gatepass-organization";
 
+/** What the server calls the apps that people sign in to. */
+const APPS = { Administration: "admin", Reception: "reception" } as const;
+export type StaffAppName = keyof typeof APPS;
+
 /** Every step from the password to a signed-in session. */
-export function SignIn({ app }: { app: string }) {
+export function SignIn({ app }: { app: StaffAppName }) {
   const { status } = useSession();
   const [forgot, setForgot] = useState(false);
   if (status === "mfa_enroll") return <Enroll app={app} />;
@@ -22,16 +26,25 @@ export function SignIn({ app }: { app: string }) {
   return <Password app={app} onForgot={() => setForgot(true)} />;
 }
 
-function Password({ app, onForgot }: { app: string; onForgot: () => void }) {
+function Password({ app, onForgot }: { app: StaffAppName; onForgot: () => void }) {
   const { session } = useSession();
   const form = useForm(async ({ tenant = "", identifier = "", password = "" }) => {
     await session.signIn({ tenant: tenant.toLowerCase(), identifier, password });
     localStorage.setItem(TENANT_KEY, tenant);
   });
+  const company = useAction(async (tenant: string) => {
+    const url = await session.startCompanySignIn(tenant.toLowerCase(), APPS[app]);
+    localStorage.setItem(TENANT_KEY, tenant);
+    location.assign(url);
+  });
+  function toCompany(event: MouseEvent<HTMLButtonElement>) {
+    const tenant = event.currentTarget.form!.elements.namedItem("tenant") as HTMLInputElement;
+    if (tenant.reportValidity()) void company.run(tenant.value.trim());
+  }
   return (
     <PassCard issuer={`GatePass ${app}`} title="Sign in">
       <form onSubmit={form.onSubmit} className="grid gap-5">
-        <Problem error={form.error} />
+        <Problem error={form.busy ? null : (company.error ?? form.error)} />
         <OrganizationField />
         <Field label="Email or mobile number" name="identifier" autoComplete="username" required />
         <Field
@@ -43,6 +56,9 @@ function Password({ app, onForgot }: { app: string; onForgot: () => void }) {
         />
         <Button type="submit" busy={form.busy}>
           {form.busy ? "Signing in" : "Sign in"}
+        </Button>
+        <Button look="quiet" busy={company.busy} onClick={toCompany}>
+          Use your company account
         </Button>
         <button type="button" onClick={onForgot} className="min-h-11 text-green underline">
           Forgot your password?
@@ -68,7 +84,7 @@ function OrganizationField() {
   );
 }
 
-function ForgotPassword({ app, onDone }: { app: string; onDone: () => void }) {
+function ForgotPassword({ app, onDone }: { app: StaffAppName; onDone: () => void }) {
   const [sent, setSent] = useState(false);
   const form = useForm(async ({ tenant = "", identifier = "" }) => {
     const body = { tenant: tenant.toLowerCase(), identifier };
@@ -106,7 +122,61 @@ function ForgotPassword({ app, onDone }: { app: string; onDone: () => void }) {
   );
 }
 
-function Verify({ app }: { app: string }) {
+/** Where Microsoft or Google sends people back to, with a code in the address. */
+export function CompanySignIn({ app }: { app: StaffAppName }) {
+  const [session] = useState(() => new Session({ baseUrl: "/api/v1", clientType: "web" }));
+  return (
+    <SessionProvider session={session} fresh>
+      <ComingBack app={app} />
+    </SessionProvider>
+  );
+}
+
+function ComingBack({ app }: { app: StaffAppName }) {
+  const { session, status } = useSession();
+  const [error, setError] = useState<Error>();
+  const taken = useRef(false);
+  useEffect(() => {
+    // The code works once.
+    if (taken.current) return;
+    taken.current = true;
+    const found = new URLSearchParams(location.search);
+    history.replaceState(null, "", location.pathname);
+    const [state, code] = [found.get("state"), found.get("code")];
+    if (state && code) {
+      session.finishCompanySignIn(state, code).catch(setError);
+      return;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- The server does not read the address.
+    setError(
+      new ApiError(
+        422,
+        "COMPANY_SIGN_IN_FAILED",
+        "The sign-in with your company account was not completed. Start again.",
+      ),
+    );
+  }, [session]);
+  useEffect(() => {
+    // A full page load, so that nothing of this page stays. The cookie carries the session.
+    if (status === "signed_in") location.replace("/");
+  }, [status]);
+  if (error) {
+    return (
+      <PassCard issuer={`GatePass ${app}`} title="You are not signed in">
+        <Problem error={error} />
+        <a href="/" className={`${buttonLook("primary")} mt-6 w-full`}>
+          Back to sign in
+        </a>
+      </PassCard>
+    );
+  }
+  if (status === "restoring" || status === "signed_in") {
+    return <p className="p-8 text-muted">Signing you in</p>;
+  }
+  return <SignIn app={app} />;
+}
+
+function Verify({ app }: { app: StaffAppName }) {
   return (
     <PassCard issuer={`GatePass ${app}`} title="Enter your code">
       <CodeForm hint="Open your authenticator app and enter the 6 digits it shows for GatePass." />
@@ -132,7 +202,7 @@ function CodeForm({ hint }: { hint: string }) {
   );
 }
 
-function Enroll({ app }: { app: string }) {
+function Enroll({ app }: { app: StaffAppName }) {
   const { session } = useSession();
   const [secret, setSecret] = useState<{ secret: string; otpauth_url: string }>();
   const { run, error, busy } = useAction(async () => setSecret(await session.enroll()));
@@ -170,7 +240,7 @@ function Enroll({ app }: { app: string }) {
 }
 
 /** The page that invitation and reset links open. */
-export function SetPassword({ app }: { app: string }) {
+export function SetPassword({ app }: { app: StaffAppName }) {
   const [token, setToken] = useState<string>();
   const [done, setDone] = useState(false);
   useEffect(() => {

@@ -119,6 +119,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/company/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin to sign in with a company account
+         * @description For the web apps. The browser opens the address, where the person signs in, and comes
+         *     back to /company-sign-in of the same app with a code. A cookie ties the end to this
+         *     browser. It lasts ten minutes. 404 NO_COMPANY_SIGN_IN: the organization has not set it up.
+         */
+        post: operations["startCompanySignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/company/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with the code that the provider gave
+         * @description Needs the cookie from the start and the X-GatePass-Client header. Each start serves one
+         *     try. 403 NO_ACCOUNT: nobody here has this account. 422 COMPANY_SIGN_IN_FAILED: start
+         *     again. 502 COMPANY_SIGN_IN_SETUP: the provider refuses GatePass. 503
+         *     COMPANY_SIGN_IN_UNAVAILABLE: it does not answer.
+         */
+        post: operations["finishCompanySignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/mfa/enroll": {
         parameters: {
             query?: never;
@@ -1266,6 +1311,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/company-sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How people sign in with company accounts (sign_in.manage) */
+        get: operations["getCompanySignIn"];
+        /**
+         * Let people sign in with company accounts (sign_in.manage)
+         * @description The secret can be left empty if nothing else changes. No answer ever holds it.
+         */
+        put: operations["setCompanySignIn"];
+        post?: never;
+        /** Stop sign-in with company accounts (sign_in.manage) */
+        delete: operations["removeCompanySignIn"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/employee/visitors/inside": {
         parameters: {
             query?: never;
@@ -2158,6 +2225,26 @@ export interface paths {
         put?: never;
         /** Remove a lost second factor (user.manage) */
         post: operations["resetUserMfa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{id}/company-account/forget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let a person connect another company account (user.manage)
+         * @description The next company account that signs in with the person's work email belongs to them.
+         */
+        post: operations["forgetCompanyAccount"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3241,6 +3328,15 @@ export interface components {
             approval_expiry_hours: number;
             privacy_notice: string | null;
         };
+        /** @enum {string} */
+        CompanyProvider: "microsoft" | "google";
+        CompanySignIn: {
+            provider: components["schemas"]["CompanyProvider"];
+            directory: string;
+            client_id: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
         VisitorPolicy: {
             /** @description Whether reception must enter a mobile number or an email address */
             contact_required: boolean;
@@ -3849,6 +3945,60 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Error"];
+        };
+    };
+    startCompanySignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    tenant: string;
+                    /** @enum {string} */
+                    app: "admin" | "reception";
+                };
+            };
+        };
+        responses: {
+            /** @description Where to go */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uri */
+                        url: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    finishCompanySignIn: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-GatePass-Client": "web";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    state: string;
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Session"];
             default: components["responses"]["Error"];
         };
     };
@@ -5767,6 +5917,79 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getCompanySignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        current: components["schemas"]["CompanySignIn"] | null;
+                        /** @description Addresses to register with the provider */
+                        return_urls: string[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setCompanySignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    provider: components["schemas"]["CompanyProvider"];
+                    /** @description The ID of a Microsoft directory or the domain of a Google Workspace */
+                    directory: string;
+                    client_id: string;
+                    client_secret?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    removeCompanySignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. Passwords work as before */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     listOwnInside: {
         parameters: {
             query?: never;
@@ -7056,6 +7279,9 @@ export interface operations {
                         status: "invited" | "active" | "suspended";
                         /** Format: uuid */
                         employee_id: string | null;
+                        has_mfa: boolean;
+                        /** @description Has signed in with a company account */
+                        has_company_account: boolean;
                         roles: {
                             /** Format: uuid */
                             role_id: string;
@@ -7177,6 +7403,27 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    forgetCompanyAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Forgotten and signed out */
             204: {
                 headers: {
                     [name: string]: unknown;

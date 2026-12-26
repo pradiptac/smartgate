@@ -159,7 +159,12 @@ func (q *Queries) GetLocationResource(ctx context.Context, arg GetLocationResour
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, display_name, status, employee_id FROM users WHERE tenant_id = $1 AND id = $2
+SELECT u.id, u.display_name, u.status, u.employee_id,
+       EXISTS (SELECT 1 FROM mfa_factors f WHERE f.tenant_id = u.tenant_id AND f.user_id = u.id
+               AND f.confirmed_at IS NOT NULL) AS has_mfa,
+       EXISTS (SELECT 1 FROM user_identities i WHERE i.tenant_id = u.tenant_id AND i.user_id = u.id
+               AND i.identity_type = 'oidc') AS has_company_account
+FROM users u WHERE u.tenant_id = $1 AND u.id = $2
 `
 
 type GetUserParams struct {
@@ -168,10 +173,12 @@ type GetUserParams struct {
 }
 
 type GetUserRow struct {
-	ID          uuid.UUID
-	DisplayName string
-	Status      string
-	EmployeeID  *uuid.UUID
+	ID                uuid.UUID
+	DisplayName       string
+	Status            string
+	EmployeeID        *uuid.UUID
+	HasMfa            bool
+	HasCompanyAccount bool
 }
 
 func (q *Queries) GetUser(ctx context.Context, arg GetUserParams) (GetUserRow, error) {
@@ -182,6 +189,8 @@ func (q *Queries) GetUser(ctx context.Context, arg GetUserParams) (GetUserRow, e
 		&i.DisplayName,
 		&i.Status,
 		&i.EmployeeID,
+		&i.HasMfa,
+		&i.HasCompanyAccount,
 	)
 	return i, err
 }

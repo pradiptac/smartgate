@@ -99,6 +99,18 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (u
 	return id, err
 }
 
+const deleteCompanySignIn = `-- name: DeleteCompanySignIn :execrows
+DELETE FROM company_sign_in WHERE tenant_id = $1
+`
+
+func (q *Queries) DeleteCompanySignIn(ctx context.Context, tenantID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteCompanySignIn, tenantID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteMFAFactors = `-- name: DeleteMFAFactors :execrows
 DELETE FROM mfa_factors WHERE tenant_id = $1 AND user_id = $2
 `
@@ -129,6 +141,24 @@ type ExtendSessionParams struct {
 func (q *Queries) ExtendSession(ctx context.Context, arg ExtendSessionParams) error {
 	_, err := q.db.Exec(ctx, extendSession, arg.ExpiresAt, arg.TenantID, arg.ID)
 	return err
+}
+
+const findCompanyAccount = `-- name: FindCompanyAccount :one
+SELECT user_id FROM user_identities
+WHERE tenant_id = $1 AND identity_type = 'oidc' AND issuer = $2 AND value = $3
+`
+
+type FindCompanyAccountParams struct {
+	TenantID uuid.UUID
+	Issuer   string
+	Subject  string
+}
+
+func (q *Queries) FindCompanyAccount(ctx context.Context, arg FindCompanyAccountParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, findCompanyAccount, arg.TenantID, arg.Issuer, arg.Subject)
+	var user_id uuid.UUID
+	err := row.Scan(&user_id)
+	return user_id, err
 }
 
 const findLoginUser = `-- name: FindLoginUser :one
@@ -188,6 +218,48 @@ func (q *Queries) FindRefreshToken(ctx context.Context, arg FindRefreshTokenPara
 	row := q.db.QueryRow(ctx, findRefreshToken, arg.TenantID, arg.TokenHash)
 	var i FindRefreshTokenRow
 	err := row.Scan(&i.ID, &i.SessionID)
+	return i, err
+}
+
+const forgetCompanyAccounts = `-- name: ForgetCompanyAccounts :execrows
+DELETE FROM user_identities WHERE tenant_id = $1 AND user_id = $2 AND identity_type = 'oidc'
+`
+
+type ForgetCompanyAccountsParams struct {
+	TenantID uuid.UUID
+	UserID   uuid.UUID
+}
+
+func (q *Queries) ForgetCompanyAccounts(ctx context.Context, arg ForgetCompanyAccountsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, forgetCompanyAccounts, arg.TenantID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getCompanySignIn = `-- name: GetCompanySignIn :one
+SELECT provider, directory, client_id, client_secret_ciphertext, updated_at FROM company_sign_in WHERE tenant_id = $1
+`
+
+type GetCompanySignInRow struct {
+	Provider               string
+	Directory              string
+	ClientID               string
+	ClientSecretCiphertext []byte
+	UpdatedAt              time.Time
+}
+
+func (q *Queries) GetCompanySignIn(ctx context.Context, tenantID uuid.UUID) (GetCompanySignInRow, error) {
+	row := q.db.QueryRow(ctx, getCompanySignIn, tenantID)
+	var i GetCompanySignInRow
+	err := row.Scan(
+		&i.Provider,
+		&i.Directory,
+		&i.ClientID,
+		&i.ClientSecretCiphertext,
+		&i.UpdatedAt,
+	)
 	return i, err
 }
 
@@ -363,6 +435,34 @@ func (q *Queries) InsertRefreshToken(ctx context.Context, arg InsertRefreshToken
 	return err
 }
 
+const linkCompanyAccount = `-- name: LinkCompanyAccount :execrows
+INSERT INTO user_identities (tenant_id, user_id, identity_type, issuer, value, verified_at)
+VALUES ($1, $2, 'oidc', $3, $4, $5::timestamptz)
+ON CONFLICT DO NOTHING
+`
+
+type LinkCompanyAccountParams struct {
+	TenantID uuid.UUID
+	UserID   uuid.UUID
+	Issuer   string
+	Subject  string
+	Now      time.Time
+}
+
+func (q *Queries) LinkCompanyAccount(ctx context.Context, arg LinkCompanyAccountParams) (int64, error) {
+	result, err := q.db.Exec(ctx, linkCompanyAccount,
+		arg.TenantID,
+		arg.UserID,
+		arg.Issuer,
+		arg.Subject,
+		arg.Now,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const listLiveSessions = `-- name: ListLiveSessions :many
 SELECT id, client_type, device_id, ip_address, user_agent, created_at, last_seen_at, expires_at
 FROM user_sessions
@@ -414,6 +514,37 @@ func (q *Queries) ListLiveSessions(ctx context.Context, arg ListLiveSessionsPara
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockAccount = `-- name: LockAccount :one
+SELECT u.id, u.status, u.locked_until, coalesce(e.status = 'active', true)::boolean AS employee_active
+FROM users u LEFT JOIN employees e ON e.tenant_id = u.tenant_id AND e.id = u.employee_id
+WHERE u.tenant_id = $1 AND u.id = $2
+FOR UPDATE OF u
+`
+
+type LockAccountParams struct {
+	TenantID uuid.UUID
+	ID       uuid.UUID
+}
+
+type LockAccountRow struct {
+	ID             uuid.UUID
+	Status         string
+	LockedUntil    *time.Time
+	EmployeeActive bool
+}
+
+func (q *Queries) LockAccount(ctx context.Context, arg LockAccountParams) (LockAccountRow, error) {
+	row := q.db.QueryRow(ctx, lockAccount, arg.TenantID, arg.ID)
+	var i LockAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.Status,
+		&i.LockedUntil,
+		&i.EmployeeActive,
+	)
+	return i, err
 }
 
 const lockSession = `-- name: LockSession :one
@@ -611,6 +742,32 @@ func (q *Queries) RevokeUserSessions(ctx context.Context, arg RevokeUserSessions
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const saveCompanySignIn = `-- name: SaveCompanySignIn :exec
+INSERT INTO company_sign_in (tenant_id, provider, directory, client_id, client_secret_ciphertext)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (tenant_id) DO UPDATE SET provider = excluded.provider, directory = excluded.directory,
+    client_id = excluded.client_id, client_secret_ciphertext = excluded.client_secret_ciphertext
+`
+
+type SaveCompanySignInParams struct {
+	TenantID               uuid.UUID
+	Provider               string
+	Directory              string
+	ClientID               string
+	ClientSecretCiphertext []byte
+}
+
+func (q *Queries) SaveCompanySignIn(ctx context.Context, arg SaveCompanySignInParams) error {
+	_, err := q.db.Exec(ctx, saveCompanySignIn,
+		arg.TenantID,
+		arg.Provider,
+		arg.Directory,
+		arg.ClientID,
+		arg.ClientSecretCiphertext,
+	)
+	return err
 }
 
 const setPassword = `-- name: SetPassword :exec

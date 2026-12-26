@@ -140,3 +140,33 @@ RETURNING t.user_id, t.purpose;
 
 -- name: ExtendSession :exec
 UPDATE user_sessions SET expires_at = @expires_at WHERE tenant_id = @tenant_id AND id = @id;
+
+-- name: GetCompanySignIn :one
+SELECT provider, directory, client_id, client_secret_ciphertext, updated_at FROM company_sign_in WHERE tenant_id = @tenant_id;
+
+-- name: SaveCompanySignIn :exec
+INSERT INTO company_sign_in (tenant_id, provider, directory, client_id, client_secret_ciphertext)
+VALUES (@tenant_id, @provider, @directory, @client_id, @client_secret_ciphertext)
+ON CONFLICT (tenant_id) DO UPDATE SET provider = excluded.provider, directory = excluded.directory,
+    client_id = excluded.client_id, client_secret_ciphertext = excluded.client_secret_ciphertext;
+
+-- name: DeleteCompanySignIn :execrows
+DELETE FROM company_sign_in WHERE tenant_id = @tenant_id;
+
+-- name: FindCompanyAccount :one
+SELECT user_id FROM user_identities
+WHERE tenant_id = @tenant_id AND identity_type = 'oidc' AND issuer = @issuer AND value = @subject;
+
+-- name: LinkCompanyAccount :execrows
+INSERT INTO user_identities (tenant_id, user_id, identity_type, issuer, value, verified_at)
+VALUES (@tenant_id, @user_id, 'oidc', @issuer, @subject, @now::timestamptz)
+ON CONFLICT DO NOTHING;
+
+-- name: ForgetCompanyAccounts :execrows
+DELETE FROM user_identities WHERE tenant_id = @tenant_id AND user_id = @user_id AND identity_type = 'oidc';
+
+-- name: LockAccount :one
+SELECT u.id, u.status, u.locked_until, coalesce(e.status = 'active', true)::boolean AS employee_active
+FROM users u LEFT JOIN employees e ON e.tenant_id = u.tenant_id AND e.id = u.employee_id
+WHERE u.tenant_id = @tenant_id AND u.id = @id
+FOR UPDATE OF u;

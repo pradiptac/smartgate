@@ -32,6 +32,8 @@ type HTTP struct {
 // PublicRoutes need no access token.
 func (h *HTTP) PublicRoutes(r chi.Router) {
 	r.Method(http.MethodPost, "/auth/login", httpx.Handler(h.login))
+	r.Method(http.MethodPost, "/auth/company/start", httpx.Handler(h.startCompany))
+	r.Method(http.MethodPost, "/auth/company/finish", httpx.Handler(h.finishCompany))
 	r.Method(http.MethodPost, "/auth/refresh", httpx.Handler(h.refresh))
 	r.Method(http.MethodPost, "/auth/password/forgot", httpx.Handler(h.forgotPassword))
 	r.Method(http.MethodPost, "/auth/password/set", httpx.Handler(h.setPassword))
@@ -49,6 +51,9 @@ func (h *HTTP) Routes(r chi.Router) {
 	r.Method(http.MethodGet, "/auth/me", httpx.Handler(h.me))
 	r.Method(http.MethodGet, "/auth/sessions", httpx.Handler(h.sessions))
 	r.Method(http.MethodDelete, "/auth/sessions/{id}", httpx.Handler(h.revokeSession))
+	r.Method(http.MethodGet, "/admin/company-sign-in", httpx.Handler(h.getCompanySignIn))
+	r.Method(http.MethodPut, "/admin/company-sign-in", httpx.Handler(h.setCompanySignIn))
+	r.Method(http.MethodDelete, "/admin/company-sign-in", httpx.Handler(h.removeCompanySignIn))
 }
 
 // Require authenticates requests. With allowPending it also lets through a user who has

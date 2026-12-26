@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/pradiptac/smartgate/backend/internal/mobileapp"
+	"github.com/pradiptac/smartgate/backend/internal/oidc"
 	"github.com/pradiptac/smartgate/backend/internal/storage"
 )
 
@@ -26,25 +27,28 @@ const publishedKey = "Z2F0ZXBhc3MgZGV2ZWxvcG1lbnQga2V5"
 // Config holds every setting the binaries share. Fields that a binary does not use may
 // be empty; Load reports only what the named binary needs.
 type Config struct {
-	Environment    string
-	ListenAddress  string
-	DatabaseURL    string
-	RedisURL       string
-	JWTKeys        string
-	EncryptionKeys string
-	LookupKey      string
-	SecureCookies  bool
-	TrustedProxies []netip.Prefix
-	AllowedOrigins []string
-	AdminWebURL    string
-	VisitorWebURL  string
-	PhoneRegion    string
-	SMTPAddress    string
-	SMTPUsername   string
-	SMTPPassword   string
-	SMTPFrom       string
-	SMSProvider    string
-	PushProvider   string
+	Environment     string
+	ListenAddress   string
+	DatabaseURL     string
+	RedisURL        string
+	JWTKeys         string
+	EncryptionKeys  string
+	LookupKey       string
+	SecureCookies   bool
+	TrustedProxies  []netip.Prefix
+	AllowedOrigins  []string
+	AdminWebURL     string
+	ReceptionWebURL string
+	VisitorWebURL   string
+	// MicrosoftLoginURL is where people with a Microsoft account sign in.
+	MicrosoftLoginURL string
+	PhoneRegion       string
+	SMTPAddress       string
+	SMTPUsername      string
+	SMTPPassword      string
+	SMTPFrom          string
+	SMSProvider       string
+	PushProvider      string
 	// ExpoToken lets the worker send push messages for an Expo project that asks for it.
 	ExpoToken string
 	Storage   storage.Config
@@ -81,19 +85,21 @@ func Load(binary Binary) (*Config, error) {
 	}
 
 	c := &Config{
-		Environment:   optional("GATEPASS_ENV", Development),
-		ListenAddress: optional("GATEPASS_LISTEN", ":8080"),
-		AdminWebURL:   optional("GATEPASS_ADMIN_WEB_URL", "http://localhost:3000"),
-		VisitorWebURL: optional("GATEPASS_VISITOR_WEB_URL", "http://localhost:3002"),
-		PhoneRegion:   optional("GATEPASS_PHONE_REGION", "IN"),
-		SMTPAddress:   os.Getenv("GATEPASS_SMTP_ADDRESS"),
-		SMTPUsername:  os.Getenv("GATEPASS_SMTP_USERNAME"),
-		SMTPPassword:  os.Getenv("GATEPASS_SMTP_PASSWORD"),
-		SMTPFrom:      optional("GATEPASS_SMTP_FROM", "GatePass <no-reply@localhost>"),
-		SMSProvider:   os.Getenv("GATEPASS_SMS_PROVIDER"),
-		PushProvider:  os.Getenv("GATEPASS_PUSH_PROVIDER"),
-		ExpoToken:     os.Getenv("GATEPASS_EXPO_ACCESS_TOKEN"),
-		ClamAVAddress: os.Getenv("GATEPASS_CLAMAV_ADDRESS"),
+		Environment:       optional("GATEPASS_ENV", Development),
+		ListenAddress:     optional("GATEPASS_LISTEN", ":8080"),
+		AdminWebURL:       optional("GATEPASS_ADMIN_WEB_URL", "http://localhost:3000"),
+		ReceptionWebURL:   optional("GATEPASS_RECEPTION_WEB_URL", "http://localhost:3001"),
+		MicrosoftLoginURL: optional("GATEPASS_MICROSOFT_LOGIN_URL", oidc.MicrosoftAddress),
+		VisitorWebURL:     optional("GATEPASS_VISITOR_WEB_URL", "http://localhost:3002"),
+		PhoneRegion:       optional("GATEPASS_PHONE_REGION", "IN"),
+		SMTPAddress:       os.Getenv("GATEPASS_SMTP_ADDRESS"),
+		SMTPUsername:      os.Getenv("GATEPASS_SMTP_USERNAME"),
+		SMTPPassword:      os.Getenv("GATEPASS_SMTP_PASSWORD"),
+		SMTPFrom:          optional("GATEPASS_SMTP_FROM", "GatePass <no-reply@localhost>"),
+		SMSProvider:       os.Getenv("GATEPASS_SMS_PROVIDER"),
+		PushProvider:      os.Getenv("GATEPASS_PUSH_PROVIDER"),
+		ExpoToken:         os.Getenv("GATEPASS_EXPO_ACCESS_TOKEN"),
+		ClamAVAddress:     os.Getenv("GATEPASS_CLAMAV_ADDRESS"),
 
 		MetricsAddress: os.Getenv("GATEPASS_METRICS_LISTEN"),
 	}
@@ -169,6 +175,9 @@ func Load(binary Binary) (*Config, error) {
 			}
 			*into = append(*into, origin)
 		}
+	}
+	if u, err := url.Parse(c.MicrosoftLoginURL); err != nil || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.Scheme != "https" && c.Environment != Development {
+		problems = append(problems, errors.New("GATEPASS_MICROSOFT_LOGIN_URL must look like "+oidc.MicrosoftAddress))
 	}
 	var err error
 	if c.MinimumApps, err = mobileapp.ParseMinimum(list("GATEPASS_MINIMUM_APPS")); err != nil {

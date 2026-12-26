@@ -17,7 +17,7 @@ export { PassCard } from "./pass-card";
 export { IssuedPasses, PassState, passWorks, validity } from "./passes";
 export { QrCode } from "./qr-code";
 export { Restrictions, restrictionTypes } from "./restrictions";
-export { SetPassword } from "./sign-in";
+export { CompanySignIn, SetPassword } from "./sign-in";
 export { StaffApp } from "./staff-app";
 export {
   BackLink,

@@ -134,6 +134,9 @@ function Access({
       <p className="mt-2">{standing(person) || "Active, with an account"}</p>
       <div className="mt-3 grid gap-3">
         <Problem error={invite.error ?? (leaving ? null : setStatus.error)} />
+        {person.account && can("user.read") && (
+          <CompanyAccount userId={person.account.user_id} name={person.full_name} own={own} />
+        )}
         <Saved>{sent && "The invitation is on its way. The link in it works for 7 days."}</Saved>
         {can("employee.create") && active && waiting && (
           <Button look="quiet" busy={invite.busy} onClick={() => void invite.run()}>
@@ -190,6 +193,52 @@ function Access({
         </Dialog>
       )}
     </section>
+  );
+}
+
+/** Says that the person signs in with a company account, and lets them connect another. */
+function CompanyAccount({ userId, name, own }: { userId: string; name: string; own: boolean }) {
+  const { session } = useSession();
+  const queries = useQueryClient();
+  const can = useCan();
+  const [asking, setAsking] = useState(false);
+  const params = { path: { id: userId } };
+  const user = useQuery({
+    queryKey: ["user", userId],
+    queryFn: () => unwrap(session.api.GET("/admin/users/{id}", { params })),
+  });
+  const forget = useAction(async () => {
+    await unwrap(session.api.POST("/admin/users/{id}/company-account/forget", { params }));
+    setAsking(false);
+    await queries.invalidateQueries({ queryKey: ["user", userId] });
+  });
+  if (!user.data?.has_company_account) return null;
+  return (
+    <>
+      <p className="text-muted">Signs in with a company account.</p>
+      {can("user.manage") && !own && (
+        <Button look="quiet" onClick={() => setAsking(true)}>
+          Change the company account
+        </Button>
+      )}
+      {asking && (
+        <Dialog title={`Another company account for ${name}?`} onClose={() => setAsking(false)}>
+          <Problem error={forget.error} />
+          <p className="mt-2">
+            Do this if IT gave the same person a new account. They are signed out at once. The next
+            company account that signs in with their work email is then theirs.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button busy={forget.busy} onClick={() => void forget.run()}>
+              Allow another account
+            </Button>
+            <Button look="quiet" onClick={() => setAsking(false)}>
+              Cancel
+            </Button>
+          </div>
+        </Dialog>
+      )}
+    </>
   );
 }
 

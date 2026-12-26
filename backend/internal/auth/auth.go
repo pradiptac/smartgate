@@ -14,6 +14,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/contact"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/oidc"
 	"github.com/pradiptac/smartgate/backend/internal/ratelimit"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
@@ -68,7 +69,16 @@ type Service struct {
 	Limiter *ratelimit.Limiter
 	Region  string
 	Now     func() time.Time
+	// Companies and WebApps, with the address of each, serve sign-in with company accounts.
+	Companies *oidc.Client
+	WebApps   map[string]string
 }
+
+// The web apps that people sign in to.
+const (
+	AdminWeb     = "admin"
+	ReceptionWeb = "reception"
+)
 
 // LoginRequest is what a user signs in with.
 type LoginRequest struct {
@@ -109,13 +119,12 @@ func (s *Service) Login(ctx context.Context, in LoginRequest) (*Session, error) 
 	problems.Check(in.Tenant != "", "tenant", "Enter your organization's ID.")
 	problems.Check(in.Identifier != "", "identifier", "Enter your work email or mobile number.")
 	problems.Check(in.Password != "" && len(in.Password) <= maxPasswordLength, "password", "Enter your password.")
-	life, ok := lifetimes[in.ClientType]
+	_, ok := lifetimes[in.ClientType]
 	problems.Check(ok, "client_type", "Unknown client type.")
 	if err := problems.Err(); err != nil {
 		return nil, err
 	}
-	request := audit.RequestFrom(ctx)
-	if err := s.Limiter.Check(ctx, loginIP, request.IP.String()); err != nil {
+	if err := s.Limiter.Check(ctx, loginIP, audit.RequestFrom(ctx).IP.String()); err != nil {
 		return nil, err
 	}
 	kind, value, valid := contact.Guess(in.Identifier, s.Region)
@@ -152,48 +161,58 @@ func (s *Service) Login(ctx context.Context, in LoginRequest) (*Session, error) 
 	}
 
 	var session *Session
-	err = s.DB.InTenant(ctx, tenant.ID, func(q *db.Queries) error {
-		var deviceID *uuid.UUID
-		if in.DeviceToken != "" {
-			id, err := q.FindDeviceByCredential(ctx, db.FindDeviceByCredentialParams{
-				TenantID: tenant.ID, CredentialHash: secrets.HashToken(in.DeviceToken),
-			})
-			if err != nil && !database.IsNotFound(err) {
-				return fmt.Errorf("find device: %w", err)
-			}
-			// A revoked or unknown device gives a session without one. Gate operations
-			// need an active device, so the user has to register it again.
-			if err == nil {
-				deviceID = &id
-			}
-		}
-		var userAgent *string
-		if request.UserAgent != "" {
-			userAgent = &request.UserAgent
-		}
-		sessionID, err := q.CreateSession(ctx, db.CreateSessionParams{
-			TenantID: tenant.ID, UserID: user.ID, DeviceID: deviceID, ClientType: in.ClientType,
-			IpAddress: request.Address(), UserAgent: userAgent, Now: now, ExpiresAt: now.Add(pendingLifetime),
-		})
-		if err != nil {
-			return fmt.Errorf("create session: %w", err)
-		}
-		who := identity{tenantID: tenant.ID, userID: user.ID, sessionID: sessionID}
-		principal, next, err := s.load(ctx, q, who, now)
-		if err != nil {
+	err = s.DB.InTenant(ctx, tenant.ID, func(q *db.Queries) (err error) {
+		var who identity
+		session, who, err = s.open(ctx, q, tenant.ID, user.ID, in.ClientType, in.DeviceToken)
+		if err != nil || session.Next == StepDone {
 			return err
 		}
-		if next == StepDone {
-			session, err = s.activate(ctx, q, who, principal.ClientType, now, now.Add(life.total))
-			return err
-		}
-		if err := s.record(ctx, q, who, "auth.password_accepted"); err != nil {
-			return err
-		}
-		session, err = s.issue(who, principal.ClientType, next, now)
-		return err
+		return s.record(ctx, q, who, "auth.password_accepted")
 	})
 	return session, err
+}
+
+// open begins a session for a user who has shown who they are. It is complete unless they
+// need a second factor.
+func (s *Service) open(ctx context.Context, q *db.Queries, tenantID, userID uuid.UUID, clientType, deviceToken string) (*Session, identity, error) {
+	now, request := s.Now(), audit.RequestFrom(ctx)
+	var deviceID *uuid.UUID
+	if deviceToken != "" {
+		id, err := q.FindDeviceByCredential(ctx, db.FindDeviceByCredentialParams{
+			TenantID: tenantID, CredentialHash: secrets.HashToken(deviceToken),
+		})
+		if err != nil && !database.IsNotFound(err) {
+			return nil, identity{}, fmt.Errorf("find device: %w", err)
+		}
+		// A revoked or unknown device gives a session without one. Gate operations
+		// need an active device, so the user has to register it again.
+		if err == nil {
+			deviceID = &id
+		}
+	}
+	var userAgent *string
+	if request.UserAgent != "" {
+		userAgent = &request.UserAgent
+	}
+	sessionID, err := q.CreateSession(ctx, db.CreateSessionParams{
+		TenantID: tenantID, UserID: userID, DeviceID: deviceID, ClientType: clientType,
+		IpAddress: request.Address(), UserAgent: userAgent, Now: now, ExpiresAt: now.Add(pendingLifetime),
+	})
+	if err != nil {
+		return nil, identity{}, fmt.Errorf("create session: %w", err)
+	}
+	who := identity{tenantID: tenantID, userID: userID, sessionID: sessionID}
+	_, next, err := s.load(ctx, q, who, now)
+	if err != nil {
+		return nil, identity{}, err
+	}
+	var session *Session
+	if next == StepDone {
+		session, err = s.activate(ctx, q, who, clientType, now, now.Add(lifetimes[clientType].total))
+	} else {
+		session, err = s.issue(who, clientType, next, now)
+	}
+	return session, who, err
 }
 
 // loginFailed records a failure and always returns an error.

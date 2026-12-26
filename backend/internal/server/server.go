@@ -29,6 +29,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/inbox"
 	"github.com/pradiptac/smartgate/backend/internal/message"
 	"github.com/pradiptac/smartgate/backend/internal/mobileapp"
+	"github.com/pradiptac/smartgate/backend/internal/oidc"
 	"github.com/pradiptac/smartgate/backend/internal/organization"
 	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/privacy"
@@ -52,6 +53,10 @@ type Dependencies struct {
 	Log         *slog.Logger
 	Now         func() time.Time
 	PhoneRegion string
+	// Companies talks to the providers of company accounts, which send people back to one of
+	// these web apps.
+	Companies                    *oidc.Client
+	AdminWebURL, ReceptionWebURL string
 	// VisitorWebURL is where the code of a pass leads.
 	VisitorWebURL  string
 	SecureCookies  bool
@@ -64,7 +69,10 @@ type Dependencies struct {
 // New returns the API's router.
 func New(d Dependencies) *chi.Mux {
 	limiter := ratelimit.New(d.Redis, d.Log)
-	authService := &auth.Service{DB: d.DB, Box: d.Box, Tokens: d.Tokens, Limiter: limiter, Region: d.PhoneRegion, Now: d.Now}
+	authService := &auth.Service{
+		DB: d.DB, Box: d.Box, Tokens: d.Tokens, Limiter: limiter, Region: d.PhoneRegion, Now: d.Now,
+		Companies: d.Companies, WebApps: map[string]string{auth.AdminWeb: d.AdminWebURL, auth.ReceptionWeb: d.ReceptionWebURL},
+	}
 	authHTTP := &auth.HTTP{Service: authService, SecureCookies: d.SecureCookies}
 	contacts := &contact.Service{DB: d.DB, Box: d.Box, Limiter: limiter, Region: d.PhoneRegion, Now: d.Now}
 	tenants := &tenant.Service{DB: d.DB, Limiter: limiter, Now: d.Now}

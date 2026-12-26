@@ -18,6 +18,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/config"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/metrics"
+	"github.com/pradiptac/smartgate/backend/internal/oidc"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 	"github.com/pradiptac/smartgate/backend/internal/server"
 	"github.com/pradiptac/smartgate/backend/internal/storage"
@@ -68,6 +69,7 @@ func run(log *slog.Logger) error {
 		Addr: cfg.ListenAddress,
 		Handler: server.New(server.Dependencies{
 			DB: db, Redis: redisClient, Box: box, Tokens: tokens, Store: storage.Open(cfg.Storage), Log: log, Now: time.Now,
+			Companies: oidc.NewClient(cfg.MicrosoftLoginURL, time.Now), AdminWebURL: cfg.AdminWebURL, ReceptionWebURL: cfg.ReceptionWebURL,
 			PhoneRegion: cfg.PhoneRegion, VisitorWebURL: cfg.VisitorWebURL, SecureCookies: cfg.SecureCookies,
 			TrustedProxies: cfg.TrustedProxies, AllowedOrigins: cfg.AllowedOrigins, MinimumApps: cfg.MinimumApps,
 		}),

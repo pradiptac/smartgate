@@ -12,6 +12,9 @@ the [risk register](risk-register.md).
 | Anyone | Find out who has an account | Same answer and similar work for every failed sign-in | `auth_test.go` |
 | Anyone | Guess passwords or codes | Argon2id, account lock, limits per address and account, a used code is refused | `auth_test.go`, `visitor_test.go` |
 | Anyone | Run up SMS costs | Limits per contact, address and tenant | `visitor_test.go` |
+| Anyone | Sign in with a forged or stolen answer of Microsoft or Google | Signature, audience, issuer, directory, end and nonce are checked; PKCE; a sealed cookie ties the end to the browser that began | `company_sign_in_test.go` |
+| Guest in a customer's directory | Come in under an address they chose | Guests are refused, and Google needs an address that it verified in the domain | `company_sign_in_test.go` |
+| New employee | Come in as the person who had their address before | After the first time the account counts and not the address | `company_sign_in_test.go` |
 | Token thief | Keep a stolen session alive | 10-minute access tokens, rotation, reuse ends the session | `auth_test.go` |
 | Malicious website | Act through a signed-in browser | `SameSite=Strict`, required header, no CORS, no framing | `auth_test.go`, `proxy.test.ts` |
 | Script injected into a page | Steal the session | Script nonce, refresh token out of reach of scripts | `staff.spec.ts` |
@@ -63,6 +66,8 @@ the [risk register](risk-register.md).
   verifies every visitor shares that limit with the visitors on its network.
 - An attacker inside the 10-second grace period can use a stolen refresh token once
   without being noticed.
+- An administrator of a customer who sets up a directory of their own can sign in as others there,
+  except where two-step sign-in is set up. It is in the audit log.
 - Failing on purpose can lock somebody out for 15 minutes.
 - There is no CAPTCHA, so a distributed attacker can reach the per-tenant SMS limit.
 - The system administrator who holds the database owner login can bypass isolation. Keep

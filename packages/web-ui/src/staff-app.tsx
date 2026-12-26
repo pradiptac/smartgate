@@ -8,10 +8,10 @@ import { SessionProvider, useSession } from "@gatepass/api-client/react";
 
 import { Button } from "./controls";
 import { PassCard } from "./pass-card";
-import { SignIn } from "./sign-in";
+import { SignIn, type StaffAppName } from "./sign-in";
 
 /** Shows its children to people who are signed in, and the sign-in pages to others. */
-export function StaffApp({ app, children }: { app: string; children: ReactNode }) {
+export function StaffApp({ app, children }: { app: StaffAppName; children: ReactNode }) {
   const [session] = useState(() => new Session({ baseUrl: "/api/v1", clientType: "web" }));
   return (
     <SessionProvider session={session}>
@@ -20,7 +20,7 @@ export function StaffApp({ app, children }: { app: string; children: ReactNode }
   );
 }
 
-function Gate({ app, children }: { app: string; children: ReactNode }) {
+function Gate({ app, children }: { app: StaffAppName; children: ReactNode }) {
   const { session, status } = useSession();
   if (status === "restoring") return <p className="p-8 text-muted">Opening GatePass</p>;
   if (status === "offline") {

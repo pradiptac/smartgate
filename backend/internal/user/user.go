@@ -255,6 +255,24 @@ func (s *Service) ResetMFA(ctx context.Context, p *rbac.Principal, id uuid.UUID)
 	})
 }
 
+// ForgetCompanyAccount lets a person connect another company account, for example after IT made
+// a new one with the same address. The next sign-in with it finds the person by that address.
+func (s *Service) ForgetCompanyAccount(ctx context.Context, p *rbac.Principal, id uuid.UUID) error {
+	return s.manage(ctx, p, id, func(q *db.Queries, _ db.LockUserRow, _ rbac.Grants) error {
+		n, err := q.ForgetCompanyAccounts(ctx, db.ForgetCompanyAccountsParams{TenantID: p.TenantID, UserID: id})
+		if err != nil {
+			return fmt.Errorf("forget company account: %w", err)
+		}
+		if n == 0 {
+			return errState
+		}
+		if err := s.signOut(ctx, q, p.TenantID, id, "company_account_reset"); err != nil {
+			return err
+		}
+		return s.record(ctx, q, p, "user.company_account_forgotten", id, nil, nil)
+	})
+}
+
 func (s *Service) signOut(ctx context.Context, q *db.Queries, tenantID, userID uuid.UUID, reason string) error {
 	if _, err := q.RevokeUserSessions(ctx, db.RevokeUserSessionsParams{TenantID: tenantID, UserID: userID, Now: s.Now(), Reason: reason}); err != nil {
 		return fmt.Errorf("revoke sessions: %w", err)
@@ -277,6 +295,7 @@ func (s *Service) Routes(r chi.Router) {
 	r.Method(http.MethodPost, "/admin/users/{id}/reactivate", s.action(s.Reactivate))
 	r.Method(http.MethodPost, "/admin/users/{id}/sign-out", s.action(s.SignOut))
 	r.Method(http.MethodPost, "/admin/users/{id}/mfa/reset", s.action(s.ResetMFA))
+	r.Method(http.MethodPost, "/admin/users/{id}/company-account/forget", s.action(s.ForgetCompanyAccount))
 }
 
 type view struct {
@@ -346,11 +365,14 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	var body struct {
-		ID          uuid.UUID        `json:"id"`
-		DisplayName string           `json:"display_name"`
-		Status      string           `json:"status"`
-		EmployeeID  *uuid.UUID       `json:"employee_id"`
-		Roles       []assignmentView `json:"roles"`
+		ID          uuid.UUID  `json:"id"`
+		DisplayName string     `json:"display_name"`
+		Status      string     `json:"status"`
+		EmployeeID  *uuid.UUID `json:"employee_id"`
+		HasMFA      bool       `json:"has_mfa"`
+		// HasCompanyAccount says that the person has signed in with a company account.
+		HasCompanyAccount bool             `json:"has_company_account"`
+		Roles             []assignmentView `json:"roles"`
 	}
 	body.Roles = []assignmentView{}
 	err = s.DB.InTenant(r.Context(), p.TenantID, func(q *db.Queries) error {
@@ -362,6 +384,7 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request) error {
 			return fmt.Errorf("find user: %w", err)
 		}
 		body.ID, body.DisplayName, body.Status, body.EmployeeID = row.ID, row.DisplayName, row.Status, row.EmployeeID
+		body.HasMFA, body.HasCompanyAccount = row.HasMfa, row.HasCompanyAccount
 		grants, err := rbac.LoadGrants(r.Context(), q, p.TenantID, id)
 		if err != nil {
 			return err

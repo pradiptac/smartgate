@@ -95,7 +95,12 @@ ORDER BY lower(u.display_name), u.id
 LIMIT @page_size;
 
 -- name: GetUser :one
-SELECT id, display_name, status, employee_id FROM users WHERE tenant_id = @tenant_id AND id = @id;
+SELECT u.id, u.display_name, u.status, u.employee_id,
+       EXISTS (SELECT 1 FROM mfa_factors f WHERE f.tenant_id = u.tenant_id AND f.user_id = u.id
+               AND f.confirmed_at IS NOT NULL) AS has_mfa,
+       EXISTS (SELECT 1 FROM user_identities i WHERE i.tenant_id = u.tenant_id AND i.user_id = u.id
+               AND i.identity_type = 'oidc') AS has_company_account
+FROM users u WHERE u.tenant_id = @tenant_id AND u.id = @id;
 
 -- name: LockUser :one
 SELECT id, display_name, status, employee_id FROM users
