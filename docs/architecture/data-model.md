@@ -1,11 +1,11 @@
 # Data model
 
-73 tables, created by `backend/migrations`. The migrations are the reference; this page is
+74 tables, created by `backend/migrations`. The migrations are the reference; this page is
 a map. Tables without an API yet are marked.
 
 | Migration | Tables | API |
 | --- | --- | --- |
-| `00002` tenants and billing | tenants, settings, domains, plans, subscriptions, invoices | Public settings only |
+| `00002` tenants and billing | tenants, settings, domains, plans, subscriptions, invoices | Settings, plan and use. No invoices |
 | `00003` organization | companies, locations, buildings, floors, departments, employees, gates, desks | Yes, except desks |
 | `00004` identity and access | users, sessions, MFA, roles, scopes, devices, contact challenges | Yes |
 | `00005` visitors | visitors, contacts, documents, reviews, restrictions | Yes |
@@ -20,6 +20,7 @@ a map. Tables without an API yet are marked.
 | `00014` push | None. One push token for each session | Yes |
 | `00015` notifications | emergency alerts. Adds a permission and the order of the log | Yes |
 | `00016` reports | None. An index for reports about a period | Yes |
+| `00017` subscriptions | copies of all records. Adds a permission, the size of photographs and a view of what a tenant uses | Yes |
 
 ## Rules that the database itself enforces
 

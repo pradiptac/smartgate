@@ -1,9 +1,10 @@
 # GatePass 360
 
-Visitor management and digital gate passes for organizations. Phases 1 to 7 of the
+Visitor management and digital gate passes for organizations. Phases 1 to 8 of the
 plan are built: sign-in, access control, the organization and its employees, visitors with
 their identity documents, booking and approving visits, visitor passes, the gate with its
-emergency register, the portals and two mobile apps. Reports and billing come next; see the [checklist](docs/product/implementation-checklist.md).
+emergency register, the portals, two mobile apps, notifications, reports, subscriptions, and
+installation on a customer's own server. Hardening and hosting come next; see the [checklist](docs/product/implementation-checklist.md).
 
 ## Run it
 

@@ -32,10 +32,25 @@ API and worker refuse to start with it.
 
 1. Run `/migrate up` as a one-off job. Two at once are safe: one waits.
 2. Start `/api` and `/worker` from the same image.
-3. Start the web apps with `GATEPASS_API_ORIGIN` set to the API's internal address and
+3. Start the web apps, built with [web.Dockerfile](../../deploy/web.Dockerfile), with `GATEPASS_API_ORIGIN` set to the API's internal address and
    `GATEPASS_STORAGE_ORIGIN` set to where browsers reach the files. For Amazon
    S3 that is `https://<bucket>.s3.<region>.amazonaws.com`.
-4. Create a customer: `/provision tenant -slug acme -name "Acme" -admin-name "..." -admin-email "..."`.
+4. Save the plans: `/provision plans plans.json`, in the form of
+   [plans.example.json](../../backend/cmd/provision/plans.example.json). Its limits are samples.
+5. Create a customer with a trial: `/provision tenant -slug acme -name "Acme" -plan starter
+   -admin-name "..." -admin-email "..."`.
+
+## Subscriptions
+
+```sh
+/provision subscription -slug acme -plan business -until 2027-12-31   # start, change or renew
+/provision subscription -slug acme -set max_gates=12                   # an exception
+/provision subscription -slug acme -status past_due                    # a bill is overdue
+/provision usage                                                       # one line for each customer
+```
+
+What each state does is in [ADR-0015](../decisions/ADR-0015-subscriptions-and-dedicated.md). Nothing
+deletes records when a subscription ends. A customer on their own server: [dedicated.md](dedicated.md).
 
 ## Mobile apps
 

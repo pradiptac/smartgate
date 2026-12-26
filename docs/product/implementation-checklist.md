@@ -44,7 +44,6 @@ Left out on purpose:
 - Import only adds people. It never changes someone who is already there.
 - An account made without an employee record, such as the first administrator, cannot be
   linked to one later.
-- The employee limit of a subscription plan comes with billing (Phase 8).
 
 ## Phase 3: visitors and documents (Prompt 5)
 
@@ -214,6 +213,23 @@ Reports and emergency register (Prompt 14):
 - [x] Reports show only the places that a role covers
 - [x] Emergency register with photo, host, entry time, gate, purpose, late departures and its age
 - [x] What to do when GatePass is down: [emergency.md](../operations/emergency.md)
+
+Subscriptions and dedicated deployments (Prompt 15):
+
+- [x] Plans, exceptions for one customer, and trials, defined in a file and with a command
+- [x] Limits on employees, locations, gates and operators, also when two people add at once
+- [x] Counts of visitors by month and of storage, which never stop anybody
+- [x] Days of grace, and what goes on after a subscription ended. Nothing is deleted
+- [x] A page for administrators with plan, use and notices
+- [x] A copy of all records, also after the end
+- [x] Installation and updates on a customer's own server, checked in CI
+
+Left out on purpose:
+
+- Payments and invoices. A payment provider has to be chosen first.
+- Real plans and prices. `backend/cmd/provision/plans.example.json` holds samples.
+- Access for other programs (`api_access`) and gate hardware. Both can be named in a plan, but neither
+  exists yet.
 
 ## Later phases
 

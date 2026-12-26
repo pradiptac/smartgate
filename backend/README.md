@@ -1,8 +1,8 @@
 # Backend
 
 A Go modular monolith: `cmd/api` serves REST, `cmd/worker` sends messages
-and checks uploaded files, `cmd/migrate` changes the schema, `cmd/provision` creates
-tenants and the storage bucket. The reasons
+checks uploaded files and prepares copies of all records, `cmd/migrate` changes the schema, `cmd/provision` creates
+tenants, plans, subscriptions and the storage bucket. The reasons
 are in [docs/decisions](../docs/decisions).
 
 | Folder | Holds |

@@ -1,6 +1,6 @@
 # System architecture
 
-What exists after Phase 7. The target is blueprint sections 4, 10, 12 and 13; the reasons
+What exists after Phase 8. The target is blueprint sections 4, 10, 12 and 13; the reasons
 are in the [decision records](../decisions).
 
 ```text
@@ -23,8 +23,7 @@ are in the [decision records](../decisions).
   several can run and a crashed one loses nothing. A message goes out at least once,
   unless it expires or fails eight times ([ADR-0013](../decisions/ADR-0013-notifications.md)). A message for somebody with an account is also kept
   in their inbox. Four loops send only emergency alerts, one
-  sends the other messages and another checks
-  and deletes files, so a scan never delays a sign-in code. Reminders, the
+  sends the other messages, one checks and deletes files, and one prepares copies of all records, so a scan never delays a sign-in code. Reminders, the
   expiry of requests and the end of a visit are events with a time, not nightly jobs.
 - **`migrate`** and **`provision`** run when needed, with their own database logins.
 
@@ -38,6 +37,9 @@ events are written in that same transaction.
 `internal/gate` decides who comes in and goes out ([ADR-0010](../decisions/ADR-0010-gates.md)).
 Nothing it needs for a decision is cached: pass, visit, device and restrictions are read from
 PostgreSQL for every scan.
+
+`internal/entitlement` decides what a subscription allows, for every other package
+([ADR-0015](../decisions/ADR-0015-subscriptions-and-dedicated.md)).
 
 `internal/paper` draws passes and cards as PDF and SVG. It turns text into outlines with the
 fonts it carries, so names in Indian scripts look right on every printer.
