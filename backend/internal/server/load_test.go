@@ -40,11 +40,24 @@ func TestLoad(t *testing.T) {
 	c := newCheckpoint(t)
 	past(t, c)
 	tokens := today(t, c, expected)
+	// The clock of the test stands still, so a session is made to last once, and not in each request.
+	signedIn := func(session testkit.Option) testkit.Option {
+		r := httptest.NewRequestWithContext(ctx, http.MethodGet, "/", nil)
+		session(r)
+		header := r.Header
+		return func(r *http.Request) {
+			for name, values := range header {
+				r.Header[name] = values
+			}
+		}
+	}
 	teams := make([]testkit.Option, guards)
 	for i := range teams {
 		teams[i] = c.Lasting(t, c.acme.NewUser(t, fmt.Sprintf("guard%d", i), rbac.RoleSecurity, rbac.Scope{Type: rbac.GateScope, ID: c.acme.GateID}).SignIn(t))
 		c.equip(t, teams[i])
+		teams[i] = signedIn(teams[i])
 	}
+	lead, front, boss := signedIn(c.lead), signedIn(c.front), signedIn(c.boss)
 	var category uuid.UUID
 	testkit.Must(t, c.Owner.QueryRow(ctx, `INSERT INTO visitor_categories (tenant_id, name, requires_document) VALUES ($1, 'Delivery', false) RETURNING id`, c.acme.TenantID).Scan(&category))
 	_, err := c.Owner.Exec(ctx, "VACUUM ANALYZE")
@@ -98,8 +111,35 @@ func TestLoad(t *testing.T) {
 		return nil
 	}
 
+	// One tiny write after another, beside everything else, on a connection of its own. If this stalls,
+	// so does the disk, whatever the API does.
+	_, err = c.Owner.Exec(ctx, `CREATE TABLE load_probe (n int); INSERT INTO load_probe VALUES (0)`)
+	testkit.Must(t, err)
+	probe, err := c.Owner.Acquire(ctx)
+	testkit.Must(t, err)
+	defer probe.Release()
+	var slowest atomic.Int64
+	stop, stopped := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(stopped)
+		for {
+			select {
+			case <-stop:
+				return
+			case <-time.After(20 * time.Millisecond):
+			}
+			begin := time.Now()
+			if _, err := probe.Exec(ctx, `UPDATE load_probe SET n = n + 1`); err != nil {
+				t.Errorf("the probe: %v", err)
+				return
+			}
+			slowest.Store(max(slowest.Load(), int64(time.Since(begin))))
+		}
+	}()
+	defer func() { close(stop); <-stopped }()
+
 	var results strings.Builder
-	fmt.Fprintf(&results, "| What | At once | Times | Per second | Half within | 95%% within | 99%% within |\n| --- | --- | --- | --- | --- | --- | --- |\n")
+	fmt.Fprintf(&results, "| What | At once | Times | Per second | Half within | 95%% within | 99%% within | Slowest tiny write |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n")
 	// paced does something many times with a number of people at once, and fails if one time in
 	// twenty takes longer than the target. Everybody begins once in every pace, or goes on without a
 	// pause if there is none. Who is late because the last one took too long has waited, too.
@@ -109,6 +149,7 @@ func TestLoad(t *testing.T) {
 		var next atomic.Int64
 		var failure atomic.Value
 		var group sync.WaitGroup
+		slowest.Store(0)
 		started := time.Now()
 		for person := range people {
 			group.Go(func() {
@@ -137,7 +178,7 @@ func TestLoad(t *testing.T) {
 		}
 		slices.Sort(took)
 		at := func(share float64) time.Duration { return took[int(share*float64(times-1))].Round(time.Millisecond) }
-		fmt.Fprintf(&results, "| %s | %d | %d | %.0f | %s | %s | %s |\n", what, people, times, float64(times)/total.Seconds(), at(.5), at(.95), at(.99))
+		fmt.Fprintf(&results, "| %s | %d | %d | %.0f | %s | %s | %s | %s |\n", what, people, times, float64(times)/total.Seconds(), at(.5), at(.95), at(.99), time.Duration(slowest.Load()).Round(time.Millisecond))
 		if target > 0 && at(.95) > target {
 			t.Errorf("%s: 95%% within %s, the target is %s", what, at(.95), target)
 		}
@@ -201,20 +242,20 @@ func TestLoad(t *testing.T) {
 	}
 	gates("Confirm an entry", pass("entry"))
 	measure("See who is inside, with 1,500 people", 10, 100, 500*time.Millisecond, func(_, n int) error {
-		return call(n, http.MethodGet, "/gate/current-inside", nil, c.lead, 200, nil)
+		return call(n, http.MethodGet, "/gate/current-inside", nil, lead, 200, nil)
 	})
 	measure("Open the emergency register", 10, 50, time.Second, func(_, n int) error {
-		return call(n, http.MethodGet, "/gate/emergency-register?location_id="+c.acme.LocationID.String(), nil, c.lead, 200, nil)
+		return call(n, http.MethodGet, "/gate/emergency-register?location_id="+c.acme.LocationID.String(), nil, lead, 200, nil)
 	})
 	gates("Confirm an exit", pass("exit"))
 	measure("List today's bookings at reception", 10, 100, 500*time.Millisecond, func(_, n int) error {
-		return call(n, http.MethodGet, "/reception/bookings", nil, c.front, 200, nil)
+		return call(n, http.MethodGet, "/reception/bookings", nil, front, 200, nil)
 	})
 	measure("See a report of 90 days", 4, 20, 3*time.Second, func(_, n int) error {
-		return call(n, http.MethodGet, "/admin/reports/visits"+c.days(90, 0), nil, c.boss, 200, nil)
+		return call(n, http.MethodGet, "/admin/reports/visits"+c.days(90, 0), nil, boss, 200, nil)
 	})
 	measure("Download 30 days as Excel", 2, 6, 10*time.Second, func(_, n int) error {
-		return call(n, http.MethodPost, "/admin/reports/visits/export"+c.days(30, 0), object{"format": "xlsx"}, c.boss, 200, nil)
+		return call(n, http.MethodPost, "/admin/reports/visits/export"+c.days(30, 0), object{"format": "xlsx"}, boss, 200, nil)
 	})
 
 	fmt.Println(results.String())
