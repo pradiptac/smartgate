@@ -1,6 +1,7 @@
 package notification
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -31,6 +32,12 @@ type recipient struct {
 // forOther is the inbox entry of somebody who answers in place of the meeting person.
 const forOther = "request_for_other"
 
+// What an inbox entry is about.
+const (
+	aBooking = "booking"
+	anAlert  = "emergency_alert"
+)
+
 // tellHost writes to the meeting person: into their inbox if they have an account, and by
 // email or text message. If they cannot answer a request, it passes the request on to
 // everybody who can answer for them.
@@ -41,12 +48,14 @@ func (s *Service) tellHost(ctx context.Context, d outbox.Delivery) error {
 	}
 	var m Message
 	var to recipient
+	var channel string
 	err := s.DB.InTenant(ctx, d.TenantID, func(q *db.Queries) error {
 		b, err := q.GetMessageBooking(ctx, db.GetMessageBookingParams{TenantID: d.TenantID, ID: in.BookingID})
 		if err != nil {
 			return fmt.Errorf("find booking: %w", err)
 		}
-		reader, kind := b.HostUserID, in.About
+		reader, kind, v := b.HostUserID, in.About, about(b)
+		first, facts := "", fmt.Sprintf("%s\n%s\n%s", when(b), b.LocationName, b.Purpose)
 		switch in.About {
 		case booking.AboutArrived, booking.AboutLeft:
 			if b.HostStatus != "active" {
@@ -56,15 +65,17 @@ func (s *Service) tellHost(ctx context.Context, d outbox.Delivery) error {
 			if err != nil {
 				return fmt.Errorf("find visitor: %w", err)
 			}
-			m = passageMessage(b, in.About, name)
-			if to, err = s.unlessOnPhone(ctx, q, d.TenantID, b, in.About); err != nil {
-				return err
+			v.with("person", name)
+			if in.About == booking.AboutArrived { // Nobody needs an email because a visitor has left.
+				if to, err = s.unlessOnPhone(ctx, q, d.TenantID, b); err != nil {
+					return err
+				}
 			}
 		case booking.AboutCancelled:
 			if b.HostStatus != "active" {
 				return nil
 			}
-			to, m = host(b), s.hostMessage(b, in)
+			to = host(b)
 		default:
 			if b.Status != booking.Pending || b.ApprovalID == nil || *b.ApprovalID != in.ApprovalID {
 				return nil // Answered or moved meanwhile.
@@ -72,38 +83,41 @@ func (s *Service) tellHost(ctx context.Context, d outbox.Delivery) error {
 			if in.UserID == uuid.Nil && !b.HostAnswers {
 				return s.passOn(ctx, q, d.TenantID, b, in)
 			}
-			to, m = host(b), s.hostMessage(b, in)
+			facts += fmt.Sprintf("\n\nAnswer by %s:\n%s", localtime.Moment(*b.ApprovalExpiresAt, b.Timezone), strings.TrimSuffix(s.AdminWebURL, "/")+"/hosting")
+			to = host(b)
 			if in.UserID != uuid.Nil {
+				first = fmt.Sprintf("%s would like to visit %s, who cannot answer at the moment. Please answer for them.", v["party"], b.HostName)
 				reader, kind = &in.UserID, forOther
 				if to, err = account(ctx, q, d.TenantID, in.UserID); err != nil {
 					return err
 				}
 			}
 		}
-		if reader == nil {
-			return nil
+		if reader != nil {
+			if err := s.inbox(ctx, q, d, notice{*reader, kind, usual(toTheHost + in.About).with(v).Subject, when(b) + ", " + b.LocationName, aBooking, b.ID}); err != nil {
+				return err
+			}
 		}
-		return s.inbox(ctx, q, d, *reader, b.ID, kind, m.Subject, when(b)+", "+b.LocationName)
+		channel = s.channel(to.kind)
+		text, err := wording(ctx, q, d.TenantID, toTheHost+in.About, channel)
+		if err != nil {
+			return err
+		}
+		text = text.with(v)
+		m = Message{Subject: text.Subject, Body: cmp.Or(first, text.Text) + "\n\n" + facts}
+		return nil
 	})
 	if err != nil || to.to == "" {
 		return err
 	}
 	m.To = to.to
-	return s.send(ctx, d, to.kind, m)
+	return s.send(ctx, d, channel, m)
 }
 
-func passageMessage(b db.GetMessageBookingRow, about, name string) Message {
-	what := " has arrived"
-	if about == booking.AboutLeft {
-		what = " has left"
-	}
-	return Message{Subject: name + what, Body: fmt.Sprintf("%s%s.\n\n%s\n%s\n%s", name, what, when(b), b.LocationName, b.Purpose)}
-}
-
-// unlessOnPhone finds the email address for an arrival. A host whose phone gets the news
-// needs no email as well, and nobody needs one because a visitor has left.
-func (s *Service) unlessOnPhone(ctx context.Context, q *db.Queries, tenantID uuid.UUID, b db.GetMessageBookingRow, about string) (recipient, error) {
-	if about == booking.AboutLeft || b.WorkEmail == nil {
+// unlessOnPhone finds the email address for news of the moment. A host whose phone gets the
+// news needs no email as well.
+func (s *Service) unlessOnPhone(ctx context.Context, q *db.Queries, tenantID uuid.UUID, b db.GetMessageBookingRow) (recipient, error) {
+	if b.WorkEmail == nil {
 		return recipient{}, nil
 	}
 	if b.HostUserID != nil && s.Phones != nil {
@@ -160,29 +174,6 @@ func account(ctx context.Context, q *db.Queries, tenantID, userID uuid.UUID) (re
 	return recipient{contact.Type(identities[0].IdentityType), identities[0].Value}, nil
 }
 
-func (s *Service) hostMessage(b db.GetMessageBookingRow, in booking.HostMessage) Message {
-	who := b.VisitorName
-	if b.Organization != nil {
-		who += " of " + *b.Organization
-	}
-	if b.People > 1 {
-		who += fmt.Sprintf(" and %d more", b.People-1)
-	}
-	facts := fmt.Sprintf("%s\n%s\n%s", when(b), b.LocationName, b.Purpose)
-	if in.About == booking.AboutCancelled {
-		return Message{Subject: "Visit cancelled: " + b.VisitorName, Body: fmt.Sprintf("The visit of %s was cancelled.\n\n%s", who, facts)}
-	}
-	subject, first := "Visit request from "+b.VisitorName, who+" would like to visit you."
-	if in.UserID != uuid.Nil {
-		first = fmt.Sprintf("%s would like to visit %s, who cannot answer at the moment. Please answer for them.", who, b.HostName)
-	}
-	if in.About == booking.AboutWaiting {
-		subject = "Still waiting for an answer: " + b.VisitorName
-	}
-	return Message{Subject: subject, Body: fmt.Sprintf("%s\n\n%s\n\nAnswer by %s:\n%s", first, facts, localtime.Moment(*b.ApprovalExpiresAt, b.Timezone),
-		strings.TrimSuffix(s.AdminWebURL, "/")+"/hosting")}
-}
-
 func (s *Service) tellVisitor(ctx context.Context, d outbox.Delivery) error {
 	var in booking.VisitorMessage
 	if err := json.Unmarshal(d.Payload, &in); err != nil {
@@ -194,29 +185,17 @@ func (s *Service) tellVisitor(ctx context.Context, d outbox.Delivery) error {
 	case booking.AboutApproved, booking.AboutInvited, booking.AboutMoved, booking.AboutReminder:
 		withPasses = func(all []pass.Link) []pass.Link { return all }
 	}
-	return s.toVisitor(ctx, d, in.BookingID, withPasses, func(b db.GetMessageBookingRow) (subject, first string) {
+	return s.toVisitor(ctx, d, in.BookingID, withPasses, func(b db.GetMessageBookingRow, _ values) (key string, remark *string) {
 		if !current(in, b) {
-			return "", ""
+			return "", nil
 		}
 		switch in.About {
-		case booking.AboutReceived:
-			return "Visit requested at " + b.TenantName, fmt.Sprintf("Your request to visit %s was sent. We will tell you when they answer.", b.HostName)
-		case booking.AboutInvited:
-			return "You are invited to " + b.TenantName, fmt.Sprintf("%s invites you to visit. Open the link to see what to bring.", b.HostName)
-		case booking.AboutApproved:
-			return "Visit approved at " + b.TenantName, withRemark(fmt.Sprintf("Your visit to %s is approved.", b.HostName), b.DecisionComment)
-		case booking.AboutMoved:
-			return "New time for your visit to " + b.TenantName, withRemark(b.HostName+" has moved your visit. If the new time does not suit you, change it with the link.", b.LastReason)
-		case booking.AboutRejected:
-			return "Visit declined at " + b.TenantName, withRemark(fmt.Sprintf("Your visit to %s was declined.", b.HostName), b.DecisionComment)
-		case booking.AboutCancelled:
-			return "Visit cancelled at " + b.TenantName, withRemark(fmt.Sprintf("Your visit to %s was cancelled.", b.HostName), b.LastReason)
-		case booking.AboutExpired:
-			return "No answer from " + b.TenantName, fmt.Sprintf("%s did not answer in time, so your request has expired. You can book another time.", b.HostName)
-		case booking.AboutReminder:
-			return "Your visit to " + b.TenantName, fmt.Sprintf("A reminder of your visit to %s.", b.HostName)
+		case booking.AboutApproved, booking.AboutRejected:
+			remark = b.DecisionComment
+		case booking.AboutMoved, booking.AboutCancelled:
+			remark = b.LastReason
 		}
-		return "", ""
+		return toTheVisitor + in.About, remark
 	})
 }
 
@@ -240,11 +219,11 @@ func (s *Service) identityRejected(ctx context.Context, d outbox.Delivery) error
 		return outbox.Permanent(fmt.Errorf("payload: %w", err))
 	}
 	none := func([]pass.Link) []pass.Link { return nil }
-	return s.toVisitor(ctx, d, in.BookingID, none, func(b db.GetMessageBookingRow) (subject, first string) {
+	return s.toVisitor(ctx, d, in.BookingID, none, func(b db.GetMessageBookingRow, _ values) (string, *string) {
 		if b.Status != booking.Pending && b.Status != booking.Approved {
-			return "", ""
+			return "", nil
 		}
-		return "Your document for " + b.TenantName, "Reception could not accept your identity document. Open the link to see why and to send another."
+		return keyDocumentRejected, nil
 	})
 }
 
@@ -272,25 +251,29 @@ func (s *Service) tellPass(ctx context.Context, d outbox.Delivery) error {
 	only := func(all []pass.Link) []pass.Link {
 		return slices.DeleteFunc(all, func(l pass.Link) bool { return l.PassID != p.ID })
 	}
-	return s.toVisitor(ctx, d, p.BookingID, only, func(b db.GetMessageBookingRow) (subject, first string) {
+	return s.toVisitor(ctx, d, p.BookingID, only, func(_ db.GetMessageBookingRow, v values) (string, *string) {
+		v.with("person", p.FullName)
 		switch {
 		case p.Status == "active":
-			return "New pass for " + b.TenantName, fmt.Sprintf("Here is a new pass for %s. An earlier one no longer works.", p.FullName)
+			return keyPassReplaced, nil
 		case p.RevokeCause != nil && *p.RevokeCause == pass.CauseStaff:
-			return "Pass withdrawn at " + b.TenantName, fmt.Sprintf("The pass of %s was withdrawn and no longer works. Ask %s or the reception desk.", p.FullName, b.HostName)
+			return keyPassWithdrawn, nil
 		}
-		return "", "" // Replaced or cancelled meanwhile. Another message says so.
+		return "", nil // Replaced or cancelled meanwhile. Another message says so.
 	})
 }
 
 // toVisitor writes to whoever made the booking. The message has the link to the visit, and
-// links to the passes that choose picks.
+// links to the passes that choose picks. pick names the message, or none if there is nothing to
+// say any more, and what somebody at the organization remarked.
 func (s *Service) toVisitor(ctx context.Context, d outbox.Delivery, id uuid.UUID, choose func([]pass.Link) []pass.Link,
-	write func(db.GetMessageBookingRow) (subject, first string),
+	pick func(db.GetMessageBookingRow, values) (key string, remark *string),
 ) error {
 	var b db.GetMessageBookingRow
 	var to recipient
 	var passes []pass.Link
+	var text Text
+	var channel string
 	err := s.DB.InTenant(ctx, d.TenantID, func(q *db.Queries) (err error) {
 		if b, err = q.GetMessageBooking(ctx, db.GetMessageBookingParams{TenantID: d.TenantID, ID: id}); err != nil {
 			return fmt.Errorf("find booking: %w", err)
@@ -298,15 +281,24 @@ func (s *Service) toVisitor(ctx context.Context, d outbox.Delivery, id uuid.UUID
 		if passes, err = pass.Links(ctx, q, s.Box, d.TenantID, id); err != nil {
 			return err
 		}
-		to.kind, to.to, _, err = s.Visitors.Reach(ctx, q, d.TenantID, b.VisitorID)
-		return err
+		v := about(b)
+		key, remark := pick(b, v)
+		if key == "" {
+			return nil
+		}
+		if to.kind, to.to, _, err = s.Visitors.Reach(ctx, q, d.TenantID, b.VisitorID); err != nil {
+			return err
+		}
+		channel = s.channel(to.kind)
+		if text, err = wording(ctx, q, d.TenantID, key, channel); err != nil {
+			return err
+		}
+		text = text.with(v)
+		text.Text = withRemark(text.Text, remark)
+		return nil
 	})
 	if err != nil || to.to == "" {
 		return err
-	}
-	subject, first := write(b)
-	if subject == "" {
-		return nil
 	}
 	var links strings.Builder
 	passes = choose(passes)
@@ -322,8 +314,8 @@ func (s *Service) toVisitor(ctx context.Context, d outbox.Delivery, id uuid.UUID
 	}
 	token, _ := booking.LinkToken(s.Box, d.TenantID, b.ID)
 	links.WriteString(BookingURL(s.VisitorWebURL, b.TenantSlug, token))
-	body := fmt.Sprintf("%s\n\n%s\n%s, %s\n\n%s", first, when(b), b.TenantName, b.LocationName, links.String())
-	if err := s.send(ctx, d, to.kind, Message{To: to.to, Subject: subject, Body: body}); err != nil || len(passes) == 0 {
+	body := fmt.Sprintf("%s\n\n%s\n%s, %s\n\n%s", text.Text, when(b), b.TenantName, b.LocationName, links.String())
+	if err := s.send(ctx, d, channel, Message{To: to.to, Subject: text.Subject, Body: body}); err != nil || len(passes) == 0 {
 		return err
 	}
 	// The message is out. If this fails, another attempt would only send it again.

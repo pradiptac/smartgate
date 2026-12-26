@@ -57,7 +57,7 @@ func (q *Queries) ForgetPushTokens(ctx context.Context, arg ForgetPushTokensPara
 }
 
 const getNotification = `-- name: GetNotification :one
-SELECT user_id, event_type, resource_id FROM notifications WHERE tenant_id = $1 AND id = $2
+SELECT user_id, event_type, title, body, resource_type, resource_id FROM notifications WHERE tenant_id = $1 AND id = $2
 `
 
 type GetNotificationParams struct {
@@ -66,15 +66,25 @@ type GetNotificationParams struct {
 }
 
 type GetNotificationRow struct {
-	UserID     uuid.UUID
-	EventType  string
-	ResourceID *uuid.UUID
+	UserID       uuid.UUID
+	EventType    string
+	Title        string
+	Body         string
+	ResourceType *string
+	ResourceID   *uuid.UUID
 }
 
 func (q *Queries) GetNotification(ctx context.Context, arg GetNotificationParams) (GetNotificationRow, error) {
 	row := q.db.QueryRow(ctx, getNotification, arg.TenantID, arg.ID)
 	var i GetNotificationRow
-	err := row.Scan(&i.UserID, &i.EventType, &i.ResourceID)
+	err := row.Scan(
+		&i.UserID,
+		&i.EventType,
+		&i.Title,
+		&i.Body,
+		&i.ResourceType,
+		&i.ResourceID,
+	)
 	return i, err
 }
 
@@ -97,21 +107,22 @@ func (q *Queries) GetPersonOfVisit(ctx context.Context, arg GetPersonOfVisitPara
 
 const insertNotification = `-- name: InsertNotification :execrows
 INSERT INTO notifications (id, tenant_id, user_id, event_type, title, body, resource_type, resource_id)
-VALUES ($1, $2, $3, $4, $5, $6, 'booking', $7::uuid)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8::uuid)
 ON CONFLICT (id) DO NOTHING
 `
 
 type InsertNotificationParams struct {
-	ID        uuid.UUID
-	TenantID  uuid.UUID
-	UserID    uuid.UUID
-	EventType string
-	Title     string
-	Body      string
-	BookingID uuid.UUID
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	UserID       uuid.UUID
+	EventType    string
+	Title        string
+	Body         string
+	ResourceType *string
+	ResourceID   uuid.UUID
 }
 
-// The ID is that of the outbox event, so that another attempt does not tell somebody twice.
+// The ID follows from the outbox event, so that another attempt does not tell somebody twice.
 func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotificationParams) (int64, error) {
 	result, err := q.db.Exec(ctx, insertNotification,
 		arg.ID,
@@ -120,7 +131,8 @@ func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotification
 		arg.EventType,
 		arg.Title,
 		arg.Body,
-		arg.BookingID,
+		arg.ResourceType,
+		arg.ResourceID,
 	)
 	if err != nil {
 		return 0, err
@@ -129,7 +141,7 @@ func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotification
 }
 
 const listNotifications = `-- name: ListNotifications :many
-SELECT id, event_type, title, body, resource_id, read_at, created_at FROM notifications
+SELECT id, event_type, title, body, resource_type, resource_id, read_at, created_at FROM notifications
 WHERE tenant_id = $1 AND user_id = $2
   AND ($3::timestamptz IS NULL
        OR (created_at, id) < ($3::timestamptz, $4::uuid))
@@ -145,13 +157,14 @@ type ListNotificationsParams struct {
 }
 
 type ListNotificationsRow struct {
-	ID         uuid.UUID
-	EventType  string
-	Title      string
-	Body       string
-	ResourceID *uuid.UUID
-	ReadAt     *time.Time
-	CreatedAt  time.Time
+	ID           uuid.UUID
+	EventType    string
+	Title        string
+	Body         string
+	ResourceType *string
+	ResourceID   *uuid.UUID
+	ReadAt       *time.Time
+	CreatedAt    time.Time
 }
 
 func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]ListNotificationsRow, error) {
@@ -174,6 +187,7 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.EventType,
 			&i.Title,
 			&i.Body,
+			&i.ResourceType,
 			&i.ResourceID,
 			&i.ReadAt,
 			&i.CreatedAt,

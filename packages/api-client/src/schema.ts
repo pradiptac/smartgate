@@ -1708,6 +1708,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What became of messages, the latest first (settings.manage)
+         * @description Says what kind of message it was and not to whom it went or what it said. dropped means that
+         *     there was nothing to send any more, for example because a request was answered meanwhile.
+         */
+        get: operations["listMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/messages/{messageID}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try a failed message again (settings.manage)
+         * @description Codes and password links cannot be sent again, because their secret is erased. MESSAGE_TOO_LATE
+         *     and MESSAGE_NOT_FAILED say that there is nothing to try.
+         */
+        post: operations["retryMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/message-wordings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What messages about visits say (settings.manage) */
+        get: operations["listMessageWordings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/message-wordings/{key}/{channel}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                channel: "email" | "sms";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the text of a message (settings.manage)
+         * @description A placeholder is a name in braces. GatePass always adds the time, the place and the links.
+         *     A text message has no subject and takes up to 300 characters.
+         */
+        put: operations["updateMessageWording"];
+        post?: never;
+        /** Go back to the usual text (settings.manage) */
+        delete: operations["resetMessageWording"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/pass-policy": {
         parameters: {
             query?: never;
@@ -2112,6 +2196,30 @@ export interface paths {
         get: operations["getEmergencyRegister"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gate/emergency-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The latest alerts at the caller's locations, the newest first (emergency.read) */
+        get: operations["listEmergencyAlerts"];
+        put?: never;
+        /**
+         * Tell everybody at a location what to do (emergency.alert)
+         * @description Goes to everybody who works at the location or may open its emergency register, to everybody
+         *     with a visitor there, and to the visitors inside. People get it in the app, by email and by
+         *     text message, as far as they can be reached that way. It adds to a fire alarm and to calling
+         *     for help, and replaces neither. A repeated request with the same key sends nothing again.
+         */
+        post: operations["sendEmergencyAlert"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2797,6 +2905,11 @@ export interface components {
              * @description How long after the end of a visit somebody can still come in
              */
             grace_minutes: number;
+            /**
+             * Format: int32
+             * @description How long after the end of a visit somebody who is still inside counts as late
+             */
+            late_minutes: number;
         };
         PassLayout: {
             /**
@@ -2965,10 +3078,11 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description request_for_other is a request to somebody else, which the caller can answer in the administration portal
+             * @description request_for_other is a request to somebody else, which the caller can answer in the
+             *     administration portal. emergency and all_clear say in body what to do.
              * @enum {string}
              */
-            type: "request" | "waiting" | "request_for_other" | "cancelled" | "arrived" | "left";
+            type: "request" | "waiting" | "request_for_other" | "cancelled" | "arrived" | "left" | "late" | "emergency" | "all_clear";
             title: string;
             body: string;
             /** Format: uuid */
@@ -2977,6 +3091,65 @@ export interface components {
             read_at: string | null;
             /** Format: date-time */
             created_at: string;
+        };
+        /** @enum {string} */
+        AlertKind: "emergency" | "all_clear";
+        EmergencyAlert: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["AlertKind"];
+            message: string;
+            /** Format: uuid */
+            location_id: string;
+            location_name: string;
+            timezone: string;
+            sent_by: string;
+            /** Format: int32 */
+            staff: number;
+            /** Format: int32 */
+            visitors: number;
+            /** Format: date-time */
+            at: string;
+        };
+        /** @enum {string} */
+        MessageState: "planned" | "retrying" | "sent" | "dropped" | "failed";
+        Message: {
+            /** Format: uuid */
+            id: string;
+            /** @description The kind of event */
+            type: string;
+            /** @description What the event was about. It may be empty */
+            about: string;
+            state: components["schemas"]["MessageState"];
+            channels: ("email" | "sms" | "whatsapp" | "push")[];
+            /** Format: int32 */
+            attempts: number;
+            /**
+             * @description Why it did not arrive. The logs of the server have the details
+             * @enum {string|null}
+             */
+            problem: "no_provider" | "refused" | "expired" | "failed" | null;
+            /** Format: date-time */
+            next_at: string | null;
+            can_retry: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            ended_at: string | null;
+        };
+        MessageText: {
+            /** @description Empty for text messages */
+            subject: string;
+            text: string;
+        };
+        MessageWording: {
+            key: string;
+            /** @enum {string} */
+            audience: "visitor" | "employee";
+            placeholders: string[];
+            default: components["schemas"]["MessageText"];
+            email: components["schemas"]["MessageText"] | null;
+            sms: components["schemas"]["MessageText"] | null;
         };
         /** @enum {string} */
         Direction: "entry" | "exit";
@@ -6025,6 +6198,126 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listMessages: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["MessageState"];
+                /** @description next_cursor of the previous page */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of messages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Message"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    retryMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The message is tried again */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listMessageWordings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every message, in the order in which a visit goes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MessageWording"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateMessageWording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                channel: "email" | "sms";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageText"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    resetMessageWording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                channel: "email" | "sms";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reset */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getPassPolicy: {
         parameters: {
             query?: never;
@@ -6698,6 +6991,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmergencyRegister"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listEmergencyAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alerts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["EmergencyAlert"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    sendEmergencyAlert: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    location_id: string;
+                    kind: components["schemas"]["AlertKind"];
+                    /** @description What to do. It shows on locked phones and names no visitor */
+                    message: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The messages are on their way */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /**
+                         * Format: int32
+                         * @description How many employees and other staff it is for
+                         */
+                        staff: number;
+                        /**
+                         * Format: int32
+                         * @description How many visitors it is for
+                         */
+                        visitors: number;
+                        /** Format: date-time */
+                        at: string;
+                    };
                 };
             };
             default: components["responses"]["Error"];

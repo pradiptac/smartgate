@@ -175,18 +175,19 @@ func (q *Queries) InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) 
 }
 
 const insertNotificationDelivery = `-- name: InsertNotificationDelivery :exec
-INSERT INTO notification_deliveries (tenant_id, outbox_event_id, channel, provider, attempt, status, error)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO notification_deliveries (tenant_id, outbox_event_id, channel, provider, attempt, status, provider_message_id, error)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 `
 
 type InsertNotificationDeliveryParams struct {
-	TenantID      uuid.UUID
-	OutboxEventID uuid.UUID
-	Channel       string
-	Provider      string
-	Attempt       int32
-	Status        string
-	Error         *string
+	TenantID          uuid.UUID
+	OutboxEventID     uuid.UUID
+	Channel           string
+	Provider          string
+	Attempt           int32
+	Status            string
+	ProviderMessageID *string
+	Error             *string
 }
 
 func (q *Queries) InsertNotificationDelivery(ctx context.Context, arg InsertNotificationDeliveryParams) error {
@@ -197,6 +198,7 @@ func (q *Queries) InsertNotificationDelivery(ctx context.Context, arg InsertNoti
 		arg.Provider,
 		arg.Attempt,
 		arg.Status,
+		arg.ProviderMessageID,
 		arg.Error,
 	)
 	return err

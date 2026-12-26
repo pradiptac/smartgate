@@ -21,12 +21,15 @@ import (
 // EventPush sends a notification from the inbox to the phones of its reader.
 const EventPush = "notification.push"
 
+// eventAlarm does the same for an emergency. It has a queue of its own.
+const eventAlarm = "emergency.push"
+
 type pushPayload struct {
 	NotificationID uuid.UUID `json:"notification_id"`
 }
 
 // Push is one message for several phones. It passes through Expo, Google and Apple and shows
-// on locked screens, so it names nobody. The app loads the rest.
+// on locked screens, so it names no visitor. The app loads the rest.
 type Push struct {
 	Title string
 	Body  string
@@ -49,23 +52,40 @@ var pushTitles = map[string]string{
 	booking.AboutCancelled: "A visit was cancelled",
 	booking.AboutArrived:   "Your visitor has arrived",
 	booking.AboutLeft:      "Your visitor has left",
+	kindLate:               "A visitor has not left yet",
+}
+
+// notice is an entry in the inbox of somebody with an account.
+type notice struct {
+	userID uuid.UUID
+	kind   string
+	title  string
+	body   string
+	// about is the booking or the alert, and resource says which.
+	resource string
+	about    uuid.UUID
 }
 
 // inbox keeps a message for somebody with an account and arranges the push. It runs in the
 // transaction of an attempt, and does nothing if an earlier attempt has done it.
-func (s *Service) inbox(ctx context.Context, q *db.Queries, d outbox.Delivery, userID, bookingID uuid.UUID, kind, title, body string) error {
-	n, err := q.InsertNotification(ctx, db.InsertNotificationParams{
-		ID: d.ID, TenantID: d.TenantID, UserID: userID, EventType: kind, Title: title, Body: body, BookingID: bookingID,
+func (s *Service) inbox(ctx context.Context, q *db.Queries, d outbox.Delivery, n notice) error {
+	id := uuid.NewSHA1(d.ID, n.userID[:])
+	added, err := q.InsertNotification(ctx, db.InsertNotificationParams{
+		ID: id, TenantID: d.TenantID, UserID: n.userID, EventType: n.kind, Title: n.title, Body: n.body, ResourceType: &n.resource, ResourceID: n.about,
 	})
 	if err != nil {
 		return fmt.Errorf("keep notification: %w", err)
 	}
-	if n == 0 || s.Phones == nil {
+	if added == 0 || s.Phones == nil {
 		return nil
+	}
+	event := EventPush
+	if n.resource == anAlert {
+		event = eventAlarm
 	}
 	// What happened hours ago is no longer worth an alarm.
 	return outbox.Add(ctx, q, s.Box, outbox.Event{
-		TenantID: d.TenantID, Type: EventPush, Payload: pushPayload{NotificationID: d.ID}, ExpiresAt: s.Now().Add(2 * time.Hour),
+		TenantID: d.TenantID, Type: event, Payload: pushPayload{NotificationID: id}, ExpiresAt: s.Now().Add(2 * time.Hour),
 	})
 }
 
@@ -75,7 +95,10 @@ func (s *Service) push(ctx context.Context, d outbox.Delivery) error {
 		return outbox.Permanent(fmt.Errorf("payload: %w", err))
 	}
 	if s.Phones == nil {
-		return outbox.Permanent(errors.New("no provider is configured for push"))
+		return outbox.Permanent(errors.New(noProvider + phonePush))
+	}
+	if done, err := s.delivered(ctx, d, phonePush); done || err != nil {
+		return err
 	}
 	var n db.GetNotificationRow
 	var tokens []string
@@ -91,11 +114,15 @@ func (s *Service) push(ctx context.Context, d outbox.Delivery) error {
 		return err
 	}
 	message := Push{Title: pushTitles[n.EventType], Body: "Open GatePass to see it.", Data: map[string]string{"type": n.EventType}}
-	if n.ResourceID != nil {
+	switch {
+	case n.ResourceType != nil && *n.ResourceType == anAlert:
+		// Everybody has to read this at once, and it names no visitor.
+		message.Title, message.Body = n.Title, n.Body
+	case n.ResourceID != nil:
 		message.Data["booking_id"] = n.ResourceID.String()
 	}
 	dead, sendErr := s.Phones.Push(ctx, tokens, message)
-	s.log(ctx, d, "push", s.Phones.Provider(), sendErr)
+	s.log(ctx, d, phonePush, s.Phones.Provider(), "", sendErr)
 	if len(dead) > 0 {
 		if err := s.DB.InTenant(context.WithoutCancel(ctx), d.TenantID, func(q *db.Queries) error {
 			return q.ForgetPushTokens(ctx, db.ForgetPushTokensParams{TenantID: d.TenantID, Tokens: dead})

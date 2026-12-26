@@ -199,12 +199,27 @@ func TestHeaderInjectionIsRefused(t *testing.T) {
 	t.Parallel()
 	box := newMailbox(t, false)
 	smtp := &notification.SMTP{Address: box.address, From: "no-reply@gatepass.example", AllowPlaintext: true}
-	if err := smtp.Send(t.Context(), notification.Message{To: "a@example.com\r\nBcc: b@example.com", Subject: "x"}); err == nil {
+	if _, err := smtp.Send(t.Context(), notification.Message{To: "a@example.com\r\nBcc: b@example.com", Subject: "x"}); err == nil {
 		t.Error("a recipient with a line break was accepted")
 	}
-	testkit.Must(t, smtp.Send(t.Context(), notification.Message{To: "a@example.com", Subject: "Visit\r\nBcc: b@example.com", Body: ".\r\nstill here"}))
+	_, err := smtp.Send(t.Context(), notification.Message{To: "a@example.com", Subject: "Visit\r\nBcc: b@example.com", Body: ".\r\nstill here"})
+	testkit.Must(t, err)
 	header, body := box.last(t)
 	if header.Get("Bcc") != "" || !strings.Contains(body, "still here") {
 		t.Errorf("header %v, body %q", header, body)
+	}
+}
+
+// Mail programs and servers recognize a second copy by its ID.
+func TestARepeatedMessageKeepsItsID(t *testing.T) {
+	t.Parallel()
+	box := newMailbox(t, false)
+	smtp := &notification.SMTP{Address: box.address, From: "no-reply@gatepass.example", AllowPlaintext: true}
+	for _, test := range []struct{ id, want string }{{"one", "<one@gatepass.example>"}, {"one", "<one@gatepass.example>"}, {"two", "<two@gatepass.example>"}} {
+		id, err := smtp.Send(t.Context(), notification.Message{ID: test.id, To: "a@example.com", Subject: "x"})
+		testkit.Must(t, err)
+		if header, _ := box.last(t); id != test.want || header.Get("Message-Id") != test.want {
+			t.Errorf("sent as %s, header %s", id, header.Get("Message-Id"))
+		}
 	}
 }

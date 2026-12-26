@@ -130,18 +130,19 @@ func (q *Queries) GetBookingPlace(ctx context.Context, arg GetBookingPlaceParams
 }
 
 const getPassPolicy = `-- name: GetPassPolicy :one
-SELECT pass_early_entry_minutes, pass_grace_minutes FROM tenant_settings WHERE tenant_id = $1
+SELECT pass_early_entry_minutes, pass_grace_minutes, delayed_checkout_minutes FROM tenant_settings WHERE tenant_id = $1
 `
 
 type GetPassPolicyRow struct {
-	PassEarlyEntryMinutes int32
-	PassGraceMinutes      int32
+	PassEarlyEntryMinutes  int32
+	PassGraceMinutes       int32
+	DelayedCheckoutMinutes int32
 }
 
 func (q *Queries) GetPassPolicy(ctx context.Context, tenantID uuid.UUID) (GetPassPolicyRow, error) {
 	row := q.db.QueryRow(ctx, getPassPolicy, tenantID)
 	var i GetPassPolicyRow
-	err := row.Scan(&i.PassEarlyEntryMinutes, &i.PassGraceMinutes)
+	err := row.Scan(&i.PassEarlyEntryMinutes, &i.PassGraceMinutes, &i.DelayedCheckoutMinutes)
 	return i, err
 }
 
@@ -568,18 +569,19 @@ func (q *Queries) ListPeopleWithoutPass(ctx context.Context, arg ListPeopleWitho
 }
 
 const lockPassPolicy = `-- name: LockPassPolicy :one
-SELECT pass_early_entry_minutes, pass_grace_minutes FROM tenant_settings WHERE tenant_id = $1 FOR UPDATE
+SELECT pass_early_entry_minutes, pass_grace_minutes, delayed_checkout_minutes FROM tenant_settings WHERE tenant_id = $1 FOR UPDATE
 `
 
 type LockPassPolicyRow struct {
-	PassEarlyEntryMinutes int32
-	PassGraceMinutes      int32
+	PassEarlyEntryMinutes  int32
+	PassGraceMinutes       int32
+	DelayedCheckoutMinutes int32
 }
 
 func (q *Queries) LockPassPolicy(ctx context.Context, tenantID uuid.UUID) (LockPassPolicyRow, error) {
 	row := q.db.QueryRow(ctx, lockPassPolicy, tenantID)
 	var i LockPassPolicyRow
-	err := row.Scan(&i.PassEarlyEntryMinutes, &i.PassGraceMinutes)
+	err := row.Scan(&i.PassEarlyEntryMinutes, &i.PassGraceMinutes, &i.DelayedCheckoutMinutes)
 	return i, err
 }
 
@@ -803,18 +805,25 @@ func (q *Queries) RevokePasses(ctx context.Context, arg RevokePassesParams) ([]u
 }
 
 const updatePassPolicy = `-- name: UpdatePassPolicy :exec
-UPDATE tenant_settings SET pass_early_entry_minutes = $1, pass_grace_minutes = $2
-WHERE tenant_id = $3
+UPDATE tenant_settings SET pass_early_entry_minutes = $1, pass_grace_minutes = $2,
+    delayed_checkout_minutes = $3
+WHERE tenant_id = $4
 `
 
 type UpdatePassPolicyParams struct {
-	PassEarlyEntryMinutes int32
-	PassGraceMinutes      int32
-	TenantID              uuid.UUID
+	PassEarlyEntryMinutes  int32
+	PassGraceMinutes       int32
+	DelayedCheckoutMinutes int32
+	TenantID               uuid.UUID
 }
 
 func (q *Queries) UpdatePassPolicy(ctx context.Context, arg UpdatePassPolicyParams) error {
-	_, err := q.db.Exec(ctx, updatePassPolicy, arg.PassEarlyEntryMinutes, arg.PassGraceMinutes, arg.TenantID)
+	_, err := q.db.Exec(ctx, updatePassPolicy,
+		arg.PassEarlyEntryMinutes,
+		arg.PassGraceMinutes,
+		arg.DelayedCheckoutMinutes,
+		arg.TenantID,
+	)
 	return err
 }
 

@@ -68,7 +68,11 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 			out.NextCursor = httpx.EncodeCursor(last.CreatedAt.Format(time.RFC3339Nano), last.ID.String())
 		}
 		for _, n := range rows {
-			out.Items = append(out.Items, item{n.ID, n.EventType, n.Title, n.Body, n.ResourceID, n.ReadAt, n.CreatedAt})
+			entry := item{n.ID, n.EventType, n.Title, n.Body, n.ResourceID, n.ReadAt, n.CreatedAt}
+			if n.ResourceType == nil || *n.ResourceType != "booking" {
+				entry.BookingID = nil
+			}
+			out.Items = append(out.Items, entry)
 		}
 		if out.Unread, err = q.CountUnread(r.Context(), db.CountUnreadParams{TenantID: p.TenantID, UserID: p.UserID}); err != nil {
 			return fmt.Errorf("count notifications: %w", err)

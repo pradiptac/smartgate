@@ -18,6 +18,7 @@ tags:
   - name: access
   - name: gate
   - name: devices
+  - name: messages
   - name: audit
 paths:
   /auth/login:
@@ -2124,6 +2125,86 @@ paths:
       responses:
         '204': { description: Done }
         default: { $ref: '#/components/responses/Error' }
+  /admin/messages:
+    get:
+      tags: [messages]
+      operationId: listMessages
+      summary: What became of messages, the latest first (settings.manage)
+      description: |
+        Says what kind of message it was and not to whom it went or what it said. dropped means that
+        there was nothing to send any more, for example because a request was answered meanwhile.
+      parameters:
+        - { name: state, in: query, schema: { $ref: '#/components/schemas/MessageState' } }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: A page of messages
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Message' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/messages/{messageID}/retry:
+    post:
+      tags: [messages]
+      operationId: retryMessage
+      summary: Try a failed message again (settings.manage)
+      description: |
+        Codes and password links cannot be sent again, because their secret is erased. MESSAGE_TOO_LATE
+        and MESSAGE_NOT_FAILED say that there is nothing to try.
+      parameters:
+        - { name: messageID, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: The message is tried again }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/message-wordings:
+    get:
+      tags: [messages]
+      operationId: listMessageWordings
+      summary: What messages about visits say (settings.manage)
+      responses:
+        '200':
+          description: Every message, in the order in which a visit goes
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/MessageWording' } }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/message-wordings/{key}/{channel}:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string } }
+      - { name: channel, in: path, required: true, schema: { type: string, enum: [email, sms] } }
+    put:
+      tags: [messages]
+      operationId: updateMessageWording
+      summary: Change the text of a message (settings.manage)
+      description: |
+        A placeholder is a name in braces. GatePass always adds the time, the place and the links.
+        A text message has no subject and takes up to 300 characters.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageText' }
+      responses:
+        '204': { description: Changed }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [messages]
+      operationId: resetMessageWording
+      summary: Go back to the usual text (settings.manage)
+      responses:
+        '204': { description: Reset }
+        default: { $ref: '#/components/responses/Error' }
   /admin/pass-policy:
     get:
       tags: [organization]
@@ -2603,6 +2684,61 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/EmergencyRegister' }
+        default: { $ref: '#/components/responses/Error' }
+  /gate/emergency-alerts:
+    get:
+      tags: [gate]
+      operationId: listEmergencyAlerts
+      summary: The latest alerts at the caller's locations, the newest first (emergency.read)
+      responses:
+        '200':
+          description: Alerts
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/EmergencyAlert' } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [gate]
+      operationId: sendEmergencyAlert
+      summary: Tell everybody at a location what to do (emergency.alert)
+      description: |
+        Goes to everybody who works at the location or may open its emergency register, to everybody
+        with a visitor there, and to the visitors inside. People get it in the app, by email and by
+        text message, as far as they can be reached that way. It adds to a fire alarm and to calling
+        for help, and replaces neither. A repeated request with the same key sends nothing again.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [location_id, kind, message]
+              properties:
+                location_id: { type: string, format: uuid }
+                kind: { $ref: '#/components/schemas/AlertKind' }
+                message: { type: string, maxLength: 300, description: What to do. It shows on locked phones and names no visitor }
+      responses:
+        '201':
+          description: The messages are on their way
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [id, staff, visitors, at]
+                properties:
+                  id: { type: string, format: uuid }
+                  staff: { type: integer, format: int32, description: How many employees and other staff it is for }
+                  visitors: { type: integer, format: int32, description: How many visitors it is for }
+                  at: { type: string, format: date-time }
         default: { $ref: '#/components/responses/Error' }
   /gate/events:
     get:
@@ -3404,10 +3540,11 @@ components:
     PassPolicy:
       type: object
       additionalProperties: false
-      required: [early_entry_minutes, grace_minutes]
+      required: [early_entry_minutes, grace_minutes, late_minutes]
       properties:
         early_entry_minutes: { type: integer, format: int32, minimum: 0, maximum: 1440, description: How long before the start of a visit its passes begin to work }
         grace_minutes: { type: integer, format: int32, minimum: 0, maximum: 1440, description: How long after the end of a visit somebody can still come in }
+        late_minutes: { type: integer, format: int32, minimum: 0, maximum: 1440, description: How long after the end of a visit somebody who is still inside counts as late }
     PassLayout:
       type: object
       additionalProperties: false
@@ -3589,13 +3726,70 @@ components:
         id: { type: string, format: uuid }
         type:
           type: string
-          enum: [request, waiting, request_for_other, cancelled, arrived, left]
-          description: request_for_other is a request to somebody else, which the caller can answer in the administration portal
+          enum: [request, waiting, request_for_other, cancelled, arrived, left, late, emergency, all_clear]
+          description: |
+            request_for_other is a request to somebody else, which the caller can answer in the
+            administration portal. emergency and all_clear say in body what to do.
         title: { type: string }
         body: { type: string }
         booking_id: { type: string, format: uuid, nullable: true }
         read_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
+    AlertKind: { type: string, enum: [emergency, all_clear] }
+    EmergencyAlert:
+      type: object
+      additionalProperties: false
+      required: [id, kind, message, location_id, location_name, timezone, sent_by, staff, visitors, at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/AlertKind' }
+        message: { type: string }
+        location_id: { type: string, format: uuid }
+        location_name: { type: string }
+        timezone: { type: string }
+        sent_by: { type: string }
+        staff: { type: integer, format: int32 }
+        visitors: { type: integer, format: int32 }
+        at: { type: string, format: date-time }
+    MessageState: { type: string, enum: [planned, retrying, sent, dropped, failed] }
+    Message:
+      type: object
+      additionalProperties: false
+      required: [id, type, about, state, channels, attempts, problem, next_at, can_retry, created_at, ended_at]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, description: The kind of event }
+        about: { type: string, description: What the event was about. It may be empty }
+        state: { $ref: '#/components/schemas/MessageState' }
+        channels: { type: array, items: { type: string, enum: [email, sms, whatsapp, push] } }
+        attempts: { type: integer, format: int32 }
+        problem:
+          type: string
+          nullable: true
+          enum: [no_provider, refused, expired, failed, null]
+          description: Why it did not arrive. The logs of the server have the details
+        next_at: { type: string, format: date-time, nullable: true }
+        can_retry: { type: boolean }
+        created_at: { type: string, format: date-time }
+        ended_at: { type: string, format: date-time, nullable: true }
+    MessageText:
+      type: object
+      additionalProperties: false
+      required: [subject, text]
+      properties:
+        subject: { type: string, maxLength: 120, description: Empty for text messages }
+        text: { type: string, maxLength: 1000 }
+    MessageWording:
+      type: object
+      additionalProperties: false
+      required: [key, audience, placeholders, default, email, sms]
+      properties:
+        key: { type: string }
+        audience: { type: string, enum: [visitor, employee] }
+        placeholders: { type: array, items: { type: string } }
+        default: { $ref: '#/components/schemas/MessageText' }
+        email: { nullable: true, allOf: [{ $ref: '#/components/schemas/MessageText' }] }
+        sms: { nullable: true, allOf: [{ $ref: '#/components/schemas/MessageText' }] }
     Direction: { type: string, enum: [entry, exit] }
     GateEventType: { type: string, enum: [entry, exit, denied, manual_exception] }
     ScanReason:

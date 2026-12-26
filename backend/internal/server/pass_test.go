@@ -354,7 +354,7 @@ func TestPassesFollowTheVisit(t *testing.T) {
 
 	// Nobody came: the pass ends with the visit, not before its last minute.
 	setPolicy := func(early, grace int, as testkit.Option) *testkit.Response {
-		return l.Do(t, http.MethodPut, "/admin/pass-policy", object{"early_entry_minutes": early, "grace_minutes": grace}, as)
+		return l.Do(t, http.MethodPut, "/admin/pass-policy", object{"early_entry_minutes": early, "grace_minutes": grace, "late_minutes": 60}, as)
 	}
 	setPolicy(0, 1441, l.boss).Want(422, "INVALID_REQUEST")
 	setPolicy(-1, 0, l.boss).Want(422, "INVALID_REQUEST")

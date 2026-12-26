@@ -56,8 +56,10 @@ SELECT (SELECT count(*) FROM today) AS expected,
         WHERE b.tenant_id = $1 AND b.status = 'pending_approval' AND b.scheduled_end > $6::timestamptz) AS unanswered,
        (SELECT count(*) FROM visit_sessions v JOIN here ON here.id = v.location_id WHERE v.tenant_id = $1 AND v.status = 'inside') AS inside,
        (SELECT count(*) FROM visit_sessions v JOIN here ON here.id = v.location_id
-        JOIN visitor_passes p ON p.tenant_id = v.tenant_id AND p.id = v.pass_id
-        WHERE v.tenant_id = $1 AND v.status = 'inside' AND p.valid_until <= $6::timestamptz) AS overdue
+        JOIN visitor_bookings b ON b.tenant_id = v.tenant_id AND b.id = v.booking_id
+        JOIN tenant_settings s ON s.tenant_id = v.tenant_id
+        WHERE v.tenant_id = $1 AND v.status = 'inside'
+          AND b.scheduled_end + make_interval(mins => s.delayed_checkout_minutes) <= $6::timestamptz) AS overdue
 `
 
 type CountTodayParams struct {
@@ -512,12 +514,13 @@ func (q *Queries) ListGateEvents(ctx context.Context, arg ListGateEventsParams) 
 const listInside = `-- name: ListInside :many
 SELECT v.id, v.booking_id, v.checked_in_at, v.location_id, l.name AS location_name, l.timezone, l.company_id, g.name AS gate_name,
        p.full_name, o.name AS organization, e.full_name AS host_name, d.name AS department, b.purpose, b.scheduled_end, vp.pass_number,
-       (vp.valid_until <= $1::timestamptz)::boolean AS overdue, ph.object_key AS photo_key
+       (b.scheduled_end + make_interval(mins => s.delayed_checkout_minutes) <= $1::timestamptz)::boolean AS overdue, ph.object_key AS photo_key
 FROM visit_sessions v
 JOIN visitor_bookings b ON b.tenant_id = v.tenant_id AND b.id = v.booking_id
 JOIN booking_visitors bv ON bv.tenant_id = v.tenant_id AND bv.id = v.booking_visitor_id
 JOIN visitors p ON p.tenant_id = bv.tenant_id AND p.id = bv.visitor_id
 JOIN visitor_passes vp ON vp.tenant_id = v.tenant_id AND vp.id = v.pass_id
+JOIN tenant_settings s ON s.tenant_id = v.tenant_id
 JOIN employees e ON e.tenant_id = b.tenant_id AND e.id = b.employee_id
 JOIN locations l ON l.tenant_id = v.tenant_id AND l.id = v.location_id
 JOIN gates g ON g.tenant_id = v.tenant_id AND g.id = v.checked_in_gate_id

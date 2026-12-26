@@ -25,6 +25,8 @@ const (
 	EventExpire = "booking.expire"
 	// EventClose ends the unused passes after a visit, and the visit if nobody came.
 	EventClose = "booking.close"
+	// EventLate says that a visitor who should have left is still inside.
+	EventLate = "visit.late"
 )
 
 // What a message is about.
@@ -87,6 +89,28 @@ func hostEvent(tenantID uuid.UUID, m HostMessage, notBefore, expires time.Time) 
 func TellPassage(ctx context.Context, q *db.Queries, tenantID, bookingID, personID uuid.UUID, about string, now time.Time) error {
 	m := HostMessage{BookingID: bookingID, About: about, PersonID: personID}
 	return outbox.Add(ctx, q, nil, hostEvent(tenantID, m, time.Time{}, now.Add(time.Hour)))
+}
+
+// Late is the payload of EventLate.
+type Late struct {
+	VisitID uuid.UUID `json:"visit_id"`
+}
+
+// ExpectDeparture plans a look at a visit some time after it should have ended. Whether
+// somebody has to be told is decided then, by the rule that counts at that moment.
+func ExpectDeparture(ctx context.Context, q *db.Queries, tenantID, visitID uuid.UUID, end time.Time) error {
+	minutes, err := q.GetDepartureRule(ctx, tenantID)
+	if err != nil {
+		return fmt.Errorf("read rule for late visitors: %w", err)
+	}
+	return LookAgain(ctx, q, tenantID, visitID, end.Add(time.Duration(minutes)*time.Minute))
+}
+
+// LookAgain plans the look for a certain time.
+func LookAgain(ctx context.Context, q *db.Queries, tenantID, visitID uuid.UUID, at time.Time) error {
+	return outbox.Add(ctx, q, nil, outbox.Event{
+		TenantID: tenantID, Type: EventLate, Payload: Late{VisitID: visitID}, NotBefore: at, ExpiresAt: at.Add(12 * time.Hour),
+	})
 }
 
 func tellVisitor(ctx context.Context, q *db.Queries, box *secrets.Box, tenantID, id uuid.UUID, about string) error {

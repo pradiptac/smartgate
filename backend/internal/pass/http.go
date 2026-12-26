@@ -454,6 +454,8 @@ func (s *Service) handlePreview(w http.ResponseWriter, r *http.Request) error {
 type policyView struct {
 	EarlyEntryMinutes int32 `json:"early_entry_minutes"`
 	GraceMinutes      int32 `json:"grace_minutes"`
+	// LateMinutes is how long after the end of a visit somebody inside counts as late.
+	LateMinutes int32 `json:"late_minutes"`
 }
 
 func (s *Service) getPolicy(w http.ResponseWriter, r *http.Request) error {
@@ -468,7 +470,7 @@ func (s *Service) getPolicy(w http.ResponseWriter, r *http.Request) error {
 	}); err != nil {
 		return fmt.Errorf("read policy: %w", err)
 	}
-	httpx.WriteJSON(w, http.StatusOK, policyView{EarlyEntryMinutes: row.PassEarlyEntryMinutes, GraceMinutes: row.PassGraceMinutes})
+	httpx.WriteJSON(w, http.StatusOK, policyView{row.PassEarlyEntryMinutes, row.PassGraceMinutes, row.DelayedCheckoutMinutes})
 	return nil
 }
 
@@ -486,6 +488,7 @@ func (s *Service) setPolicy(w http.ResponseWriter, r *http.Request) error {
 	const day = 24 * 60
 	problems.Check(in.EarlyEntryMinutes >= 0 && in.EarlyEntryMinutes <= day, "early_entry_minutes", "Enter a number of minutes from 0 to 1440.")
 	problems.Check(in.GraceMinutes >= 0 && in.GraceMinutes <= day, "grace_minutes", "Enter a number of minutes from 0 to 1440.")
+	problems.Check(in.LateMinutes >= 0 && in.LateMinutes <= day, "late_minutes", "Enter a number of minutes from 0 to 1440.")
 	if err := problems.Err(); err != nil {
 		return err
 	}
@@ -495,13 +498,13 @@ func (s *Service) setPolicy(w http.ResponseWriter, r *http.Request) error {
 			return fmt.Errorf("lock policy: %w", err)
 		}
 		if err := q.UpdatePassPolicy(r.Context(), db.UpdatePassPolicyParams{
-			TenantID: p.TenantID, PassEarlyEntryMinutes: in.EarlyEntryMinutes, PassGraceMinutes: in.GraceMinutes,
+			TenantID: p.TenantID, PassEarlyEntryMinutes: in.EarlyEntryMinutes, PassGraceMinutes: in.GraceMinutes, DelayedCheckoutMinutes: in.LateMinutes,
 		}); err != nil {
 			return fmt.Errorf("update policy: %w", err)
 		}
 		return audit.Record(r.Context(), q, audit.Event{
 			TenantID: p.TenantID, UserID: p.UserID, Action: "settings.pass_policy_updated", ResourceType: "tenant", ResourceID: p.TenantID,
-			Before: policyView{EarlyEntryMinutes: old.PassEarlyEntryMinutes, GraceMinutes: old.PassGraceMinutes}, After: in,
+			Before: policyView{old.PassEarlyEntryMinutes, old.PassGraceMinutes, old.DelayedCheckoutMinutes}, After: in,
 		})
 	})
 	if err != nil {

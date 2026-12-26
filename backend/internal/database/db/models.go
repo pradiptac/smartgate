@@ -216,6 +216,19 @@ type Department struct {
 	UpdatedAt time.Time
 }
 
+type EmergencyAlert struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	LocationID     uuid.UUID
+	Kind           string
+	Message        string
+	SentBy         uuid.UUID
+	IdempotencyKey string
+	Staff          int32
+	Visitors       int32
+	CreatedAt      time.Time
+}
+
 type Employee struct {
 	ID              uuid.UUID
 	TenantID        uuid.UUID

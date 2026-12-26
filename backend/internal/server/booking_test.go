@@ -32,15 +32,20 @@ import (
 type letterbox struct {
 	mu       sync.Mutex
 	messages []notification.Message
+	// down is what sending answers while the provider is out of order.
+	down error
 }
 
 func (l *letterbox) Provider() string { return "test" }
 
-func (l *letterbox) Send(_ context.Context, m notification.Message) error {
+func (l *letterbox) Send(_ context.Context, m notification.Message) (string, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.down != nil {
+		return "", l.down
+	}
 	l.messages = append(l.messages, m)
-	return nil
+	return "", nil
 }
 
 // take returns "recipient: subject" of the messages since the last call, in order of both.
@@ -93,16 +98,30 @@ func (l *lobby) colleague(t *testing.T, name string) *testkit.User {
 	return u
 }
 
-// work lets the worker do everything that is due.
+// work lets the worker do everything that is due, and expects that nothing fails.
 func (l *lobby) work(t *testing.T) {
 	t.Helper()
-	log := slog.New(slog.DiscardHandler)
-	due := func() time.Time { return l.Clock.Now().Add(time.Minute) }
-	service := &notification.Service{
+	l.tryWork(t, l.service())
+	var failed string
+	testkit.Must(t, l.Owner.QueryRow(context.Background(), `SELECT coalesce(string_agg(event_type || ': ' || last_error, '; '), '') FROM outbox_events WHERE last_error <> 'expired'`).Scan(&failed))
+	if failed != "" {
+		t.Errorf("events failed: %s", failed)
+	}
+}
+
+func (l *lobby) service() *notification.Service {
+	return &notification.Service{
 		DB: l.Worker, Email: l.mail, SMS: l.mail, AdminWebURL: "https://staff.example", VisitorWebURL: "https://visit.example", Box: l.Box,
 		Visitors: &visitor.Service{DB: l.Worker, Box: l.Box, Region: "IN", Now: l.Clock.Now}, Now: l.Clock.Now, Phones: l.phones,
 	}
+}
+
+func (l *lobby) tryWork(t *testing.T, service *notification.Service) {
+	t.Helper()
+	log := slog.New(slog.DiscardHandler)
+	due := func() time.Time { return l.Clock.Now().Add(time.Minute) }
 	handlers := service.Handlers()
+	maps.Copy(handlers, service.AlarmHandlers())
 	maps.Copy(handlers, (&booking.Worker{DB: l.Worker, Box: l.Box, Passes: &pass.Service{DB: l.Worker, Box: l.Box, Now: l.Clock.Now}, Now: l.Clock.Now}).Handlers())
 	maps.Copy(handlers, (&document.Worker{DB: l.Worker, Box: l.Box, Store: l.Store, Scanner: malware.Development{}, Log: log, Now: l.Clock.Now}).Handlers())
 	worker := &outbox.Worker{DB: l.Worker, Box: l.Box, Handlers: handlers, Log: log, Now: due, Timeout: document.HandlerTimeout}
@@ -112,11 +131,6 @@ func (l *lobby) work(t *testing.T) {
 		if n == 0 {
 			break
 		}
-	}
-	var failed string
-	testkit.Must(t, l.Owner.QueryRow(context.Background(), `SELECT coalesce(string_agg(event_type || ': ' || last_error, '; '), '') FROM outbox_events WHERE last_error <> 'expired'`).Scan(&failed))
-	if failed != "" {
-		t.Errorf("events failed: %s", failed)
 	}
 }
 

@@ -80,11 +80,14 @@ func run(log *slog.Logger) error {
 	}
 	handlers := service.Handlers()
 	maps.Copy(handlers, (&booking.Worker{DB: db, Box: box, Passes: &pass.Service{DB: db, Box: box, Now: time.Now}, Now: time.Now}).Handlers())
-	// Two loops, so that a sign-in code never waits for a scan.
+	// Separate loops, so that a sign-in code never waits for a scan and an alarm for nothing.
+	// Several people hear of an emergency at once, even if a mail server is slow.
+	alarm := &outbox.Worker{DB: db, Box: box, Handlers: service.AlarmHandlers(), Log: log, Now: time.Now}
 	var loops sync.WaitGroup
 	for _, worker := range []*outbox.Worker{
 		{DB: db, Box: box, Handlers: handlers, Log: log, Now: time.Now},
 		{DB: db, Box: box, Handlers: files.Handlers(), Log: log, Now: time.Now, Timeout: document.HandlerTimeout},
+		alarm, alarm, alarm, alarm,
 	} {
 		loops.Go(func() { worker.Run(ctx) })
 	}

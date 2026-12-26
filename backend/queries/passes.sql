@@ -116,13 +116,14 @@ ORDER BY p.valid_from DESC, p.id DESC
 LIMIT @page_size;
 
 -- name: GetPassPolicy :one
-SELECT pass_early_entry_minutes, pass_grace_minutes FROM tenant_settings WHERE tenant_id = @tenant_id;
+SELECT pass_early_entry_minutes, pass_grace_minutes, delayed_checkout_minutes FROM tenant_settings WHERE tenant_id = @tenant_id;
 
 -- name: LockPassPolicy :one
-SELECT pass_early_entry_minutes, pass_grace_minutes FROM tenant_settings WHERE tenant_id = @tenant_id FOR UPDATE;
+SELECT pass_early_entry_minutes, pass_grace_minutes, delayed_checkout_minutes FROM tenant_settings WHERE tenant_id = @tenant_id FOR UPDATE;
 
 -- name: UpdatePassPolicy :exec
-UPDATE tenant_settings SET pass_early_entry_minutes = @pass_early_entry_minutes, pass_grace_minutes = @pass_grace_minutes
+UPDATE tenant_settings SET pass_early_entry_minutes = @pass_early_entry_minutes, pass_grace_minutes = @pass_grace_minutes,
+    delayed_checkout_minutes = @delayed_checkout_minutes
 WHERE tenant_id = @tenant_id;
 
 -- name: ListPassTemplates :many

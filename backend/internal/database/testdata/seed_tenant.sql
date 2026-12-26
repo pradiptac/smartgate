@@ -79,6 +79,8 @@ BEGIN
         VALUES (t, bk, bv, pass, loc, now(), gate) RETURNING id INTO visit;
     INSERT INTO gate_events (tenant_id, event_type, direction, decision_code, visit_session_id, booking_id, pass_id, gate_id, operator_user_id)
         VALUES (t, 'entry', 'entry', 'OK', visit, bk, pass, gate, usr) RETURNING id INTO ev;
+    INSERT INTO emergency_alerts (tenant_id, location_id, kind, message, sent_by, idempotency_key, staff, visitors, created_at)
+        VALUES (t, loc, 'emergency', 'Leave', usr, 'key-of-the-alert', 1, 1, now());
     INSERT INTO gate_event_reviews (tenant_id, gate_event_id, reviewer_user_id, outcome) VALUES (t, ev, usr, 'accepted');
 
     INSERT INTO audit_logs (tenant_id, actor_type, action, resource_type) VALUES (t, 'system', 'test', 'test');

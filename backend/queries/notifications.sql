@@ -1,11 +1,11 @@
 -- name: InsertNotification :execrows
--- The ID is that of the outbox event, so that another attempt does not tell somebody twice.
+-- The ID follows from the outbox event, so that another attempt does not tell somebody twice.
 INSERT INTO notifications (id, tenant_id, user_id, event_type, title, body, resource_type, resource_id)
-VALUES (@id, @tenant_id, @user_id, @event_type, @title, @body, 'booking', @booking_id::uuid)
+VALUES (@id, @tenant_id, @user_id, @event_type, @title, @body, @resource_type, @resource_id::uuid)
 ON CONFLICT (id) DO NOTHING;
 
 -- name: ListNotifications :many
-SELECT id, event_type, title, body, resource_id, read_at, created_at FROM notifications
+SELECT id, event_type, title, body, resource_type, resource_id, read_at, created_at FROM notifications
 WHERE tenant_id = @tenant_id AND user_id = @user_id
   AND (sqlc.narg(before_time)::timestamptz IS NULL
        OR (created_at, id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
@@ -19,7 +19,7 @@ UPDATE notifications SET read_at = now()
 WHERE tenant_id = @tenant_id AND user_id = @user_id AND read_at IS NULL AND created_at <= @until::timestamptz;
 
 -- name: GetNotification :one
-SELECT user_id, event_type, resource_id FROM notifications WHERE tenant_id = @tenant_id AND id = @id;
+SELECT user_id, event_type, title, body, resource_type, resource_id FROM notifications WHERE tenant_id = @tenant_id AND id = @id;
 
 -- name: ReleasePushToken :exec
 SELECT app.release_push_token(@token);

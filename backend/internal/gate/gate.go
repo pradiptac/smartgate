@@ -377,6 +377,9 @@ func (s *Service) pass(ctx context.Context, q *db.Queries, g station, in passage
 		}); err != nil {
 			return nil, fmt.Errorf("open visit: %w", err)
 		}
+		if err := booking.ExpectDeparture(ctx, q, g.who.TenantID, out.VisitID, b.ScheduledEnd); err != nil {
+			return nil, err
+		}
 	} else {
 		out.VisitID, action = *r.VisitID, "checked_out"
 		status := "checked_out"

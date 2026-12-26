@@ -49,8 +49,8 @@ UPDATE outbox_events SET available_at = @available_at, last_error = @last_error
 WHERE tenant_id = @tenant_id AND id = @id AND status = 'pending';
 
 -- name: InsertNotificationDelivery :exec
-INSERT INTO notification_deliveries (tenant_id, outbox_event_id, channel, provider, attempt, status, error)
-VALUES (@tenant_id, @outbox_event_id, @channel, @provider, @attempt, @status, @error);
+INSERT INTO notification_deliveries (tenant_id, outbox_event_id, channel, provider, attempt, status, provider_message_id, error)
+VALUES (@tenant_id, @outbox_event_id, @channel, @provider, @attempt, @status, @provider_message_id, @error);
 
 -- name: GetPublicTenantConfig :one
 SELECT t.name, t.slug, t.timezone, s.brand_color, s.privacy_notice, s.privacy_notice_version, s.public_booking_enabled
