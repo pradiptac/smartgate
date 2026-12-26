@@ -196,6 +196,8 @@ services:
   backup:
     <<: *ours
     profiles: [backup]
+    # The folder of another machine belongs to anybody.
+    cap_add: [DAC_OVERRIDE]
     image: gatepass-backup:${GATEPASS_VERSION:-local}
     build: { context: ., dockerfile: backup.Dockerfile }
     environment:

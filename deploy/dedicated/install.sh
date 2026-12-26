@@ -60,6 +60,12 @@ if has postgres; then
   ls -1 "$folder"/before-update/*.dump | sort -r | tail -n +4 | while read -r old; do rm -- "$old"; done
 fi
 
+place=yes
+if [ -n "$(setting GATEPASS_BACKUP_TO)" ]; then
+  echo "Trying the place for backups"
+  compose run --rm --no-deps backup ready || place=no
+fi
+
 echo "Starting"
 compose up -d --remove-orphans
 compose run --rm organization
@@ -79,5 +85,8 @@ done
 if ! compose ps --status running --services | grep -qx worker; then
   echo "The worker does not run. Look at: docker compose -p gatepass-dedicated logs worker" >&2
   exit 1
+fi
+if [ $place = no ]; then
+  echo "THERE ARE NO BACKUPS: the place in GATEPASS_BACKUP_TO cannot be used, see above." >&2
 fi
 echo "GatePass runs. The malware scanner may need some minutes more before files are checked."

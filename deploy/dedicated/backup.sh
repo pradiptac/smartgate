@@ -2,6 +2,7 @@
 # Backups of one installation, encrypted before they leave the server.
 #   run              one every some hours, for ever
 #   once             one now
+#   ready            see whether the place can be used
 #   check            read a backup back and see whether it can be used
 #   list             what there is
 #   restore TIME     put one back: a time from the list, or "latest". restore.sh runs this,
@@ -28,7 +29,7 @@ note() {
   mv "$state/web/metrics.new" "$state/web/metrics"
 }
 
-prepare() {
+ready() {
   restic cat config > /dev/null 2>&1 && return
   # Fails if there is a repository that this password does not open.
   say "Making a new repository"
@@ -38,7 +39,7 @@ prepare() {
 once() {
   tag=$(date -u +%Y%m%dT%H%M%SZ)
   say "Backup $tag"
-  prepare
+  ready
   restic unlock --quiet # Of a backup that was cut off. Locks of a running one stay.
   restic backup --quiet --host gatepass --tag "database,$tag" --stdin-filename database.dump --stdin-from-command -- \
     pg_dump -Fc --no-password
@@ -62,6 +63,7 @@ check() {
 run() {
   every=$((${GATEPASS_BACKUP_HOURS:-6} * 3600))
   mkdir -p "$state/web"
+  touch "$state/web/metrics"
   busybox-extras httpd -p 9101 -h "$state/web"
   while true; do
     last=$(cat "$state/success" 2>/dev/null || echo 0)
@@ -97,7 +99,7 @@ restore() {
 }
 
 case $1 in
-  run | once | check) "$1" ;;
+  run | once | ready | check) "$1" ;;
   list) restic snapshots --host gatepass --tag files --compact ;;
   restore) restore "$2" ;;
   healthy) [ $(($(date +%s) - $(cat "$state/success"))) -lt $((${GATEPASS_BACKUP_HOURS:-6} * 7200)) ] ;;

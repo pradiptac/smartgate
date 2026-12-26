@@ -15,6 +15,8 @@ sed -e 's/visits\.example\.com/visits.localhost/' -e 's/^GATEPASS_TLS=.*/GATEPAS
   -e 's/^GATEPASS_ALERTS_TO=/&oncall@example.com/' \
   "$here/settings.env.example" > "$folder/settings.env"
 mkdir "$folder/elsewhere"
+# On another machine it belongs to somebody else.
+[ "$(id -u)" != 0 ] || chown 1000 "$folder" "$folder/elsewhere"
 printf 'GATEPASS_HTTP_PORT=8880\nGATEPASS_HTTPS_PORT=%s\n' $port >> "$folder/settings.env"
 
 "$here/install.sh" "$folder"
@@ -96,7 +98,8 @@ echo "a passport" > "$folder/file"
 signed /gatepass/tenant/probe.pdf -T "$folder/file" -H 'Content-Type: application/pdf'
 backup once
 backup check
-if grep -rq "a passport" "$folder/elsewhere"; then echo "The backup can be read by anybody." >&2; exit 1; fi
+docker exec gatepass-dedicated-backup-1 sh -c '[ "$(find /repository/data -type f | wc -l)" -gt 1 ]' || { echo "There is no backup in the folder." >&2; exit 1; }
+if docker exec gatepass-dedicated-backup-1 grep -rq "a passport" /repository; then echo "The backup can be read by anybody." >&2; exit 1; fi
 sql "UPDATE tenants SET name = 'After the backup'"
 docker exec gatepass-dedicated-backup-1 wget -qO - http://127.0.0.1:9101/metrics | grep -q '^gatepass_backup_last_check_timestamp_seconds [0-9]' \
   || { echo "The backup says nothing about itself." >&2; exit 1; }
