@@ -108,17 +108,14 @@ jobs:
 
   speed:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        disk: ["", "--tmpfs /var/lib/postgresql/data"]
-        run: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:16-alpine
         env: { POSTGRES_PASSWORD: postgres }
         ports: ["5432:5432"]
-        options: ${{ matrix.disk }} --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30
+        # In memory: the disk of CI stops for up to a second now and then, which says nothing
+        # about our code. See docs/testing/performance.md.
+        options: --tmpfs /var/lib/postgresql/data --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30
       redis:
         image: redis:7-alpine
         ports: ["6379:6379"]
