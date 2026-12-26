@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@gatepass/api-client": "workspace:*",
+    "@gatepass/language": "workspace:*",
     "@gatepass/web-ui": "workspace:*",
     "next": "catalog:",
     "react": "catalog:",

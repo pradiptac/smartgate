@@ -3,11 +3,13 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 
 import { ApiError, type Schemas } from "@gatepass/api-client";
+import type { Text } from "@gatepass/language";
+import { useWords } from "@gatepass/language/react";
 
 import { Button, Field, Problem, Select } from "./controls";
 import { useAction } from "./use-action";
 
-export const documentNames: Record<Schemas["DocumentType"], string> = {
+export const documentNames: Record<Schemas["DocumentType"], Text> = {
   driving_licence: "Driving licence",
   passport: "Passport",
   voter_id: "Voter ID",
@@ -31,8 +33,8 @@ export interface ChosenDocument {
 }
 
 interface FileProblems {
-  document_type?: string;
-  file?: string;
+  document_type?: Text;
+  file?: Text;
 }
 
 /** Reads the fields of DocumentFields, or says what is wrong with them. */
@@ -98,27 +100,28 @@ export function DocumentFields({
   problems: FileProblems;
   withType?: boolean;
 }) {
+  const { t } = useWords();
   return (
     <>
       {withType && (
         <Select
-          label="Type of document"
-          hint="Hide all but the last four digits of an Aadhaar number before you scan it."
+          label={t("Type of document")}
+          hint={t("Hide all but the last four digits of an Aadhaar number before you scan it.")}
           name="document_type"
           defaultValue=""
           problem={problems.document_type}
         >
-          <option value="">Choose one</option>
+          <option value="">{t("Choose one")}</option>
           {Object.entries(documentNames).map(([type, name]) => (
             <option key={type} value={type}>
-              {name}
+              {t(name)}
             </option>
           ))}
         </Select>
       )}
       <Field
-        label="File"
-        hint="PDF, JPEG or PNG, at most 10 MB."
+        label={t("File")}
+        hint={t("PDF, JPEG or PNG, at most 10 MB.")}
         name="file"
         type="file"
         accept={accepted.join()}
@@ -129,10 +132,11 @@ export function DocumentFields({
 }
 
 export function UploadProgress({ share }: { share?: number }) {
+  const { t } = useWords();
   if (share === undefined) return null;
   return (
     <div>
-      <label htmlFor="upload-progress">{share < 1 ? "Uploading" : "Checking the file"}</label>
+      <label htmlFor="upload-progress">{t(share < 1 ? "Uploading" : "Checking the file")}</label>
       <progress
         id="upload-progress"
         value={share}
@@ -157,6 +161,7 @@ export function UploadForm({
   ) => Promise<void>;
   children?: ReactNode;
 }) {
+  const { t } = useWords();
   const [share, setShare] = useState<number>();
   const [problems, setProblems] = useState<FileProblems>({});
   const upload = useAction(async (chosen: ChosenDocument, form: FormData) => {
@@ -181,7 +186,7 @@ export function UploadForm({
       <UploadProgress share={share} />
       <div>
         <Button type="submit" busy={upload.busy}>
-          Upload
+          {t("Upload")}
         </Button>
       </div>
     </form>

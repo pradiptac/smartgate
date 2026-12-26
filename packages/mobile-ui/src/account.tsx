@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
+import { useWords } from "@gatepass/language/react";
 
 import { Button, Problem, reason, useAction } from "./controls";
 import { Fact, Note, Rows } from "./list";
@@ -25,23 +26,24 @@ export function useCan() {
 export function AccountDetails() {
   const { session } = useSession();
   const me = useMe();
+  const { t } = useWords();
   const signOut = useAction(() => session.signOut());
   return (
     <>
       {me.data && (
         <Rows>
-          <Fact name="Name">{me.data.display_name}</Fact>
-          <Fact name="Organization">{me.data.tenant.name}</Fact>
-          <Fact name="Roles">
+          <Fact name={t("Name")}>{me.data.display_name}</Fact>
+          <Fact name={t("Organization")}>{me.data.tenant.name}</Fact>
+          <Fact name={t("Roles")}>
             {me.data.roles.map((role) => role.name).join(", ") ||
-              "No role yet. Ask an administrator."}
+              t("No role yet. Ask an administrator.")}
           </Fact>
         </Rows>
       )}
-      {me.isPending && <Note>Loading your account</Note>}
+      {me.isPending && <Note>{t("Loading your account")}</Note>}
       <Problem message={reason(me.error)} />
-      {me.error && <Button label="Try again" onPress={() => void me.refetch()} />}
-      <Button label="Sign out" look="quiet" busy={signOut.busy} onPress={signOut.run} />
+      {me.error && <Button label={t("Try again")} onPress={() => void me.refetch()} />}
+      <Button label={t("Sign out")} look="quiet" busy={signOut.busy} onPress={signOut.run} />
     </>
   );
 }

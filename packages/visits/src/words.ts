@@ -1,4 +1,5 @@
 import { ApiError, type Schemas } from "@gatepass/api-client";
+import type { Text } from "@gatepass/language";
 
 import { momentAt, toInstant } from "./time";
 
@@ -45,8 +46,8 @@ export function readTimes(values: { day?: string; from?: string; until?: string 
   const scheduled_start = toInstant(day, from, zone);
   const scheduled_end = toInstant(day, until, zone);
   if (scheduled_start && scheduled_end) return { scheduled_start, scheduled_end };
-  throw new ApiError(422, "INVALID_REQUEST", "Some details need to be corrected.", {
-    ...(!scheduled_start && { scheduled_start: "Choose a day and when the visit starts." }),
-    ...(!scheduled_end && { scheduled_end: "Choose when the visit ends." }),
-  });
+  const missing: Record<string, Text> = {};
+  if (!scheduled_start) missing.scheduled_start = "Choose a day and when the visit starts.";
+  if (!scheduled_end) missing.scheduled_end = "Choose when the visit ends.";
+  throw new ApiError(422, "INVALID_REQUEST", "Some details need to be corrected.", missing);
 }

@@ -93,7 +93,7 @@ function SendAlert({
   // Whoever is in a hurry presses twice. The server sends one key once.
   const [key] = useState(() => crypto.randomUUID());
   const [kind, setKind] = useState<Kind>("emergency");
-  const [message, setMessage] = useState(alertUsuals.emergency);
+  const [message, setMessage] = useState<string>(alertUsuals.emergency);
   const form = useForm(async (values) => {
     const sent = await unwrap(
       session.api.POST("/gate/emergency-alerts", {

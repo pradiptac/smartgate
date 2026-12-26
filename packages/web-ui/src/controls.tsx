@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { ApiError } from "@gatepass/api-client";
+import { useWords } from "@gatepass/language/react";
 
 const button = {
   primary: "bg-green text-card hover:bg-green-dark",
@@ -48,6 +49,7 @@ export function Field({
   ...props
 }: ComponentProps<"input"> & { label: string; hint?: ReactNode; problem?: string }) {
   const id = useId();
+  const { tell } = useWords();
   return (
     <div>
       <label htmlFor={id} className="font-semibold">
@@ -69,7 +71,7 @@ export function Field({
       />
       {problem && (
         <p id={`${id}-problem`} className="mt-1 text-sm text-danger">
-          {problem}
+          {tell(problem)}
         </p>
       )}
     </div>
@@ -84,6 +86,7 @@ export function TextArea({
   ...props
 }: ComponentProps<"textarea"> & { label: string; hint?: ReactNode; problem?: string }) {
   const id = useId();
+  const { tell } = useWords();
   return (
     <div>
       <label htmlFor={id} className="font-semibold">
@@ -106,7 +109,7 @@ export function TextArea({
       />
       {problem && (
         <p id={`${id}-problem`} className="mt-1 text-sm text-danger">
-          {problem}
+          {tell(problem)}
         </p>
       )}
     </div>
@@ -154,6 +157,7 @@ export function Select({
   ...props
 }: ComponentProps<"select"> & { label: string; hint?: ReactNode; problem?: string }) {
   const id = useId();
+  const { tell } = useWords();
   return (
     <div>
       <label htmlFor={id} className="font-semibold">
@@ -175,7 +179,7 @@ export function Select({
       />
       {problem && (
         <p id={`${id}-problem`} className="mt-1 text-sm text-danger">
-          {problem}
+          {tell(problem)}
         </p>
       )}
     </div>
@@ -268,6 +272,7 @@ export function CodeField(props: { label: string; hint?: ReactNode; problem?: st
 /** Says what went wrong and takes the focus, so that screen readers read it at once. */
 export function Problem({ error }: { error: Error | null }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { t, tell } = useWords();
   useEffect(() => ref.current?.focus(), [error]);
   if (!error) return null;
   const known = error instanceof ApiError ? error : undefined;
@@ -278,10 +283,10 @@ export function Problem({ error }: { error: Error | null }) {
       tabIndex={-1}
       className="rounded-lg border-l-4 border-danger bg-danger-soft px-4 py-3"
     >
-      <p>{known?.message ?? "Something went wrong. Try again in a minute."}</p>
+      <p>{known ? tell(known.message) : t("Something went wrong. Try again in a minute.")}</p>
       {known && known.status >= 500 && known.requestId && (
         <p className="mt-1 text-sm">
-          If it keeps happening, tell support this code: {known.requestId}
+          {t("If it keeps happening, tell support this code: {code}", { code: known.requestId })}
         </p>
       )}
     </div>

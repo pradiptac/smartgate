@@ -1,6 +1,7 @@
 "use client";
 
 import { ApiError, type Schemas } from "@gatepass/api-client";
+import { useWords } from "@gatepass/language/react";
 import {
   fromInstant,
   readTimes,
@@ -8,6 +9,7 @@ import {
   todayAt,
   visitStates,
   visitTime,
+  zoneName,
 } from "@gatepass/visits";
 
 import { Button, Field, Problem } from "./controls";
@@ -60,15 +62,17 @@ export function TimeFields({
   zone?: string;
   error: Error | null;
 }) {
+  const words = useWords();
+  const { t } = words;
   const problems = problemsOf(error);
   const from = start && zone ? fromInstant(start, zone) : undefined;
   const to = end && zone ? fromInstant(end, zone) : undefined;
   const elsewhere = zone && !sameClock(zone, Intl.DateTimeFormat().resolvedOptions().timeZone);
   return (
     <fieldset className="grid gap-5">
-      <legend className="sr-only">Time of the visit</legend>
+      <legend className="sr-only">{t("Time of the visit")}</legend>
       <Field
-        label="Day"
+        label={t("Day")}
         name="day"
         type="date"
         min={todayAt(zone ?? "UTC")}
@@ -76,9 +80,9 @@ export function TimeFields({
         problem={problems.scheduled_start}
       />
       <div className="grid grid-cols-2 gap-4">
-        <Field label="From" name="from" type="time" defaultValue={from?.time} />
+        <Field label={t("From")} name="from" type="time" defaultValue={from?.time} />
         <Field
-          label="Until"
+          label={t("Until")}
           name="until"
           type="time"
           defaultValue={to?.time}
@@ -87,7 +91,9 @@ export function TimeFields({
       </div>
       {elsewhere && (
         <p className="-mt-3 text-sm text-muted">
-          These are times at the location ({zone.replaceAll("_", " ")}), not where you are.
+          {t("These are times at the location ({zone}), not where you are.", {
+            zone: zoneName(zone, words),
+          })}
         </p>
       )}
     </fieldset>
@@ -104,6 +110,7 @@ export function MoveForm({
   note: string;
   send: (body: Schemas["Reschedule"]) => Promise<void>;
 }) {
+  const { t } = useWords();
   const zone = visit.location.timezone;
   const form = useForm(async (values) => {
     await send({ ...readTimes(values, zone), reason: values.reason || null });
@@ -119,7 +126,7 @@ export function MoveForm({
         error={form.error}
       />
       <Field
-        label="Reason (optional)"
+        label={t("Reason (optional)")}
         name="reason"
         maxLength={300}
         autoComplete="off"
@@ -127,7 +134,7 @@ export function MoveForm({
       />
       <div>
         <Button type="submit" busy={form.busy}>
-          Move visit
+          {t("Move visit")}
         </Button>
       </div>
     </form>
