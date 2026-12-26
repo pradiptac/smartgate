@@ -1,6 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { expectAccessible, newestMessage, pdf, reception, signIn, watchConsole } from "./support";
+import {
+  expectAccessible,
+  giveCamera,
+  newestMessage,
+  pdf,
+  reception,
+  signIn,
+  watchConsole,
+} from "./support";
 
 // The harmless text that every scanner reports, attached to a PDF. It is in two halves, so
 // that no scanner reports this repository.
@@ -26,6 +34,7 @@ test("reception registers a visitor and reviews their documents", async ({ page,
   const mark = `${started.getTime()}${Math.floor(Math.random() * 1000)}`;
   const name = `Kabir Sen ${mark}`;
   const email = `kabir-${mark}@example.com`;
+  await giveCamera(page.context());
   await page.goto(`${reception}/visitors`);
   await signIn(page, "demo", "reception@demo.example", "gatepass-demo-1");
   await expect(page.getByRole("heading", { name: "Visitors" })).toBeVisible();
@@ -131,4 +140,27 @@ test("reception registers a visitor and reviews their documents", async ({ page,
   await expect(page.getByText("k•••@example.com")).toHaveCount(1);
   await expectAccessible(page);
   checkConsole();
+});
+
+test("a click right after typing in the search still opens the person", async ({ page }) => {
+  const name = `Leela Das ${Date.now()}`;
+  await page.goto(`${reception}/visitors`);
+  await signIn(page, "demo", "reception@demo.example", "gatepass-demo-1");
+  await page.getByRole("link", { name: "Register visitor" }).click();
+  await page.getByLabel("Full name").fill(name);
+  await page.getByLabel("Email").fill(`leela-${Date.now()}@example.com`);
+  await page.getByRole("button", { name: "Register visitor" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await page.getByRole("link", { name: "All visitors" }).click();
+  const person = page.getByRole("main").getByRole("link", { name });
+  await expect(person).toBeVisible();
+
+  // Pages take longer to open than the search waits for the next key.
+  await page.route(/_rsc=/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.continue();
+  });
+  await page.getByRole("searchbox").fill(name);
+  await person.click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 });

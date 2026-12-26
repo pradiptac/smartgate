@@ -12,6 +12,16 @@ const web = (name: string, port: number) => ({
 });
 
 const onPhones = ["visitor.spec.ts", "employee.spec.ts", "security.spec.ts"];
+/** On phones these are apps, not pages, so Safari and Firefox do not matter to them. */
+const apps = ["employee.spec.ts", "security.spec.ts"];
+const wide = { width: 1366, height: 768 };
+const chromium = {
+  launchOptions: {
+    executablePath: process.env.CHROMIUM_PATH,
+    // Answers the question for the camera, and shows a moving test picture.
+    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
+  },
+};
 /** The same code as on a phone, in the browser build of a mobile app. */
 const mobile = (name: string, port: number) => ({
   command: `node e2e/serve-app.mjs apps/${name}/dist/web ${port}`,
@@ -24,22 +34,26 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: "list",
-  use: {
-    trace: "retain-on-failure",
-    actionTimeout: 10_000,
-    launchOptions: {
-      executablePath: process.env.CHROMIUM_PATH,
-      // Answers the question for the camera, and shows a moving test picture.
-      args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
-    },
-  },
+  use: { trace: "retain-on-failure", actionTimeout: 10_000 },
+  // `pnpm e2e` runs the first two. Each other browser has a command, and a job in CI, of its own.
   projects: [
     {
       name: "desktop",
       testIgnore: onPhones,
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } },
+      use: { ...devices["Desktop Chrome"], viewport: wide, ...chromium },
     },
-    { name: "phone", testMatch: onPhones, use: devices["Pixel 7"] },
+    { name: "phone", testMatch: onPhones, use: { ...devices["Pixel 7"], ...chromium } },
+    {
+      name: "safari",
+      testIgnore: onPhones,
+      use: { ...devices["Desktop Safari"], viewport: wide },
+    },
+    { name: "iphone", testMatch: "visitor.spec.ts", use: devices["iPhone 15"] },
+    {
+      name: "firefox",
+      testIgnore: apps,
+      use: { ...devices["Desktop Firefox"], viewport: wide },
+    },
   ],
   webServer: [
     { command: "make api", url: "http://localhost:8080/readyz", reuseExistingServer },

@@ -56,7 +56,15 @@ jobs:
         run: pnpm --filter "*-mobile" bundle
 
   end-to-end:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: end-to-end, browser: chromium, command: e2e }
+          - { name: end-to-end-safari, browser: webkit, command: "e2e:safari" }
+          - { name: end-to-end-firefox, browser: firefox, command: "e2e:firefox" }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -74,11 +82,11 @@ jobs:
           make services migrate demo
           docker compose --profile scanner up -d --wait scanner
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm ${{ matrix.command }}
       - uses: actions/upload-artifact@v4
         if: failure()
-        with: { name: playwright, path: test-results }
+        with: { name: "playwright-${{ matrix.browser }}", path: test-results }
 
   security:
     runs-on: ubuntu-latest

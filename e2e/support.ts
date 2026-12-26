@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { writeFileSync } from "node:fs";
+import { connect, createServer, type AddressInfo, type Socket } from "node:net";
 
 import AxeBuilder from "@axe-core/playwright";
 import {
@@ -8,6 +9,8 @@ import {
   expect,
   type APIRequestContext,
   type Browser,
+  type BrowserContext,
+  type Download,
   type Locator,
   type Page,
   type TestInfo,
@@ -59,6 +62,9 @@ export async function expectAccessible(page: Page) {
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(", ")}`)).toEqual([]);
 }
 
+/** How many screenshots a test took. In Safari, each one adds an empty style, which is blocked. */
+const screenshots = new WeakMap<Page, number>();
+
 /** Fails the test if the browser reports an error, such as a blocked script. */
 export function watchConsole(page: Page, allowed = /status of (401|422)/) {
   const errors: string[] = [];
@@ -68,7 +74,12 @@ export function watchConsole(page: Page, allowed = /status of (401|422)/) {
       errors.push(`${message.text()} ${message.location().url}`);
     }
   });
-  return () => expect(errors).toEqual([]);
+  return () => {
+    const isWebkit = page.context().browser()?.browserType().name() === "webkit";
+    let ours = isWebkit ? (screenshots.get(page) ?? 0) : 0;
+    const theirs = errors.filter((e) => !e.startsWith("Refused to apply a style") || ours-- <= 0);
+    expect(theirs).toEqual([]);
+  };
 }
 
 export async function signIn(page: Page, tenant: string, identifier: string, password: string) {
@@ -156,6 +167,8 @@ function oneTimeCode(secret: string) {
 
 /** The pixels of something on the screen, as large as a camera may see it. */
 export async function pixels(what: Locator) {
+  const page = what.page();
+  screenshots.set(page, (screenshots.get(page) ?? 0) + 1);
   const picture = (await what.screenshot()).toString("base64");
   // The browser turns the picture into pixels.
   const { width, height, data } = await what.page().evaluate(async (data) => {
@@ -170,6 +183,13 @@ export async function pixels(what: Locator) {
     return { width, height, data: Array.from(context.getImageData(0, 0, width, height).data) };
   }, picture);
   return { width, height, data: Uint8ClampedArray.from(data) };
+}
+
+/** What is in a file that the browser saved. */
+export async function contents(file: Download) {
+  const parts: Buffer[] = [];
+  for await (const part of await file.createReadStream()) parts.push(part as Buffer);
+  return Buffer.concat(parts);
 }
 
 /** What a scanner reads from a code on the screen. */
@@ -242,13 +262,90 @@ export async function arrive(desk: Page, boss: Page, request: APIRequestContext,
   return { link, visit };
 }
 
+/** The visitor app at an address of its own, which can lose its connection. */
+export async function visitorBehindADoor() {
+  const sockets = new Set<Socket>();
+  let open = true;
+  const door = createServer((caller) => {
+    if (!open) return caller.destroy();
+    const app = connect(Number(new URL(visitor).port), "localhost");
+    for (const [one, other] of [
+      [caller, app],
+      [app, caller],
+    ] as const) {
+      sockets.add(one);
+      one.on("error", () => other.destroy());
+      one.on("close", () => sockets.delete(one));
+      one.pipe(other);
+    }
+  });
+  await new Promise<void>((resolve) => door.listen(0, "localhost", resolve));
+  const shut = () => {
+    open = false;
+    sockets.forEach((socket) => socket.destroy());
+  };
+  return {
+    url: `http://localhost:${(door.address() as AddressInfo).port}`,
+    shut,
+    reopen: () => void (open = true),
+    close: () => {
+      shut();
+      door.close();
+    },
+  };
+}
+
+const isChromium = (browser: Browser | null) => browser?.browserType().name() === "chromium";
+
+/** Safari and Firefox have no test picture of their own, so this draws one: a code, or grey. */
+export async function giveCamera(
+  context: BrowserContext,
+  code?: Awaited<ReturnType<typeof pixels>>,
+) {
+  if (isChromium(context.browser())) return;
+  const seen = code && { ...code, data: Array.from(code.data) };
+  await context.addInitScript((seen) => {
+    const getUserMedia = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1280;
+      canvas.height = 720;
+      const paint = canvas.getContext("2d")!;
+      let shade = 200;
+      setInterval(() => {
+        // A camera sends new pictures only when something moves.
+        paint.fillStyle = `rgb(200 200 ${(shade = shade === 200 ? 204 : 200)})`;
+        paint.fillRect(0, 0, 1280, 720);
+        if (!seen) return;
+        const { width, height, data } = seen;
+        const picture = new ImageData(Uint8ClampedArray.from(data), width, height);
+        paint.putImageData(picture, (1280 - width) / 2, (720 - height) / 2);
+      }, 100);
+      return Promise.resolve(canvas.captureStream(10));
+    };
+    Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia } });
+  }, seen);
+}
+
 /** A browser whose camera sees the code on a pass. */
-export async function browserThatSees(browser: Browser, link: string, info: TestInfo) {
+export async function browserThatSees(
+  browser: Browser,
+  link: string,
+  info: TestInfo,
+): Promise<Pick<Browser, "newContext" | "close">> {
   const phone = await browser.newPage({ viewport: { width: 400, height: 900 } });
   await phone.goto(link);
   const code = phone.getByRole("img", { name: "The code to show at the gate" });
-  const { data, width, height } = await pixels(code);
+  const seen = await pixels(code);
   await phone.close();
+  if (!isChromium(browser)) {
+    const newContext: Browser["newContext"] = async (options) => {
+      const context = await browser.newContext(options);
+      await giveCamera(context, seen);
+      return context;
+    };
+    return { newContext, close: () => Promise.resolve() };
+  }
+  const { data, width, height } = seen;
   const w = 640;
   const h = 480;
   const luma = Buffer.alloc(w * h, 200);

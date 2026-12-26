@@ -15,6 +15,7 @@
 | Installation | Shell, Docker | Install, update, back up, lose everything, restore. Alerts with `promtool` |
 | Known faults | govulncheck, pnpm audit, Trivy, Gitleaks | Go modules, npm packages, images, all commits |
 | End to end | Playwright | Real API, worker, database, mailbox, storage, ClamAV and browser, with accessibility checks |
+| Other browsers | Playwright | The same tests of the web portals in Firefox and in the engine of Safari, and the visitor pages at the size of an iPhone |
 
 Principles:
 
@@ -26,4 +27,5 @@ Principles:
 - Never skip a failing test to get a green build.
 
 Not covered yet: Amazon S3 itself, a real camera or gate scanner, a real card printer, the mobile apps on a device or simulator (camera, flashlight, screen lock, push messages, tab
-bar), delivery by Expo, days of steady load, and browsers other than Chromium.
+bar), delivery by Expo, days of steady load, and Safari itself. Playwright runs the engine of Safari on Linux. The
+pickers for dates, times and files, the camera and the keyboard of an iPhone need a real one.

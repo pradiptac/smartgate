@@ -246,6 +246,7 @@ Left out on purpose:
   [incidents](../operations/incident-response.md), [emergency](../operations/emergency.md)
 - [x] [UAT checklist](../testing/uat-checklist.md), [release checklist](../operations/release.md),
   [known limitations](known-limitations.md)
+- [x] The tests of the web portals in Firefox and the engine of Safari, on every push
 - [ ] External penetration test (product owner)
 - [ ] Hosting for the shared service. Not chosen (product owner)
 - [ ] Both apps on real phones, and in the stores. Needs accounts (product owner)

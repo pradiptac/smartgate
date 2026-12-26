@@ -13,7 +13,9 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "build": "pnpm --filter './apps/*-web' --filter visitor-pwa build && pnpm --filter '*-mobile' build:web",
-    "e2e": "playwright test"
+    "e2e": "playwright test --project=desktop --project=phone",
+    "e2e:safari": "playwright test --project=safari --project=iphone",
+    "e2e:firefox": "playwright test --project=firefox"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

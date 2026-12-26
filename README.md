@@ -44,6 +44,7 @@ make test   # backend, packages and mobile apps
 make lint
 make load   # speed with a year of visits
 pnpm build && pnpm e2e   # real browser; needs the services, migrations and demo tenant
+pnpm e2e:safari && pnpm e2e:firefox   # the same screens in the other browsers
 ```
 
 ## Find your way

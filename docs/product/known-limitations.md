@@ -35,7 +35,8 @@ What GatePass does not do, or does not do yet. For whoever sells, installs or ac
 
 - No connection to calendars, HR systems, single sign-on or access control. There is no public API for customers yet.
 - The interface is in English. Names in Indian scripts print correctly.
-- Tested in Chromium only. Safari and Firefox are not.
+- The tests of the web portals run in Chromium, Firefox and the engine of Safari. No real iPhone or Mac was used yet.
+- The oldest browsers it can work in are Safari 16.4 (2023), Chrome 111 (2023) and Firefox 128 (2024).
 - One dedicated server has no standby. If it breaks, a restore takes hours.
 - A key for contacts can be replaced, but older contacts stay with the old key.
 - Traces across programs are not produced; logs and measurements are.

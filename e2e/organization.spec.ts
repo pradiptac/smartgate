@@ -89,7 +89,9 @@ test("an administrator sets up the organization and its people", async ({
   const roles = page.getByRole("region", { name: "Roles" });
   await roles.getByLabel("Main office").check();
   await expectAccessible(page);
+  const saved = page.waitForResponse(/\/roles$/);
   await roles.getByRole("button", { name: "Save roles" }).click();
+  await saved;
   await page.reload();
   await expect(roles.getByLabel("Main office")).toBeChecked();
 

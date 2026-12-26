@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-
 import { expect, test } from "@playwright/test";
 
 import {
   admin,
+  contents,
   demo,
   expectAccessible,
   joinAsAdministrator,
@@ -34,7 +33,7 @@ test("an administrator reads reports and takes one out", async ({ page, request 
     await page.getByRole("button", { name: `Download ${name}` }).click();
     const file = await waiting;
     expect(file.suggestedFilename()).toMatch(/^audit-\d{4}-\d\d-\d\d-to-/);
-    expect(readFileSync(await file.path(), "utf8").startsWith(start)).toBe(true);
+    expect((await contents(file)).toString().startsWith(start)).toBe(true);
   }
 
   // A period that is too long says so, and shows nothing old.
