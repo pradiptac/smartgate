@@ -153,6 +153,8 @@ test("an employee invites a visitor, moves the visit and cancels it", async ({ p
   await page.getByLabel("Reason").fill("The lift is already repaired");
   await page.getByRole("button", { name: "Cancel visit" }).last().click();
   await expect(page.getByText("The lift is already repaired").first()).toBeVisible();
+  // The sheet closes by itself. Going back before that would only close the sheet.
+  await expect(page).toHaveURL(/\/visits\/[^/]+$/);
   await page.goBack();
 
   await tab(page, "Visitors");

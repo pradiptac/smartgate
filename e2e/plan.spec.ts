@@ -1,8 +1,13 @@
-import { readFileSync } from "node:fs";
-
 import { expect, test } from "@playwright/test";
 
-import { admin, expectAccessible, joinAsAdministrator, operate, watchConsole } from "./support";
+import {
+  admin,
+  contents,
+  expectAccessible,
+  joinAsAdministrator,
+  operate,
+  watchConsole,
+} from "./support";
 
 test("an administrator sees the plan, takes out all records, and hears that it ended", async ({
   page,
@@ -32,7 +37,7 @@ test("an administrator sees the plan, takes out all records, and hears that it e
   await get.click();
   const file = await waiting;
   expect(file.suggestedFilename()).toMatch(new RegExp(`^gatepass-${slug}-.*\\.zip$`));
-  expect(readFileSync(await file.path(), "latin1")).toContain("visitor_contacts.csv");
+  expect((await contents(file)).toString("latin1")).toContain("visitor_contacts.csv");
 
   operate("subscription", "-slug", slug, "-status", "suspended");
   await page.goto(`${admin}/organization`);

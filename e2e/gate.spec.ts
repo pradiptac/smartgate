@@ -1,9 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Browser } from "@playwright/test";
 
 import {
   admin,
   arrive,
   browserThatSees,
+  giveCamera,
   demo,
   expectAccessible,
   joinAsAdministrator,
@@ -16,15 +17,20 @@ import {
 test("visitors come in and go out", async ({ request, browser }, info) => {
   test.setTimeout(240_000);
   const mark = Date.now();
-  const open = async (who: string, path: string, from = browser) => {
-    const page = await (await from.newContext(wide)).newPage();
+  const open = async (who: string, path: string, from: Pick<Browser, "newContext"> = browser) => {
+    const context = await from.newContext(wide);
+    if (from === browser) await giveCamera(context);
+    const page = await context.newPage();
     await page.goto(path);
     await signIn(page, "demo", `${who}@demo.example`, demo);
     await expect(page.getByRole("button", { name: "Sign out" }).first()).toBeVisible();
     return page;
   };
   const desk = await open("reception", reception);
-  const checkDesk = watchConsole(desk, /status of (401|422)|ERR_INTERNET_DISCONNECTED/);
+  const checkDesk = watchConsole(
+    desk,
+    /status of (401|422)|ERR_INTERNET_DISCONNECTED|WebKit encountered an internal error/,
+  );
   const boss = await open("asha", `${admin}/hosting`);
   const first = { name: `Meera Nair ${mark}` };
   const second = { name: `Vikram Rao ${mark}` };

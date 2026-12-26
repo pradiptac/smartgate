@@ -8,6 +8,7 @@ import {
   pdf,
   signIn,
   visitor,
+  visitorBehindADoor,
   watchConsole,
 } from "./support";
 
@@ -162,8 +163,10 @@ test("an unknown organization gets a page that says so", async ({ page }) => {
 
 test("without a connection the app says so, and it keeps nothing about a visit", async ({
   page,
-  context,
 }) => {
+  // Switching the browser offline would leave the service worker of Firefox connected.
+  const door = await visitorBehindADoor();
+  const visitor = door.url;
   await page.goto(`${visitor}/demo`);
   const manifest = await page.locator("link[rel=manifest]").getAttribute("href");
   const app = (await (await page.request.get(visitor + manifest)).json()) as object;
@@ -191,11 +194,12 @@ test("without a connection the app says so, and it keeps nothing about a visit",
     cookies: "",
   });
 
-  await context.setOffline(true);
+  door.shut();
   await page.reload();
   await expect(page.getByRole("heading", { name: "You have no connection" })).toBeVisible();
   await expectAccessible(page);
-  await context.setOffline(false);
+  door.reopen();
   await page.reload();
   await expect(page.getByRole("heading", { name: "This pass does not exist" })).toBeVisible();
+  door.close();
 });

@@ -124,17 +124,25 @@ export function SearchField({
   onChange: (value: string) => void;
 }) {
   const [text, setText] = useState(value);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     if (text.trim() === value) return;
-    const timer = setTimeout(() => onChange(text.trim()), 250);
-    return () => clearTimeout(timer);
+    timer.current = setTimeout(() => onChange(text.trim()), 250);
+    return () => clearTimeout(timer.current);
   }, [text, value, onChange]);
+  // Whoever opens a result leaves the field first. A search that changes the address after that
+  // would stop the page from opening.
+  const searchNow = () => {
+    clearTimeout(timer.current);
+    if (text.trim() !== value) onChange(text.trim());
+  };
   return (
     <Field
       label={label}
       type="search"
       value={text}
       onChange={(event) => setText(event.target.value)}
+      onBlur={searchNow}
     />
   );
 }

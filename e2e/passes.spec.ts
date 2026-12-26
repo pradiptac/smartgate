@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-
 import { devices, expect, test, type Page } from "@playwright/test";
 
 import {
@@ -9,6 +7,7 @@ import {
   joinAsAdministrator,
   newestMessage,
   reception,
+  contents,
   scan,
   signIn,
   visitor,
@@ -19,11 +18,7 @@ async function saved(page: Page, action: () => Promise<void>) {
   const waiting = page.waitForEvent("download");
   await action();
   const file = await waiting;
-  expect(
-    readFileSync(await file.path())
-      .subarray(0, 5)
-      .toString(),
-  ).toBe("%PDF-");
+  expect((await contents(file)).subarray(0, 5).toString()).toBe("%PDF-");
   return file.suggestedFilename();
 }
 

@@ -3,8 +3,12 @@
 import jsQR from "jsqr";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-/** Wide enough to read a code at arm's length, small enough to read several times a second. */
-const WIDTH = 640;
+/**
+ * The picture is made smaller, to read it several times a second. At each width there are
+ * distances at which jsQR reads no code, even a sharp one. At 640 that is where the code fills
+ * a sixth of the picture. Two widths in turn have no such distance in common.
+ */
+const WIDTHS = [960, 640];
 
 /** Reads codes with the camera until one is found, and goes on when `paused` ends. */
 export function CodeCamera({
@@ -40,10 +44,11 @@ export function CodeCamera({
     if (state !== "on" || paused) return;
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d", { willReadFrequently: true })!;
+    let looks = 0;
     const timer = setInterval(() => {
       const { videoWidth, videoHeight } = video.current!;
       if (!videoWidth) return;
-      canvas.width = Math.min(videoWidth, WIDTH);
+      canvas.width = Math.min(videoWidth, WIDTHS[looks++ % WIDTHS.length]!);
       canvas.height = Math.round((videoHeight / videoWidth) * canvas.width);
       context.drawImage(video.current!, 0, 0, canvas.width, canvas.height);
       const { data, width, height } = context.getImageData(0, 0, canvas.width, canvas.height);
