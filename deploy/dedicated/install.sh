@@ -1,0 +1,81 @@
+#!/bin/sh
+# Installs GatePass for one customer on this server, or updates it. Run it again after
+# changing a setting or fetching a new version: it keeps all data and secrets.
+#   install.sh /etc/gatepass     a folder with settings.env, see settings.env.example
+set -eu
+umask 077
+
+folder=${1:?Usage: install.sh FOLDER}
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+settings=$folder/settings.env
+secrets=$folder/secrets.env
+[ -f "$settings" ] || { echo "$settings is missing. Copy settings.env.example and fill it in." >&2; exit 1; }
+chmod 600 "$settings" # It has the password of the mail server.
+
+compose() {
+  docker compose -f "$here/compose.yaml" ${GATEPASS_COMPOSE_EXTRA:+-f "$GATEPASS_COMPOSE_EXTRA"} \
+    --env-file "$settings" --env-file "$secrets" "$@"
+}
+has() { [ -n "$(docker volume ls -q -f "name=^gatepass-dedicated_$1\$")" ]; }
+
+if [ ! -f "$secrets" ]; then
+  # New keys could not open what the old ones closed.
+  if has postgres; then
+    echo "This server has data, but $secrets is missing. Put back the copy that you kept." >&2
+    exit 1
+  fi
+  password() { openssl rand -hex 24; }
+  key() { openssl rand -base64 32; }
+  # Written as a whole or not at all.
+  cat > "$secrets.new" <<END
+# Made by install.sh. Keep a copy apart from the backups: without it they cannot be read.
+POSTGRES_PASSWORD=$(password)
+GATEPASS_API_DATABASE_PASSWORD=$(password)
+GATEPASS_WORKER_DATABASE_PASSWORD=$(password)
+GATEPASS_PLATFORM_DATABASE_PASSWORD=$(password)
+GATEPASS_STORAGE_SECRET_KEY=$(password)
+GATEPASS_JWT_KEYS=k1:$(key)
+GATEPASS_ENCRYPTION_KEYS=k1:$(key)
+GATEPASS_LOOKUP_KEY=$(key)
+END
+  mv "$secrets.new" "$secrets"
+  echo "Made new secrets in $secrets. Keep a copy somewhere else."
+fi
+
+compose --profile setup config -q # Says which setting is missing.
+echo "Building the programs"
+compose build
+
+if has postgres; then
+  echo "Saving the database before the update"
+  mkdir -p "$folder/before-update"
+  compose up -d --wait postgres
+  copy=$folder/before-update/$(date -u +%Y%m%dT%H%M%SZ).dump
+  compose exec -T postgres pg_dump -U postgres -Fc gatepass > "$copy.part"
+  mv "$copy.part" "$copy"
+  # Three are enough to go back. They are no replacement for backups on another machine.
+  # shellcheck disable=SC2012 # The names are dates.
+  ls -1 "$folder"/before-update/*.dump | sort -r | tail -n +4 | while read -r old; do rm -- "$old"; done
+fi
+
+echo "Starting"
+compose up -d --remove-orphans
+compose run --rm organization
+
+echo "Waiting until everything answers"
+for part in api:8080/readyz admin:3000/ reception:3000/ visitor:3000/; do
+  tries=0
+  until compose exec -T proxy wget -q -O /dev/null "http://$part"; do
+    tries=$((tries + 1))
+    if [ $tries -ge 60 ]; then
+      echo "$part does not answer. Look at: docker compose -p gatepass-dedicated logs ${part%%:*}" >&2
+      exit 1
+    fi
+    sleep 2
+  done
+done
+if ! compose ps --status running --services | grep -qx worker; then
+  echo "The worker does not run. Look at: docker compose -p gatepass-dedicated logs worker" >&2
+  exit 1
+fi
+echo "GatePass runs. The malware scanner may need some minutes more before files are checked."

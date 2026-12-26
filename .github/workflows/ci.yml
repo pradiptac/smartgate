@@ -82,3 +82,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: docker build backend
+
+  dedicated:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: shellcheck deploy/dedicated/*.sh
+      - name: Install for one customer, update, and check from outside
+        run: deploy/dedicated/test.sh
+      - if: failure()
+        run: docker compose -p gatepass-dedicated logs --tail 60

@@ -1,0 +1,204 @@
+# One customer's own installation on one server, with the same programs and the same
+# migrations as the shared service. install.sh runs it.
+name: gatepass-dedicated
+
+x-service: &service
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
+x-ours: &ours
+  <<: *service
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-backend-settings: &backend-settings
+  GATEPASS_ENV: production
+  GATEPASS_OWNER_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/gatepass?sslmode=disable
+  GATEPASS_API_DATABASE_URL: postgres://gatepass_api:${GATEPASS_API_DATABASE_PASSWORD:?}@postgres:5432/gatepass?sslmode=disable
+  GATEPASS_WORKER_DATABASE_URL: postgres://gatepass_jobs:${GATEPASS_WORKER_DATABASE_PASSWORD:?}@postgres:5432/gatepass?sslmode=disable
+  GATEPASS_PLATFORM_DATABASE_URL: postgres://gatepass_ops:${GATEPASS_PLATFORM_DATABASE_PASSWORD:?}@postgres:5432/gatepass?sslmode=disable
+  GATEPASS_REDIS_URL: redis://redis:6379/0
+  GATEPASS_JWT_KEYS: ${GATEPASS_JWT_KEYS:?}
+  GATEPASS_ENCRYPTION_KEYS: ${GATEPASS_ENCRYPTION_KEYS:?}
+  GATEPASS_LOOKUP_KEY: ${GATEPASS_LOOKUP_KEY:?}
+  GATEPASS_SMTP_ADDRESS: ${GATEPASS_SMTP_ADDRESS:?}
+  GATEPASS_SMTP_USERNAME: ${GATEPASS_SMTP_USERNAME:-}
+  GATEPASS_SMTP_PASSWORD: ${GATEPASS_SMTP_PASSWORD:-}
+  GATEPASS_SMTP_FROM: ${GATEPASS_SMTP_FROM:?}
+  GATEPASS_PUSH_PROVIDER: ${GATEPASS_PUSH_PROVIDER:-}
+  GATEPASS_EXPO_ACCESS_TOKEN: ${GATEPASS_EXPO_ACCESS_TOKEN:-}
+  GATEPASS_STORAGE_ENDPOINT: http://storage:9000
+  GATEPASS_STORAGE_PUBLIC_ENDPOINT: https://${GATEPASS_FILES_HOST:?}
+  GATEPASS_STORAGE_BUCKET: gatepass
+  GATEPASS_STORAGE_ACCESS_KEY: gatepass
+  GATEPASS_STORAGE_SECRET_KEY: ${GATEPASS_STORAGE_SECRET_KEY:?}
+  GATEPASS_UPLOAD_ORIGINS: https://${GATEPASS_ADMIN_HOST:?},https://${GATEPASS_RECEPTION_HOST:?},https://${GATEPASS_VISITOR_HOST:?}
+  GATEPASS_CLAMAV_ADDRESS: scanner:3310
+  GATEPASS_ADMIN_WEB_URL: https://${GATEPASS_ADMIN_HOST}
+  GATEPASS_VISITOR_WEB_URL: https://${GATEPASS_VISITOR_HOST}
+  GATEPASS_PHONE_REGION: ${GATEPASS_PHONE_REGION:-IN}
+  GATEPASS_TRUSTED_PROXIES: ${GATEPASS_SUBNET:-10.77.0.0/24}
+
+x-backend: &backend
+  <<: *ours
+  image: gatepass-backend:${GATEPASS_VERSION:-local}
+  build: ../../backend
+  environment: *backend-settings
+  networks: [data, edge]
+
+# These do their work and end.
+x-task: &task
+  <<: *backend
+  restart: "no"
+
+x-web: &web
+  <<: *ours
+  environment:
+    GATEPASS_API_ORIGIN: http://api:8080
+    GATEPASS_STORAGE_ORIGIN: https://${GATEPASS_FILES_HOST}
+  networks: [edge]
+
+services:
+  postgres:
+    <<: *service
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: gatepass
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    networks: [data]
+    healthcheck:
+      # Over the network, which it offers only after it has set itself up.
+      test: pg_isready -U postgres -d gatepass -h 127.0.0.1
+      interval: 3s
+      retries: 40
+
+  # Holds only counters for rate limits, which may be lost.
+  redis:
+    <<: *service
+    image: redis:7-alpine
+    command: [redis-server, --save, "", --maxmemory, 100mb]
+    networks: [data]
+
+  storage:
+    <<: *service
+    image: versity/versitygw:v1.12.0
+    environment:
+      ROOT_ACCESS_KEY: gatepass
+      ROOT_SECRET_KEY: ${GATEPASS_STORAGE_SECRET_KEY}
+      VGW_PORT: ":9000"
+      VGW_BACKEND: posix
+      VGW_BACKEND_ARG: /data
+      VGW_HEALTH: /health
+    volumes: ["files:/data"]
+    networks: [data, edge]
+    healthcheck:
+      test: wget -qO /dev/null http://127.0.0.1:9000/health
+      interval: 2s
+      retries: 30
+
+  scanner:
+    <<: *service
+    image: clamav/clamav:stable
+    volumes: ["signatures:/var/lib/clamav"]
+    networks: [edge]
+
+  migrate:
+    <<: *task
+    command: [/migrate, up]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  logins:
+    <<: *service
+    restart: "no"
+    image: postgres:16-alpine
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      GATEPASS_API_DATABASE_PASSWORD:
+      GATEPASS_WORKER_DATABASE_PASSWORD:
+      GATEPASS_PLATFORM_DATABASE_PASSWORD:
+    command: psql -h postgres -U postgres -d gatepass -q -v ON_ERROR_STOP=1 -f /logins.sql
+    volumes: ["./logins.sql:/logins.sql:ro"]
+    networks: [data]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  bucket:
+    <<: *task
+    command: [/provision, storage]
+    depends_on:
+      storage: { condition: service_healthy }
+
+  # install.sh runs this last. It does nothing when the organization exists.
+  organization:
+    <<: *task
+    profiles: [setup]
+    command:
+      - /provision
+      - tenant
+      - -if-missing
+      - -mode=dedicated
+      - -slug=${GATEPASS_ORGANIZATION_ID:?}
+      - -name=${GATEPASS_ORGANIZATION_NAME:?}
+      - -timezone=${GATEPASS_TIMEZONE:?}
+      - -admin-name=${GATEPASS_ADMIN_NAME:?}
+      - -admin-email=${GATEPASS_ADMIN_EMAIL:?}
+
+  api:
+    <<: *backend
+    command: [/api]
+    depends_on: &ready
+      logins: { condition: service_completed_successfully }
+      bucket: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+
+  worker:
+    <<: *backend
+    command: [/worker]
+    depends_on: *ready
+
+  admin:
+    <<: *web
+    image: gatepass-admin:${GATEPASS_VERSION:-local}
+    build: { context: ../.., dockerfile: deploy/web.Dockerfile, args: { APP: admin-web } }
+
+  reception:
+    <<: *web
+    image: gatepass-reception:${GATEPASS_VERSION:-local}
+    build: { context: ../.., dockerfile: deploy/web.Dockerfile, args: { APP: reception-web } }
+
+  visitor:
+    <<: *web
+    image: gatepass-visitor:${GATEPASS_VERSION:-local}
+    build: { context: ../.., dockerfile: deploy/web.Dockerfile, args: { APP: visitor-pwa } }
+
+  proxy:
+    <<: *service
+    image: caddy:2-alpine
+    ports: ["${GATEPASS_HTTP_PORT:-80}:80", "${GATEPASS_HTTPS_PORT:-443}:443"]
+    environment:
+      GATEPASS_ADMIN_HOST:
+      GATEPASS_RECEPTION_HOST:
+      GATEPASS_VISITOR_HOST:
+      GATEPASS_FILES_HOST:
+      GATEPASS_API_HOST: ${GATEPASS_API_HOST:?}
+      GATEPASS_TLS: ${GATEPASS_TLS:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    networks: [edge]
+
+networks:
+  # Without a way out.
+  data:
+    internal: true
+  # The API believes what these containers say about the address of a caller.
+  edge:
+    ipam: { config: [{ subnet: "${GATEPASS_SUBNET:-10.77.0.0/24}" }] }
+
+volumes:
+  postgres:
+  files:
+  signatures:
+  certificates:

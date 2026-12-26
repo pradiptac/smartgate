@@ -1,0 +1,33 @@
+(own) {
+	tls {$GATEPASS_TLS}
+	encode
+}
+
+{$GATEPASS_ADMIN_HOST} {
+	import own
+	reverse_proxy admin:3000
+}
+
+{$GATEPASS_RECEPTION_HOST} {
+	import own
+	reverse_proxy reception:3000
+}
+
+{$GATEPASS_VISITOR_HOST} {
+	import own
+	reverse_proxy visitor:3000
+}
+
+# Every link to a file is signed for this name, so the storage has to see it.
+{$GATEPASS_FILES_HOST} {
+	import own
+	reverse_proxy storage:9000
+}
+
+{$GATEPASS_API_HOST} {
+	import own
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+	respond 404
+}
