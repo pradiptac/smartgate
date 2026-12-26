@@ -7,7 +7,7 @@ import { ApiError, unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
 import { Button, Checkbox, Field, Problem, useForm } from "@gatepass/web-ui";
 
-/** What reception must ask for, and how long identity documents are kept. */
+/** What reception must ask for, and how long visitors' data is kept. */
 export function VisitorRules() {
   const { session } = useSession();
   const queries = useQueryClient();
@@ -21,8 +21,7 @@ export function VisitorRules() {
     const body = {
       contact_required: values.contact_required === "on",
       document_retention_days: Number(values.document_retention_days),
-      // Not offered here: visitor records are not deleted automatically yet.
-      visitor_retention_days: rules.data!.visitor_retention_days,
+      visitor_retention_days: Number(values.visitor_retention_days),
     };
     await unwrap(session.api.PUT("/admin/visitor-policy", { body }));
     await queries.invalidateQueries({ queryKey: ["visitor-policy"] });
@@ -53,8 +52,17 @@ export function VisitorRules() {
             defaultValue={rules.data.document_retention_days}
             problem={problems.document_retention_days}
           />
+          <Field
+            label="Days to keep a visitor’s details after the last visit"
+            hint="Then the name, contacts and photo are deleted. Past visits stay in the reports, but no longer say who came."
+            name="visitor_retention_days"
+            type="number"
+            min={1}
+            defaultValue={rules.data.visitor_retention_days}
+            problem={problems.visitor_retention_days}
+          />
           <p className="-mt-2 text-sm text-muted">
-            A new period applies to documents that are uploaded from now on.
+            A new period applies to documents and visits that are added from now on.
           </p>
           <div className="flex flex-wrap items-center gap-4">
             <Button type="submit" busy={form.busy}>

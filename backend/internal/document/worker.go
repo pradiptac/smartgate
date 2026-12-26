@@ -46,6 +46,11 @@ func expiry(tenantID, id uuid.UUID, at time.Time) outbox.Event {
 	return outbox.Event{TenantID: tenantID, Type: EventExpire, Payload: payload{DocumentID: id}, NotBefore: at, MaxAttempts: expireAttempts}
 }
 
+// Expire deletes a document at a time, unless its retention period has been extended by then.
+func Expire(ctx context.Context, q *db.Queries, box *secrets.Box, tenantID, id uuid.UUID, at time.Time) error {
+	return outbox.Add(ctx, q, box, expiry(tenantID, id, at))
+}
+
 // Worker checks and deletes files.
 type Worker struct {
 	DB      *database.DB

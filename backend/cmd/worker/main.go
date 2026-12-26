@@ -1,5 +1,6 @@
 // Command worker does the work in the outbox: it sends messages, closes visits
-// whose time has passed, checks and deletes files, and prepares copies of all records.
+// whose time has passed, checks and deletes files, prepares copies of all records and
+// deletes the details of visitors whose retention period is over.
 package main
 
 import (
@@ -22,6 +23,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/notification"
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
 	"github.com/pradiptac/smartgate/backend/internal/pass"
+	"github.com/pradiptac/smartgate/backend/internal/privacy"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 	"github.com/pradiptac/smartgate/backend/internal/storage"
 	"github.com/pradiptac/smartgate/backend/internal/visitor"
@@ -94,6 +96,8 @@ func run(log *slog.Logger) error {
 	} {
 		loops.Go(func() { worker.Run(ctx) })
 	}
+	old := &privacy.Sweeper{DB: db, Box: box, Log: log, Now: time.Now}
+	loops.Go(func() { old.Run(ctx) })
 	log.Info("worker started", "environment", cfg.Environment)
 	loops.Wait()
 	return nil

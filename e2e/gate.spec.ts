@@ -199,7 +199,7 @@ test("a supervisor lets somebody in without a scan, but not without a valid pass
 test("an administrator keeps the restriction list", async ({ page, request }) => {
   test.setTimeout(90_000);
   await joinAsAdministrator(page, request);
-  const checkConsole = watchConsole(page);
+  const checkConsole = watchConsole(page, /status of (401|409|422)/);
   await page.getByRole("link", { name: "Restrictions" }).click();
   await expect(page.getByText("Nobody is on the list.")).toBeVisible();
   const dialog = page.getByRole("dialog");
@@ -234,5 +234,19 @@ test("an administrator keeps the restriction list", async ({ page, request }) =>
   await expect(page.getByText(/They can't book or come in/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Start a visit" })).toBeHidden();
   await expectAccessible(page);
+
+  // Their details can go once they are off the list.
+  await page.getByRole("button", { name: "Delete details" }).click();
+  await dialog.getByRole("button", { name: "Delete details" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("on the restriction list");
+  await expectAccessible(page);
+  await dialog.getByRole("button", { name: "Keep them" }).click();
+  await page.getByRole("button", { name: /^Lift/ }).click();
+  await dialog.getByRole("button", { name: "Lift restriction" }).click();
+  await expect(page.getByText(/They can't book or come in/)).toBeHidden();
+  await page.getByRole("button", { name: "Delete details" }).click();
+  await dialog.getByRole("button", { name: "Delete details" }).click();
+  await expect(page).toHaveURL(`${reception}/visitors`);
+  await expect(page.getByText("Dev Kapoor")).toBeHidden();
   checkConsole();
 });

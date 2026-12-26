@@ -1533,6 +1533,21 @@ paths:
       responses:
         '204': { description: Done }
         default: { $ref: '#/components/responses/Error' }
+  /admin/visitors/{id}:
+    delete:
+      tags: [reception]
+      operationId: deleteVisitor
+      summary: Delete the details of a visitor (visitor.delete)
+      description: |
+        Deletes the name, contacts, photograph, vehicles and identity documents for good. Past
+        visits stay in the reports, without saying who came. Not possible while the person is
+        inside (`VISITOR_INSIDE`), expected (`VISITOR_EXPECTED`) or on the restriction list
+        (`VISITOR_RESTRICTED`). The same happens by itself at the end of the retention period.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
   /admin/visitor-policy:
     put:
       tags: [organization]

@@ -18,7 +18,7 @@ belongs to a later phase and the risk is not yet mitigated.
 | R11 | Loss of encryption keys makes contacts unreadable | L | Critical | Key IDs allow rotation. Backup of keys apart from data | Open, Phase 9 |
 | R12 | SMS sender registration in India delays launch | H | Medium | Start DLT registration early | Open, product owner |
 | R13 | Evacuation register unavailable in an outage | L | Critical | It shows its age, stays on the screen without a connection, and prints. Print it regularly, or keep it open on a second device | Partly, Phase 6. The written procedure is open, Phase 9 |
-| R14 | Personal data kept too long | M | High | Documents are deleted on time. Visitor records have a date but no job yet | Partly, Phase 3. Rest in Phase 9. Needs legal review |
+| R14 | Personal data kept too long | M | High | Documents and visitor details are deleted on time, and by hand on request. A failed run raises an alert | Phase 9. Open: periods for bookings, entries and the audit log need the legal review |
 | R15 | Malware scanner down, so documents cannot be reviewed | M | Medium | Files wait and are tried again for about half a day. Reception can look at the original | Phase 3. Alert on it in Phase 9 |
 | R16 | Link to a booking forwarded or found | M | Medium | It can move, cancel or add a document, and shows no contacts or files. After approval it opens the passes. Moving needs a new approval | Phase 4. Residual: somebody with the link can cancel the visit or use a pass. Reception can replace a pass |
 | R17 | Hosts flooded with false requests | M | Medium | Verified contact for every request, 30 requests an hour per address, online booking can be turned off | Phase 4. CAPTCHA still to decide |

@@ -23,6 +23,7 @@ const (
 	VisitorCreate          Permission = "visitor.create"
 	VisitorUpdate          Permission = "visitor.update"
 	VisitorRestrict        Permission = "visitor.restrict"
+	VisitorDelete          Permission = "visitor.delete"
 	VisitorDocumentRead    Permission = "visitor.document.read"
 	VisitorDocumentReview  Permission = "visitor.document.review"
 	VisitorManualCheckout  Permission = "visitor.manual_checkout"
@@ -59,7 +60,7 @@ const (
 var All = []Permission{
 	TenantRead, TenantUpdate, SettingsManage, OrganizationRead, OrganizationManage,
 	EmployeeRead, EmployeeCreate, EmployeeUpdate, EmployeeSuspend, UserRead, UserManage,
-	RoleRead, RoleManage, VisitorRead, VisitorCreate, VisitorUpdate, VisitorRestrict,
+	RoleRead, RoleManage, VisitorRead, VisitorCreate, VisitorUpdate, VisitorRestrict, VisitorDelete,
 	VisitorDocumentRead, VisitorDocumentReview, VisitorManualCheckout, BookingCreate,
 	BookingRead, BookingReadOwn, BookingUpdate, BookingCancel, BookingApproveOwn,
 	BookingRejectOwn, BookingApproveOverride, PassRead, PassIssue, PassRevoke,

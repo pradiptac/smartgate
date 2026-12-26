@@ -756,6 +756,7 @@ type Visitor struct {
 	TenantID       uuid.UUID
 	OrganizationID *uuid.UUID
 	FullName       string
+	// archived: name, contacts and photograph were deleted. Past visits still refer to the row.
 	Status         string
 	RetentionUntil *time.Time
 	CreatedAt      time.Time

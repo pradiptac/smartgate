@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
@@ -26,7 +27,7 @@ import { Back, EditDetails } from "./visitor-form";
 import { Portrait } from "./visitors";
 import { VisitsOf } from "./visits";
 
-type Window = "details" | "photo" | Schemas["ContactType"];
+type Window = "details" | "photo" | "delete" | Schemas["ContactType"];
 
 const dayAgo = (days: number) =>
   new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
@@ -128,9 +129,28 @@ export function Visitor({ id }: { id: string }) {
               <Restrictions visitor={visitor} />
             </section>
           )}
+          {can("visitor.delete") && (
+            <section aria-labelledby="delete" className="mt-14 max-w-xl">
+              <h2 id="delete" className="text-2xl">
+                Delete the details
+              </h2>
+              <p className="mt-3 text-muted">
+                For somebody who asks you to. Otherwise it happens by itself, some time after the
+                last visit.
+              </p>
+              <Button look="quiet" className="mt-4" onClick={() => setOpen("delete")}>
+                Delete details
+              </Button>
+            </section>
+          )}
           {open === "details" && (
             <Dialog title="Edit details" onClose={close}>
               <EditDetails visitor={visitor} onSaved={done} />
+            </Dialog>
+          )}
+          {open === "delete" && (
+            <Dialog title={`Delete the details of ${visitor.full_name}?`} onClose={close}>
+              <DeleteDetails visitorId={id} onCancel={close} />
             </Dialog>
           )}
           {open === "photo" && (
@@ -194,6 +214,35 @@ function Contact({
         )}
       </dd>
     </>
+  );
+}
+
+function DeleteDetails({ visitorId, onCancel }: { visitorId: string; onCancel: () => void }) {
+  const { session } = useSession();
+  const queries = useQueryClient();
+  const router = useRouter();
+  const action = useAction(async () => {
+    const params = { path: { id: visitorId } };
+    await unwrap(session.api.DELETE("/admin/visitors/{id}", { params }));
+    router.replace("/visitors");
+    await queries.invalidateQueries({ queryKey: ["visitors"] });
+  });
+  return (
+    <div className="grid gap-5">
+      <Problem error={action.error} />
+      <p>
+        The name, contacts, photo and identity documents are deleted for good. Past visits stay in
+        the reports, but no longer say who came.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <Button busy={action.busy} onClick={() => void action.run()}>
+          Delete details
+        </Button>
+        <Button look="quiet" onClick={onCancel}>
+          Keep them
+        </Button>
+      </div>
+    </div>
   );
 }
 

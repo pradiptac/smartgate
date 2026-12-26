@@ -51,6 +51,7 @@ const sentences: Record<string, string> = {
   "visit.checked_in": "let a visitor in",
   "visit.checked_out": "let a visitor out",
   "visitor.contact_verified": "confirmed a visitor’s contact details",
+  "visitor.details_deleted": "deleted the details of a visitor",
   "visitor.photo_changed": "took a photograph of a visitor",
   "visitor.restriction_lifted": "lifted a restriction",
   "visitor.document.viewed": "opened an identity document",

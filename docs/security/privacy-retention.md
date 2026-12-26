@@ -9,15 +9,32 @@ counsel before launch.
 | Identity documents | 90 days after upload, or until the visit has ended if that is later. Administrators can change it under Organization | The file is deleted. The record of its type, versions and decisions stays |
 | Uploads that were never finished, or not used for a booking | 1 day | Deleted |
 | Infected, damaged or wrong files | Not at all | Deleted right after the check |
-| Visitor details and photograph | 365 days, recorded with the visitor | **Not deleted automatically yet** (Phase 9) |
+| Visitor details: name, contacts, organization, vehicles and photograph | 365 days after the last visit. Administrators can change it under Organization | Deleted by a daily job. Past visits stay and say "Deleted visitor" |
+| Messages in the inbox of an employee, which name visitors | 90 days, or until a visitor in them is deleted | Deleted |
+| Hash of a number or address that received a code | 30 days | Deleted |
 | A replaced photograph | Not at all | Deleted within seconds |
 | Bookings, their purpose and comments | No limit yet | To decide with the legal review |
 | Passes and their history, with the remarks of staff | No limit yet | To decide with the legal review |
 | Entries, exits and refused scans | No limit yet | To decide with the legal review |
 | Restriction list with its reasons, past entries too | No limit yet | To decide with the legal review |
 | Audit log | No limit yet | To decide with the legal review |
+| Sign-ins of employees, with address and browser | No limit yet | To decide with the legal review |
 
-A changed period applies to documents that are uploaded afterwards.
+A changed period applies to documents and visits that are added afterwards.
+
+## Deleting visitors
+
+The worker looks once a day at every organization (`internal/privacy`) and records each run in
+`data_retention_jobs`. Somebody who is inside, has a visit ahead or is on the restriction list
+stays until that is over.
+
+An administrator (`visitor.delete`) can delete the details of one visitor at once, for somebody
+who asks for it. The same conditions apply. The audit log says who did it, not whom it was about.
+
+Two things stay: free text that staff wrote, such as the purpose of a visit or the reason for a
+restriction, and copies of the data in backups until those expire. After a restore, the next daily
+run deletes again whatever was due. What an administrator deleted by hand has to be deleted
+again: the audit log of the lost time cannot tell, so note such requests elsewhere.
 
 ## Telling the visitor
 

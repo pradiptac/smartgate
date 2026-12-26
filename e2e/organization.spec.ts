@@ -51,6 +51,7 @@ test("an administrator sets up the organization and its people", async ({
   await page.getByRole("button", { name: "Save rules" }).click();
   await expect(page.getByText(/^Enter a number of days/)).toBeVisible();
   await page.getByLabel("Days to keep identity documents").fill("30");
+  await page.getByLabel(/^Days to keep a visitor’s details/).fill("180");
   await page.getByRole("button", { name: "Save rules" }).click();
   await expect(page.getByText("Rules saved.")).toBeVisible();
   await expectAccessible(page);

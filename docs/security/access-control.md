@@ -36,6 +36,7 @@ The exact lists are in `backend/internal/rbac/permissions.go`. Tenants can add r
   administrator can answer in their place, has to say why, and is recorded as doing so.
 - Moving a visit asks the person to meet again, unless they moved it themselves.
 - The meeting employee sees whether identity was verified, never the document.
+- Only administrators can delete the details of a visitor (`visitor.delete`).
 - Only administrators can take out a copy of all records (`tenant.export`), and only with a role for the
   whole organization. The other administrators are told.
 - Whoever has the link to a booking can follow, move and cancel it and add a document. They

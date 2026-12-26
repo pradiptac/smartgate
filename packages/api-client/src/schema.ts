@@ -1200,6 +1200,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/visitors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete the details of a visitor (visitor.delete)
+         * @description Deletes the name, contacts, photograph, vehicles and identity documents for good. Past
+         *     visits stay in the reports, without saying who came. Not possible while the person is
+         *     inside (`VISITOR_INSIDE`), expected (`VISITOR_EXPECTED`) or on the restriction list
+         *     (`VISITOR_RESTRICTED`). The same happens by itself at the end of the retention period.
+         */
+        delete: operations["deleteVisitor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/visitor-policy": {
         parameters: {
             query?: never;
@@ -5615,6 +5638,27 @@ export interface operations {
         };
     };
     liftRestriction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteVisitor: {
         parameters: {
             query?: never;
             header?: never;
