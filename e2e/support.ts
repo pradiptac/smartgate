@@ -182,7 +182,7 @@ export const demo = "gatepass-demo-1";
 export const wide = { viewport: { width: 1366, height: 768 } };
 
 /** Clocks at the demo location, some minutes from now but still today. */
-function soon(minutes: number) {
+export function soon(minutes: number) {
   const clock = (moment: number) =>
     new Date(moment).toLocaleTimeString("en-GB", {
       timeZone: "Asia/Kolkata",

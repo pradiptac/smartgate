@@ -234,6 +234,7 @@ Left out on purpose:
 
 - [x] [Security review](../testing/security-review.md) of every area in the prompt, with repairs
 - [x] Every operation of the API tried without a session, without a role, and from another organization
+- [x] The whole way of a visitor in one test, from booking to report (`e2e/journey.spec.ts`, blueprint 25)
 - [x] Visitor details and old messages are deleted on time, and by hand on request
 - [x] Measurements, alerts with tests, and a dashboard
 - [x] Encrypted backups to another place. CI deletes everything and restores it
