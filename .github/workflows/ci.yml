@@ -108,12 +108,17 @@ jobs:
 
   speed:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        disk: ["", "--tmpfs /var/lib/postgresql/data"]
+        run: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:16-alpine
         env: { POSTGRES_PASSWORD: postgres }
         ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30
+        options: ${{ matrix.disk }} --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30
       redis:
         image: redis:7-alpine
         ports: ["6379:6379"]
