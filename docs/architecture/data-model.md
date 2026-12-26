@@ -21,6 +21,7 @@ a map. Tables without an API yet are marked.
 | `00015` notifications | emergency alerts. Adds a permission and the order of the log | Yes |
 | `00016` reports | None. An index for reports about a period | Yes |
 | `00017` subscriptions | copies of all records. Adds a permission, the size of photographs and a view of what a tenant uses | Yes |
+| `00018` visitor deletion | Functions that say whether a visitor is still needed and which tenants to look at. Adds a permission and rights to delete | Yes |
 
 ## Rules that the database itself enforces
 

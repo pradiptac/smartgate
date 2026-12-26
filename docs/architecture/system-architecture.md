@@ -1,6 +1,6 @@
 # System architecture
 
-What exists after Phase 8. The target is blueprint sections 4, 10, 12 and 13; the reasons
+What exists after Phase 9. The target is blueprint sections 4, 10, 12 and 13; the reasons
 are in the [decision records](../decisions).
 
 ```text
@@ -40,6 +40,10 @@ PostgreSQL for every scan.
 
 `internal/entitlement` decides what a subscription allows, for every other package
 ([ADR-0015](../decisions/ADR-0015-subscriptions-and-dedicated.md)).
+
+`internal/privacy` deletes visitors who are no longer needed. `internal/metrics` counts and times what
+happens, for [monitoring](../operations/monitoring.md), and `internal/mobileapp` turns away old apps
+([ADR-0016](../decisions/ADR-0016-operations.md)).
 
 `internal/paper` draws passes and cards as PDF and SVG. It turns text into outlines with the
 fonts it carries, so names in Indian scripts look right on every printer.

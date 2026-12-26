@@ -64,7 +64,7 @@ Left out on purpose:
 
 - The upload page for visitors. It belongs to the booking form (Phase 4).
 - Merging two records of the same person. Nothing in the plan asks for it.
-- Deleting visitor records. Their date is recorded; the job comes with Phase 9.
+- Deleting visitor records. Done in Phase 9.
 
 ## Phase 4: booking and approval (Prompt 6)
 
@@ -182,8 +182,7 @@ Left out on purpose:
 
 - Reports. They need their own API (Prompt 14).
 - Screens for reception desks and access policies. Nothing uses those tables yet.
-- Crash reports without personal data, and refusing old app versions. Both belong to the release of
-  the apps, Phase 9.
+- Crash reports without personal data, and refusing old app versions. Done in Phase 9.
 - Rules for phones that the organization manages, such as an app that cannot be left. Device
   management software sets these from outside.
 - Stopping screenshots in the security app.
@@ -231,10 +230,28 @@ Left out on purpose:
 - Access for other programs (`api_access`) and gate hardware. Both can be named in a plan, but neither
   exists yet.
 
-## Later phases
+## Phase 9: hardening and deployment (Prompt 16)
 
-- [ ] Phase 9: hardening and deployment. Write `docs/operations/backup-recovery.md` and
-      `monitoring.md`
+- [x] [Security review](../testing/security-review.md) of every area in the prompt, with repairs
+- [x] Every operation of the API tried without a session, without a role, and from another organization
+- [x] Visitor details and old messages are deleted on time, and by hand on request
+- [x] Measurements, alerts with tests, and a dashboard
+- [x] Encrypted backups to another place. CI deletes everything and restores it
+- [x] Outdated apps are turned away. Failures of the apps are reported without personal data
+- [x] Known faults in modules, packages and images, and secrets in all commits, checked every week
+- [x] [Speed](../testing/performance.md) with a year of visits, checked on every push
+- [x] Runbooks: [deployment](../operations/deployment.md), [dedicated](../operations/dedicated.md),
+  [backup](../operations/backup-recovery.md), [monitoring](../operations/monitoring.md),
+  [incidents](../operations/incident-response.md), [emergency](../operations/emergency.md)
+- [x] [UAT checklist](../testing/uat-checklist.md), [release checklist](../operations/release.md),
+  [known limitations](known-limitations.md)
+- [ ] External penetration test (product owner)
+- [ ] Hosting for the shared service. Not chosen (product owner)
+- [ ] Both apps on real phones, and in the stores. Needs accounts (product owner)
+- [ ] User acceptance test with a first customer (product owner)
+- [ ] Legal review of notice, periods and identity documents (product owner)
 
-`requirements.md`, `personas.md` and `workflows.md` are not written: blueprint sections 2,
-3, 6 and 7 are the current source, and a second copy would drift.
+Left out on purpose:
+
+- Traces across programs ([ADR-0016](../decisions/ADR-0016-operations.md)).
+- Encrypting stored contacts again with a new key. Old keys have to be kept.

@@ -10,6 +10,10 @@
 | Gates | Go, Playwright | Every refusal, 20 entries and exits in parallel, entry against withdrawal, repeated requests, devices, exceptions, restrictions, and a pass read by a simulated camera |
 | Mobile | Jest | Sign-in, secure storage, links and push messages, and at the gate: single scans and decisions, forgetting a code, lock, revoked phone, no connection |
 | Mobile, in a browser | Playwright | Both apps against the real API, from registering a phone to an exit, with a pass read by a simulated camera |
+| Every operation | Go | The whole contract without a session, without a role, and with the IDs of another organization ([review](security-review.md)) |
+| Speed | Go, PostgreSQL, Redis | A year of visits and 40 guards at once ([performance](performance.md)) |
+| Installation | Shell, Docker | Install, update, back up, lose everything, restore. Alerts with `promtool` |
+| Known faults | govulncheck, pnpm audit, Trivy, Gitleaks | Go modules, npm packages, images, all commits |
 | End to end | Playwright | Real API, worker, database, mailbox, storage, ClamAV and browser, with accessibility checks |
 
 Principles:
@@ -22,4 +26,4 @@ Principles:
 - Never skip a failing test to get a green build.
 
 Not covered yet: Amazon S3 itself, a real camera or gate scanner, a real card printer, the mobile apps on a device or simulator (camera, flashlight, screen lock, push messages, tab
-bar), delivery by Expo, load, and browsers other than Chromium.
+bar), delivery by Expo, days of steady load, and browsers other than Chromium.

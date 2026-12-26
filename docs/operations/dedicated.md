@@ -3,8 +3,7 @@
 One customer on one server, with everything on it. The reasons are in
 [ADR-0015](../decisions/ADR-0015-subscriptions-and-dedicated.md).
 
-**CI installs and updates this on every push. No customer runs it yet.** Before the first
-one, set up backups on another machine and monitoring (Phase 9).
+**CI installs, updates, deletes and restores this on every push. No customer runs it yet.**
 
 ## What it needs
 
@@ -14,6 +13,7 @@ one, set up backups on another machine and monitoring (Phase 9).
 - Five names that lead to the server: administration, reception, visitors, files, and the API for
   the mobile apps.
 - A mail server with TLS. There is no SMS provider yet.
+- A place on another machine for backups, and an email address for alerts.
 - A way out to the internet for the mail server, virus signatures, and push messages if used.
 
 ## Install
@@ -31,7 +31,7 @@ for each program, and creates the organization. The administrator gets an invita
 email.
 
 **Copy `/etc/gatepass/secrets.env` to a safe place away from the server and its backups.** Without
-it, contacts of visitors cannot be read and visitors cannot be found by their number. The script refuses to make
+it, backups cannot be read, contacts of visitors neither, and visitors cannot be found by their number. The script refuses to make
 new secrets when there is data.
 
 With `GATEPASS_TLS=internal` the server signs its own certificates. Every computer and phone then
@@ -48,6 +48,11 @@ deploy/dedicated/install.sh /etc/gatepass
 It keeps all data and secrets, and saves the database to `/etc/gatepass/before-update` first. The last
 three of these copies stay. They hold personal data and are no backup, because they are on the same
 disk. People cannot sign in for some seconds while the programs restart.
+
+## Backups and alerts
+
+Both are off until you fill in `GATEPASS_BACKUP_TO` and `GATEPASS_ALERTS_TO`, and the installer warns about it. See
+[backup-recovery.md](backup-recovery.md), also for coming back on a new server, and [monitoring.md](monitoring.md).
 
 ## Look after it
 

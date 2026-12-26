@@ -1,8 +1,25 @@
 # Deployment
 
 The backend image is built and starts, and the development setup has been run from an
-empty database. **No production environment exists yet**; Phase 9 covers hosting, backup
-and monitoring.
+empty database. **No production environment exists yet.** A server for one customer is complete:
+[dedicated.md](dedicated.md). This page is for the shared service, whose hosting is not chosen.
+
+## What the shared service needs
+
+| Part | Needs |
+| --- | --- |
+| `/api` | Two copies or more behind a load balancer that checks `/readyz`. No disk |
+| `/worker` | Two copies, which share the work. No public address |
+| Three web apps | Two copies each. The only parts besides the API, for phones, that the internet reaches |
+| PostgreSQL 16 | Managed, in two zones, with [continuous backup](backup-recovery.md), encrypted, reachable by the programs only |
+| Redis 7 | Small, without disk. May be lost |
+| Bucket | S3 or alike, private and encrypted |
+| ClamAV | 2 GB of memory, reachable by the worker only |
+| Prometheus, Grafana, Alertmanager | From [deploy/monitoring](../../deploy/monitoring), with the addresses changed in `prometheus.yaml` |
+
+Use separate accounts, databases, buckets and keys for staging and production, and **only invented
+people on staging**. In India, choose a region in the country if customers ask where data is. Every release follows the
+[release checklist](release.md).
 
 ## Database logins
 
@@ -75,6 +92,10 @@ Push messages for the employee app:
 Phones at the gate: set a screen lock on each, have a supervisor approve it, and tell guards to
 sign out at the end of a shift.
 
+Every build needs a higher `version` in `app.json`. `GATEPASS_MINIMUM_APPS=employee_mobile/1.2.0,security_mobile/1.4.0` turns
+older ones away. Keep the source maps that EAS makes: with them, `npx metro-symbolicate` turns the places in a failure
+report into lines of our code.
+
 ## Messages
 
 - Administrators see failed messages under Setup, Messages. Look there after changing a provider.
@@ -89,7 +110,7 @@ sign out at the end of a shift.
 
 All settings are listed in [.env.example](../../.env.example). For production:
 
-- `GATEPASS_ENV=production`. It turns on secure cookies and refuses the demo tenant and
+- `GATEPASS_ENV=production`. It turns on secure cookies and refuses the keys of `.env.example`, the demo tenant and
   the development SMS mailbox.
 - Generate every key with `openssl rand -base64 32` and keep them in a secret manager.
   Back them up apart from the database: without them, encrypted values are lost.
@@ -105,5 +126,6 @@ All settings are listed in [.env.example](../../.env.example). For production:
 - `GATEPASS_CLAMAV_ADDRESS` is required. The worker does not start without it.
 - `GATEPASS_TRUSTED_PROXIES` must list the web apps and load balancer, and nothing wider.
   Otherwise rate limits see one address for everybody, or an address that callers invent.
+- `GATEPASS_METRICS_LISTEN` must not be reachable from the internet ([monitoring.md](monitoring.md)).
 - Serve everything over HTTPS. `/healthz` says the process runs, `/readyz` that it
   reaches the database.

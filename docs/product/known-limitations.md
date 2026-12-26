@@ -1,0 +1,41 @@
+# Known limitations
+
+What GatePass does not do, or does not do yet. For whoever sells, installs or accepts it.
+
+## Has to be decided or provided before customers use it
+
+| Missing | Effect until then |
+| --- | --- |
+| SMS provider and, in India, DLT registration | **No text messages.** Visitors verify an email address |
+| WhatsApp business account and approved templates | The channel is off |
+| Apple, Google, Firebase and Expo accounts | The mobile apps exist as source code only. **They have never run on a phone** |
+| Hosting for the shared service | Only the installation on a customer's own server is complete |
+| External penetration test | Only our own [review](../testing/security-review.md) |
+| Legal review | Periods for bookings, entries and the audit log have no limit. The privacy notice has no text |
+| Payment provider, limits and prices | Plans are assigned by hand; the numbers are samples |
+
+## At the gate
+
+- **Nothing works without a connection to the server.** That is on purpose: a gate cannot know offline whether a pass
+  was used or withdrawn. The paper procedure is in [emergency.md](../operations/emergency.md).
+- A pass is good for one entry. Who goes out for lunch needs a new one.
+- GatePass opens no doors or barriers. The guard does.
+- The guard compares the face with the photograph. GatePass recognizes no faces.
+- The emergency register lists visitors, not employees.
+
+## Identity and privacy
+
+- Reception looks at documents. GatePass checks neither their authenticity nor the number with any authority.
+- Companions are known by name only, so the restriction list finds them only if reception does.
+- Text that staff write about a visitor stays when the visitor's details are deleted.
+- Backups hold deleted details until they expire, up to 5 weeks.
+- GatePass helps with data protection and does not make an organization compliant with any law.
+
+## Technology
+
+- No connection to calendars, HR systems, single sign-on or access control. There is no public API for customers yet.
+- The interface is in English. Names in Indian scripts print correctly.
+- Tested in Chromium only. Safari and Firefox are not.
+- One dedicated server has no standby. If it breaks, a restore takes hours.
+- A key for contacts can be replaced, but older contacts stay with the old key.
+- Traces across programs are not produced; logs and measurements are.

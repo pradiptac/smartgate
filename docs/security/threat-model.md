@@ -44,6 +44,8 @@ the [risk register](risk-register.md).
 | Visitor without an identity check | Get a visitor card | Printing is refused until reception has checked the document | `pass_test.go` |
 | Visitor | Enter a name that a spreadsheet runs as a formula | An apostrophe in CSV, text cells in Excel | `report/file_test.go` |
 | Administrator | Turn a message with a code into a trap | Texts with codes and password links cannot be changed | `message_test.go` |
+| Thief of a backup | Read it | Encrypted before it leaves the server; the keys are kept elsewhere | `deploy/dedicated/test.sh` |
+| Whoever reads measurements or failure reports | Learn about visitors | No names, IDs, messages or organizations in them | `metrics_test.go`, `mobileapp_test.go` |
 | Holder of a database copy | Use tokens or codes from it | Hashes only; pending messages are encrypted | `auth_test.go`, `visitor_test.go` |
 
 ## Known limits
@@ -65,4 +67,4 @@ the [risk register](risk-register.md).
 - There is no CAPTCHA, so a distributed attacker can reach the per-tenant SMS limit.
 - The system administrator who holds the database owner login can bypass isolation. Keep
   that login for migrations.
-- No outside penetration test has been done.
+- No outside penetration test has been done. Our own is in the [security review](../testing/security-review.md).

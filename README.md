@@ -1,10 +1,11 @@
 # GatePass 360
 
-Visitor management and digital gate passes for organizations. Phases 1 to 8 of the
+Visitor management and digital gate passes for organizations. All phases of the
 plan are built: sign-in, access control, the organization and its employees, visitors with
 their identity documents, booking and approving visits, visitor passes, the gate with its
 emergency register, the portals, two mobile apps, notifications, reports, subscriptions, and
-installation on a customer's own server. Hardening and hosting come next; see the [checklist](docs/product/implementation-checklist.md).
+installation on a customer's own server with backups and monitoring. **No customer uses it yet**: read what is
+[missing](docs/product/known-limitations.md) and the [checklist](docs/product/implementation-checklist.md).
 
 ## Run it
 
@@ -41,6 +42,7 @@ If you have an older `.env`, copy the new settings from `.env.example`.
 ```sh
 make test   # backend, packages and mobile apps
 make lint
+make load   # speed with a year of visits
 pnpm build && pnpm e2e   # real browser; needs the services, migrations and demo tenant
 ```
 
@@ -54,3 +56,4 @@ pnpm build && pnpm e2e   # real browser; needs the services, migrations and demo
 | [docs/architecture](docs/architecture) | How the parts fit together                                                                     |
 | [docs/decisions](docs/decisions)       | Why it is built this way, and where it departs from the [blueprint](docs/product/blueprint.md) |
 | [docs/security](docs/security)         | Threats, access rules, open risks                                                              |
+| [docs/operations](docs/operations)     | Installing, backups, monitoring, incidents, releases                                           |
