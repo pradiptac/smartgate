@@ -4,7 +4,16 @@ import { useState } from "react";
 
 import { unwrap } from "@gatepass/api-client";
 import { useWords } from "@gatepass/language/react";
-import { Button, CodeField, Field, PassCard, Problem, useForm } from "@gatepass/web-ui";
+import {
+  Button,
+  CodeField,
+  Field,
+  PassCard,
+  Problem,
+  useForm,
+  Steps,
+  choice,
+} from "@gatepass/web-ui";
 
 import { api } from "./api";
 
@@ -38,7 +47,11 @@ export function ContactVerification({
 }) {
   const { t } = useWords();
   const [challenge, setChallenge] = useState<Challenge>();
-  const card = { issuer: tenant.name, strapColor: tenant.brand_color };
+  const card = {
+    issuer: tenant.name,
+    strapColor: tenant.brand_color,
+    steps: <Steps at={1} of={3} />,
+  };
   if (challenge) {
     return (
       <PassCard {...card} title={t("Enter the code")}>
@@ -73,10 +86,7 @@ function ContactStep({ tenant, onSent }: { tenant: Tenant; onSent: (c: Challenge
       <fieldset className="grid grid-cols-2 gap-2">
         <legend className="mb-1.5 font-semibold">{t("Send it by")}</legend>
         {(["mobile", "email"] as const).map((option) => (
-          <label
-            key={option}
-            className="flex min-h-11 items-center gap-2 rounded-lg border border-muted px-3 has-checked:border-green has-checked:bg-green-soft has-focus-visible:outline-3 has-focus-visible:outline-green"
-          >
+          <label key={option} className={choice}>
             <input
               type="radio"
               name="type"

@@ -1,5 +1,6 @@
 "use client";
 
+import { Clock, UserRound, ClipboardList, Users, QrCode } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -18,6 +19,8 @@ import {
   sendFile,
   UploadForm,
   visitTime,
+  PageLoading,
+  Note,
 } from "@gatepass/web-ui";
 
 import { api } from "./api";
@@ -69,7 +72,7 @@ function Follow({ tenant, token }: { tenant: string; token: string }) {
   if (!booking) {
     return (
       <PassCard issuer="GatePass" title={t("Your visit")}>
-        {error ? <Problem error={error} /> : <p role="status">{t("Loading")}</p>}
+        {error ? <Problem error={error} /> : <PageLoading>{t("Loading")}</PageLoading>}
       </PassCard>
     );
   }
@@ -88,22 +91,30 @@ function Follow({ tenant, token }: { tenant: string; token: string }) {
       <Problem error={error} />
       <p role="status">{explain(booking, words)}</p>
       {booking.comment && (
-        <blockquote className="mt-4 border-l-4 border-strap pl-3">{booking.comment}</blockquote>
+        <blockquote className="mt-4 rounded-r-lg border-l-4 border-strap bg-strap-soft/60 px-4 py-2">
+          {booking.comment}
+        </blockquote>
       )}
       <Passes passes={booking.passes} />
       <Facts>
-        <Fact name={t("Time")}>
+        <Fact name={t("Time")} icon={Clock}>
           {visitTime(booking.scheduled_start, booking.scheduled_end, zone, words)}
         </Fact>
-        <Fact name={t("Person to meet")}>
+        <Fact name={t("Person to meet")} icon={UserRound}>
           {booking.meeting_person.full_name}
           {booking.meeting_person.designation && (
             <span className="block text-muted">{booking.meeting_person.designation}</span>
           )}
         </Fact>
         <Place {...booking.location} />
-        <Fact name={t("Purpose")}>{booking.purpose}</Fact>
-        {booking.people > 1 && <Fact name={t("People")}>{booking.people}</Fact>}
+        <Fact name={t("Purpose")} icon={ClipboardList}>
+          {booking.purpose}
+        </Fact>
+        {booking.people > 1 && (
+          <Fact name={t("People")} icon={Users}>
+            {booking.people}
+          </Fact>
+        )}
       </Facts>
       {booking.changeable && booking.identity.state !== "not_required" && (
         <Identity booking={booking} onSend={() => setOpen("document")} />
@@ -220,8 +231,9 @@ function Passes({ passes }: { passes: Booking["passes"] }) {
   // Not a Link: the page of a pass reads its key from the address when it loads.
   if (!another) {
     return (
-      <p className="mt-5">
+      <p className="mt-5 grid">
         <a href={`/p#${only.token}`} className={buttonLook()}>
+          <QrCode aria-hidden />
           {t("Open your pass")}
         </a>
       </p>
@@ -233,13 +245,14 @@ function Passes({ passes }: { passes: Booking["passes"] }) {
         {t("Passes")}
       </h2>
       <p className="text-muted">{t("Each person needs their own. Open it and send it to them.")}</p>
-      <ul className="mt-2 divide-y divide-line border-y border-line">
+      <ul className="rows mt-3">
         {passes.map((pass) => (
           <li key={pass.token}>
             <a
               href={`/p#${pass.token}`}
-              className="flex min-h-11 items-center py-2 text-green underline"
+              className="flex min-h-12 items-center gap-3 px-4 py-2 font-semibold text-green -outline-offset-3 hover:bg-green-soft"
             >
+              <QrCode aria-hidden className="size-5 shrink-0" />
               {t("Pass for {name}", { name: pass.full_name })}
             </a>
           </li>
@@ -265,19 +278,18 @@ function Identity({ booking, onSend }: { booking: Booking; onSend: () => void })
   if (state === "not_required") return null;
   const needed = state === "missing" || state === "refused" || state === "rejected";
   return (
-    <section
-      aria-labelledby="identity"
-      className={`mt-6 rounded-lg border-l-4 px-4 py-3 ${needed ? "border-danger bg-danger-soft" : "border-green bg-green-soft"}`}
-    >
-      <h2 id="identity" className="text-base">
-        {t("Identity document")}
-      </h2>
-      <p role="status">{state === "rejected" ? rejected : t(says[state])}</p>
-      {needed && (
-        <div className="mt-3">
-          <Button onClick={onSend}>{t("Send document")}</Button>
-        </div>
-      )}
+    <section aria-labelledby="identity" className="mt-6">
+      <Note tone={needed ? "bad" : "good"}>
+        <h2 id="identity" className="text-base">
+          {t("Identity document")}
+        </h2>
+        <p role="status">{state === "rejected" ? rejected : t(says[state])}</p>
+        {needed && (
+          <div className="mt-3">
+            <Button onClick={onSend}>{t("Send document")}</Button>
+          </div>
+        )}
+      </Note>
     </section>
   );
 }

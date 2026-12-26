@@ -1,11 +1,21 @@
 "use client";
 
+import { Clock, UserRound, Download } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
 import type { Text, Words } from "@gatepass/language";
 import { useWords } from "@gatepass/language/react";
-import { buttonLook, momentAt, PassCard, Problem, QrCode, visitTime } from "@gatepass/web-ui";
+import {
+  buttonLook,
+  momentAt,
+  PassCard,
+  Problem,
+  QrCode,
+  visitTime,
+  PageLoading,
+  Note,
+} from "@gatepass/web-ui";
 
 import { api } from "./api";
 import { Fact, Facts, Place } from "./facts";
@@ -52,7 +62,7 @@ function Opened({ token }: { token: string }) {
   if (!opened) {
     return (
       <PassCard issuer="GatePass" title={t("Visitor pass")}>
-        {error ? <Problem error={error} /> : <p role="status">{t("Loading")}</p>}
+        {error ? <Problem error={error} /> : <PageLoading>{t("Loading")}</PageLoading>}
       </PassCard>
     );
   }
@@ -75,12 +85,9 @@ function Opened({ token }: { token: string }) {
       {pass.organization && <p className="-mt-5 mb-5 text-lg">{pass.organization}</p>}
       {/* A code that was loaded once can still be scanned without a connection. */}
       <Problem error={error} />
-      <p
-        role="status"
-        className={`rounded-lg border-l-4 px-4 py-3 ${alarming ? "border-strap bg-strap/20" : "border-green bg-green-soft"}`}
-      >
+      <Note role="status" tone={alarming ? "wait" : "good"}>
         {say(opened.state, momentAt(pass.valid_from, zone, words), words)}
-      </p>
+      </Note>
       <QrCode
         text={window.location.origin + "/p#" + token}
         label={t("The code to show at the gate")}
@@ -91,10 +98,12 @@ function Opened({ token }: { token: string }) {
         {t("If the code can’t be scanned, make your screen brighter or read out this number.")}
       </p>
       <Facts>
-        <Fact name={t("Time")}>
+        <Fact name={t("Time")} icon={Clock}>
           {visitTime(pass.scheduled_start, pass.scheduled_end, zone, words)}
         </Fact>
-        <Fact name={t("Person to meet")}>{pass.meeting_person}</Fact>
+        <Fact name={t("Person to meet")} icon={UserRound}>
+          {pass.meeting_person}
+        </Fact>
         <Place {...pass.location} />
       </Facts>
       <div className="mt-7 border-t border-line pt-6">
@@ -103,6 +112,7 @@ function Opened({ token }: { token: string }) {
           download
           className={buttonLook("quiet")}
         >
+          <Download aria-hidden />
           {t("Save as PDF")}
         </a>
         <p className="mt-3 text-sm text-muted">

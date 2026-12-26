@@ -23,6 +23,8 @@ import {
   visitTime,
   type ChosenDocument,
   type Person,
+  Steps,
+  PageLoading,
 } from "@gatepass/web-ui";
 
 import { api } from "./api";
@@ -48,7 +50,11 @@ export function BookVisit({ tenant }: { tenant: Tenant }) {
   if (!contact) return <ContactVerification tenant={tenant} onVerified={setContact} />;
   const first = !visit || changing;
   return (
-    <PassCard {...card} title={t(first ? "Whom do you want to meet?" : "Who is coming?")}>
+    <PassCard
+      {...card}
+      steps={<Steps at={first ? 2 : 3} of={3} />}
+      title={t(first ? "Whom do you want to meet?" : "Who is coming?")}
+    >
       {first && (
         <VisitStep
           tenant={tenant}
@@ -146,7 +152,7 @@ function VisitStep({
   });
   const problems = form.error instanceof ApiError ? form.error.fields : {};
   if (!choices) {
-    return failed ? <Problem error={failed} /> : <p role="status">{t("Loading")}</p>;
+    return failed ? <Problem error={failed} /> : <PageLoading>{t("Loading")}</PageLoading>;
   }
   if (choices.locations.length === 0) {
     return (
@@ -322,7 +328,7 @@ function PeopleStep({
   const unverified = form.error instanceof ApiError && form.error.code === "CONTACT_NOT_VERIFIED";
   return (
     <form ref={element} noValidate onSubmit={form.onSubmit} className="grid gap-5">
-      <div className="rounded-lg bg-concrete px-4 py-3">
+      <div className="rounded-xl border border-line bg-concrete px-4 py-3">
         <p className="font-semibold">{visit.host.full_name}</p>
         <p>
           {visitTime(visit.scheduled_start, visit.scheduled_end, visit.location.timezone, words)}

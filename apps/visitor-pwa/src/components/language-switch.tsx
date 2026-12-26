@@ -1,10 +1,12 @@
 "use client";
 
+import { Languages } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
 import { languages } from "@gatepass/language";
 import { useWords } from "@gatepass/language/react";
+import { buttonLook } from "@gatepass/web-ui";
 
 /** Goes to the other language. What somebody has typed or chosen stays where it is. */
 export function LanguageSwitch() {
@@ -22,8 +24,9 @@ export function LanguageSwitch() {
         document.cookie = `language=${other}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
         start(() => router.refresh());
       }}
-      className="min-h-11 rounded-lg border border-line bg-card px-4 font-semibold text-green hover:border-ink aria-disabled:opacity-60"
+      className={`${buttonLook("quiet")} text-green aria-disabled:opacity-60`}
     >
+      <Languages aria-hidden />
       {languages[other]}
     </button>
   );
