@@ -2,3 +2,4 @@
 export * from "./gate";
 export * from "./time";
 export * from "./words";
+export * from "./alert";

@@ -354,3 +354,39 @@ test("a revoked phone is signed out", async () => {
   await screen.findByLabelText("Password");
   expect(mockStored.has("gatepass.refresh-token")).toBe(false);
 });
+
+test("an alert goes to one location, and once however often it is pressed", async () => {
+  const warehouse = "5e0b7a11-3c1d-4b52-8f0e-2a90c1d3e4f5";
+  permissions.push("emergency.alert");
+  const place = (key: string, name: string) => ({
+    id: key,
+    name,
+    timezone: "Asia/Kolkata",
+    people: [],
+  });
+  answers["/gate/emergency-register"] = () =>
+    Response.json({
+      generated_at: "2027-01-04T04:31:00Z",
+      locations: [place(id, "Main office"), place(warehouse, "Warehouse")],
+    });
+  answers["/gate/emergency-alerts"] = () =>
+    Response.json(
+      { error: { code: "X", message: "Try again.", request_id: "r" } },
+      { status: 503 },
+    );
+  await signIn();
+  await screen.findByRole("radio", { name: "Coming in" });
+  await act(async () => router.push("/send-alert"));
+  await screen.findByText("Choose the location first.");
+  await fireEvent.press(await screen.findByRole("radio", { name: "Warehouse" }));
+  await fireEvent.press(screen.getByRole("radio", { name: "All clear" }));
+  expect(screen.getByLabelText("What to do")).toHaveDisplayValue(/emergency is over/);
+  await press("Send alert");
+  await screen.findByText("Try again.");
+  await press("Send alert");
+  const posts = () => sent("/gate/emergency-alerts").filter(({ body }) => body);
+  await waitFor(() => expect(posts()).toHaveLength(2));
+  expect(posts()[0]!.body).toMatchObject({ location_id: warehouse, kind: "all_clear" });
+  expect(posts()[1]!.key).toBe(posts()[0]!.key);
+  permissions.pop();
+});

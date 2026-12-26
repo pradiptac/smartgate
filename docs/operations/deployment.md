@@ -60,6 +60,16 @@ Push messages for the employee app:
 Phones at the gate: set a screen lock on each, have a supervisor approve it, and tell guards to
 sign out at the end of a shift.
 
+## Messages
+
+- Administrators see failed messages under Setup, Messages. Look there after changing a provider.
+- SMS needs a provider and, in India, a registered sender and registered texts (DLT). A text that an
+  organization changes has to be registered again before it is used.
+- WhatsApp needs a business account, the consent of each recipient and approved templates. Until
+  then the channel is off.
+- Emergency alerts go to many people at once. Check the limits of the email and SMS providers, and
+  try an alert at every location after the setup and in each drill.
+
 ## Settings that matter
 
 All settings are listed in [.env.example](../../.env.example). For production:

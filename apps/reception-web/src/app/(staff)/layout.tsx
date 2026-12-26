@@ -9,6 +9,7 @@ const pages = [
   { href: "/passes", label: "Passes", permission: "pass.read" },
   { href: "/visitors", label: "Visitors", permission: "visitor.read" },
   { href: "/documents", label: "Documents to review", permission: "visitor.document.review" },
+  { href: "/notifications", label: "Notifications", counts: true },
   { href: "/account", label: "Your account" },
   {
     href: "/gate/activity",

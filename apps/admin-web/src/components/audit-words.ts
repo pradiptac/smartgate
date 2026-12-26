@@ -19,6 +19,7 @@ export const subjects: Record<string, string> = {
   floor: "Floors",
   department: "Departments",
   visitor_category: "Types of visit",
+  message: "Messages",
   tenant: "Settings and the organization",
 };
 
@@ -31,9 +32,12 @@ const sentences: Record<string, string> = {
   "auth.mfa_enrolled": "set up two-step verification",
   "auth.session_revoked": "signed out another device",
   "auth.refresh_token_reuse": "was signed out, because a sign-in was used twice",
+  "emergency.alert_sent": "sent an emergency alert",
   "emergency.register_opened": "opened the emergency register",
   "gate.pass_shown": "scanned a pass",
   "settings.booking_policy_updated": "changed the booking rules",
+  "message.retried": "had a message sent again",
+  "settings.message_wording_updated": "changed what a message says",
   "settings.pass_policy_updated": "changed when passes work",
   "settings.visitor_policy_updated": "changed the rules for visitors",
   "user.mfa_reset": "reset somebody’s two-step verification",

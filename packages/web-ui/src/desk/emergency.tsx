@@ -7,6 +7,7 @@ import { useSession } from "@gatepass/api-client/react";
 import { Button, cameAt, Problem } from "../index";
 
 import { Face } from "./inside";
+import { Alerts } from "./send-alert";
 
 /** As clocks at the locations show it, or with the name of the zone if they differ. */
 function clock(at: string, zones: string[]) {
@@ -72,6 +73,7 @@ export function EmergencyRegister() {
               have come or left since the time above.
             </p>
           )}
+          <Alerts places={data.locations} />
           {data.locations.map((place) => (
             <section key={place.id} aria-labelledby={place.id} className="mt-10 print:mt-6">
               <h2 id={place.id} className="text-2xl">

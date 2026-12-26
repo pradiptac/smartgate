@@ -4,6 +4,7 @@ import { StaffApp, StaffPage, type Destination } from "@gatepass/web-ui";
 
 const pages: Destination[] = [
   { href: "/", label: "Dashboard" },
+  { href: "/notifications", label: "Notifications", counts: true },
   { href: "/hosting", label: "Your visitors", permission: "booking.read.own" },
   { href: "/visits", label: "All visits", permission: "booking.read", group: "Visits" },
   { href: "/visitors", label: "Visitors", permission: "visitor.read", group: "Visits" },
@@ -44,6 +45,7 @@ const pages: Destination[] = [
     group: "Setup",
   },
   { href: "/settings", label: "Settings", permission: "settings.manage", group: "Setup" },
+  { href: "/messages", label: "Messages", permission: "settings.manage", group: "Setup" },
   { href: "/audit", label: "Audit log", permission: "audit.read", group: "Setup" },
   { href: "/account", label: "Your account", group: "You" },
 ];

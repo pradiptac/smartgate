@@ -24,6 +24,8 @@ belongs to a later phase and the risk is not yet mitigated.
 | R17 | Hosts flooded with false requests | M | Medium | Verified contact for every request, 30 requests an hour per address, online booking can be turned off | Phase 4. CAPTCHA still to decide |
 | R18 | Key for links and passes leaks together with a database copy | L | High | Key in a secret manager, apart from the database and its backups | Procedure open, Phase 9 |
 | R19 | Companions known only by name are not matched to the restriction list | M | High | Reception checks every person's document before the pass opens a gate | Phase 6. Residual: relies on reception. Asking for a contact of every companion is to decide |
-| R20 | Somebody left without a scan and is listed as inside | H | Medium | Late visitors are marked. A supervisor records the exit with a reason | Phase 6. Warnings with Prompt 13 |
+| R20 | Somebody left without a scan and is listed as inside | H | Medium | Late visitors are marked. A supervisor records the exit with a reason | Phase 6. The host and the supervisors are told since Phase 8 |
 | R21 | Personal data in push messages, which pass through other companies and show on locked screens | M | Medium | They name nobody and carry only the ID of the visit | Phase 7 |
 | R22 | An old app version with a known fault stays in use | M | High | None yet. The server checks everything again, so an old app gains no access | Open, Phase 9 |
+| R23 | Somebody relies on emergency alerts alone, and a network or provider fails | H | Medium | Separate loops for alerts, several channels, failures visible in the log. The form says what an alert does not do | Phase 8. Residual: sirens, drills and the printed register stay necessary |
+| R24 | A false or mistaken emergency alert | M | Low | Own permission, audit entry with name, and an all-clear message | Phase 8 |

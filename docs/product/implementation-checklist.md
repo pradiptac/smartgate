@@ -183,17 +183,28 @@ Left out on purpose:
 
 - Reports. They need their own API (Prompt 14).
 - Screens for reception desks and access policies. Nothing uses those tables yet.
-- Warnings about visitors who stay too long, and emergency messages to phones. They come with
-  Prompts 13 and 14.
 - Crash reports without personal data, and refusing old app versions. Both belong to the release of
   the apps, Phase 9.
 - Rules for phones that the organization manages, such as an app that cannot be left. Device
   management software sets these from outside.
 - Stopping screenshots in the security app.
 
+## Phase 8: notifications, reports and billing (Prompts 13 to 15)
+
+Notifications (Prompt 13):
+
+- [x] Email, SMS, push and WhatsApp behind one interface each. SMS and WhatsApp have no provider yet
+- [x] Outbox with retries, a final failed state, and a log for administrators with a second try
+- [x] A failed message leaves the visit as it is. Tested with a broken provider
+- [x] No second copy after a crash, and none from several workers
+- [x] Organizations change what messages about visits say
+- [x] Requests, answers, reminders, arrival and departure
+- [x] The host and supervisors hear about visitors who stay too long
+- [x] Emergency alerts and the all-clear, from the browser and the security app
+- [x] Notifications in the browser for employees, reception and administrators
+
 ## Later phases
 
-- [ ] Phase 8: reports, billing
 - [ ] Phase 9: hardening and deployment. Write `docs/operations/backup-recovery.md` and
       `monitoring.md`
 

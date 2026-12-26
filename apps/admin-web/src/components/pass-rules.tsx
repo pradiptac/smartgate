@@ -21,6 +21,7 @@ export function PassRules() {
     const body = {
       early_entry_minutes: Number(values.early_entry_minutes),
       grace_minutes: Number(values.grace_minutes),
+      late_minutes: Number(values.late_minutes),
     };
     await unwrap(session.api.PUT("/admin/pass-policy", { body }));
     await queries.invalidateQueries({ queryKey: ["pass-policy"] });
@@ -55,6 +56,16 @@ export function PassRules() {
             max={1440}
             defaultValue={rules.data.grace_minutes}
             problem={problems.grace_minutes}
+          />
+          <Field
+            label="Minutes until a visitor counts as late to leave"
+            hint="Counted from the end of the visit. Then the person they met and those who can record exits are told."
+            name="late_minutes"
+            type="number"
+            min={0}
+            max={1440}
+            defaultValue={rules.data.late_minutes}
+            problem={problems.late_minutes}
           />
           <div className="flex flex-wrap items-center gap-4">
             <Button type="submit" busy={form.busy}>

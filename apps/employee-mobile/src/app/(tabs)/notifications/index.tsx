@@ -58,7 +58,7 @@ export default function Notifications() {
           <Note>
             {list.isPending
               ? "Loading notifications"
-              : "Nothing yet. You hear here about requests, and when visitors arrive and leave."}
+              : "Nothing yet. You hear here about requests, when visitors arrive and leave, and about emergencies."}
           </Note>
         )
       }
@@ -80,7 +80,7 @@ function Entry({ item }: { item: Item }) {
   const elsewhere = item.type === "request_for_other";
   const open = item.booking_id && !elsewhere ? () => openVisit(item.booking_id!) : undefined;
   return (
-    <View style={styles.entry}>
+    <View style={[styles.entry, item.type === "emergency" && styles.alarm]}>
       <Row
         title={item.title}
         detail={[
@@ -108,4 +108,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     overflow: "hidden",
   },
+  alarm: { borderColor: colors.danger, borderWidth: 2, backgroundColor: colors.dangerSoft },
 });

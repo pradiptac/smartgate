@@ -1,28 +1,34 @@
-import { useQuery } from "@tanstack/react-query";
+import { router } from "expo-router";
 import { Text } from "react-native";
 
-import { unwrap } from "@gatepass/api-client";
-import { useSession } from "@gatepass/api-client/react";
-import { Note, Problem, reason, Row, Rows, Screen, Section, styles } from "@gatepass/mobile-ui";
-import { cameAt, momentAt } from "@gatepass/visits";
+import {
+  Button,
+  Note,
+  Problem,
+  reason,
+  Row,
+  Rows,
+  Screen,
+  Section,
+  styles,
+  useCan,
+} from "@gatepass/mobile-ui";
+import { alertName, cameAt, momentAt, peopleTold } from "@gatepass/visits";
 
 import { Face } from "@/components/face";
+import { useAlerts, useRegister } from "@/register";
 
 /** Everybody inside, for an evacuation. It always says how old it is. */
 export default function Emergency() {
-  const { session } = useSession();
-  const register = useQuery({
-    queryKey: ["register"],
-    queryFn: () => unwrap(session.api.GET("/gate/emergency-register")),
-    refetchInterval: 15_000,
-    // Without a connection it has to fail and say so, and not wait silently.
-    networkMode: "always",
-  });
+  const register = useRegister();
+  const alerts = useAlerts();
+  const can = useCan();
   const { data } = register;
   const count = data?.locations.reduce((sum, place) => sum + place.people.length, 0) ?? 0;
+  const latest = alerts.data?.items[0];
   const zone = data?.locations[0]?.timezone ?? "UTC";
   return (
-    <Screen refresh={() => register.refetch()}>
+    <Screen refresh={() => Promise.all([register.refetch(), alerts.refetch()])}>
       {!data && <Problem message={reason(register.error)} />}
       {register.isPending && <Note>Loading</Note>}
       {data && (
@@ -33,6 +39,19 @@ export default function Emergency() {
           <Text style={styles.body}>
             {`${count === 1 ? "1 visitor" : `${count} visitors`} inside at ${momentAt(data.generated_at, zone)}. Employees are not on this list.`}
           </Text>
+          {can("emergency.alert") && (
+            <Button label="Send alert" onPress={() => router.push("/send-alert")} />
+          )}
+          {latest && (
+            <Section title="Latest alert">
+              <Rows>
+                <Row
+                  title={`${alertName[latest.kind]}, ${latest.location_name}`}
+                  detail={`${latest.message}\n${momentAt(latest.at, latest.timezone)}, sent by ${latest.sent_by} to ${peopleTold(latest)}`}
+                />
+              </Rows>
+            </Section>
+          )}
           {data.locations.map((place) => (
             <Section key={place.id} title={place.name}>
               {place.people.length === 0 ? (

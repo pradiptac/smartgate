@@ -5,6 +5,7 @@ export { Face, refreshInside } from "./inside";
 export { GateActivity } from "./gate-activity";
 export { GateDevices } from "./gate-devices";
 export { day } from "./labels";
+export { Notifications } from "./notifications";
 export { Passes } from "./passes";
 export { StartVisit } from "./start-visit";
 export { useStations } from "./stations";

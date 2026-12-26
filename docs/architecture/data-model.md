@@ -18,6 +18,7 @@ a map. Tables without an API yet are marked.
 | `00012` pass rules | None. Adds why a pass was withdrawn and the rules below | Yes |
 | `00013` gate rules | None. Adds a permission, a hint for restricted contacts and the rules below | Yes |
 | `00014` push | None. One push token for each session | Yes |
+| `00015` notifications | emergency alerts. Adds a permission and the order of the log | Yes |
 
 ## Rules that the database itself enforces
 

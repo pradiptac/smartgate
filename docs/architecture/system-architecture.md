@@ -20,9 +20,10 @@ are in the [decision records](../decisions).
 - **Files** are in a private S3-compatible bucket. Browsers send and load them there directly,
   with links that the API signs ([ADR-0007](../decisions/ADR-0007-files-and-scanning.md)).
 - **`api`** is stateless. **`worker`** claims events from `outbox_events` with a lease, so
-  several can run and a crashed one loses nothing. A message can go out twice, never zero
-  times, unless it expires or fails eight times. A message for somebody with an account is also kept
-  in their inbox. One loop sends messages and another checks
+  several can run and a crashed one loses nothing. A message goes out at least once,
+  unless it expires or fails eight times ([ADR-0013](../decisions/ADR-0013-notifications.md)). A message for somebody with an account is also kept
+  in their inbox. Four loops send only emergency alerts, one
+  sends the other messages and another checks
   and deletes files, so a scan never delays a sign-in code. Reminders, the
   expiry of requests and the end of a visit are events with a time, not nightly jobs.
 - **`migrate`** and **`provision`** run when needed, with their own database logins.

@@ -44,6 +44,7 @@ function Screens() {
         <Stack.Screen name="without-scan" options={sheet("No code to scan")} />
         <Stack.Screen name="choose-gate" options={sheet("Choose your gate")} />
         <Stack.Screen name="exit/[visit]" options={sheet("Record an exit")} />
+        <Stack.Screen name="send-alert" options={sheet("Send an alert")} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && locked}>
         <Stack.Screen name="locked" options={{ headerShown: false }} />

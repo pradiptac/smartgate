@@ -37,6 +37,25 @@ export interface Destination {
   group?: string;
   /** Not in the navigation. The permission still counts. */
   unlisted?: boolean;
+  /** Shows how many notifications are new. */
+  counts?: boolean;
+}
+
+/** Asks for the newest notifications, if the app has a page for them. */
+function useNews(wanted: boolean) {
+  const { session } = useSession();
+  const news = useQuery({
+    queryKey: ["unread"],
+    queryFn: () => unwrap(session.api.GET("/employee/notifications")),
+    refetchInterval: 20_000,
+    enabled: wanted,
+  });
+  const alert = news.data?.items.find(({ type }) => type === "emergency" || type === "all_clear");
+  return {
+    unread: news.data?.unread ?? 0,
+    // An alarm stays in sight until somebody has opened the page about it.
+    alarm: alert?.type === "emergency" && !alert.read_at ? alert : undefined,
+  };
 }
 
 /** The page whose address is the longest that leads to this one. */
@@ -61,6 +80,8 @@ export function StaffPage({
   const pathname = usePathname();
   const signOut = useAction(() => session.signOut());
   const [menu, setMenu] = useState(false);
+  const inbox = pages.find(({ counts }) => counts);
+  const { unread, alarm } = useNews(Boolean(inbox));
   const mayOpen = ({ permission }: Destination) =>
     !permission || [permission].flat().some((one) => can(one));
   const listed = pages.filter((page) => !page.unlisted && mayOpen(page));
@@ -71,7 +92,7 @@ export function StaffPage({
   const links = (group?: string) =>
     listed
       .filter((one) => one.group === group)
-      .map(({ href, label }) => (
+      .map(({ href, label, counts }) => (
         <li key={href}>
           <Link
             href={href}
@@ -84,6 +105,12 @@ export function StaffPage({
             }`}
           >
             {label}
+            {counts && unread > 0 && (
+              <span className="ml-2 rounded-full bg-strap px-2 text-sm font-semibold text-ink tabular-nums">
+                {unread}
+                <span className="sr-only"> new</span>
+              </span>
+            )}
           </Link>
         </li>
       ));
@@ -121,6 +148,16 @@ export function StaffPage({
           </div>
         </div>
       </header>
+      {inbox && alarm && pathname !== inbox.href && (
+        <div role="alert" className="bg-danger py-3 text-card print:hidden">
+          <p className={`mx-auto px-4 ${column ? "max-w-7xl" : "max-w-5xl"}`}>
+            <strong>{alarm.title}.</strong> {alarm.body}{" "}
+            <Link href={inbox.href} className="font-semibold underline underline-offset-4">
+              Open notifications
+            </Link>
+          </p>
+        </div>
+      )}
       <div className={column ? "mx-auto max-w-7xl lg:flex" : "mx-auto max-w-5xl"}>
         {column && (
           <nav
