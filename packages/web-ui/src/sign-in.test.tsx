@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { Account } from "./account";
-import { SetPassword } from "./sign-in";
+import { CompanySignIn, SetPassword } from "./sign-in";
 import { StaffApp } from "./staff-app";
 
 type Answer = { status?: number; body?: unknown };
@@ -154,4 +154,66 @@ test("a reset link sets the password and leaves the address bar", async () => {
     token: "abc.def",
     password: "four unrelated words",
   });
+});
+
+/** jsdom cannot leave a page. */
+function watchLocation() {
+  const go = { assign: vi.fn(), replace: vi.fn() };
+  const real = globalThis.location;
+  vi.stubGlobal(
+    "location",
+    new Proxy({} as Location, {
+      get: (_, key) => (key in go ? go[key as "assign"] : Reflect.get(real, key, real)),
+    }),
+  );
+  return go;
+}
+
+test("goes to the provider to sign in with a company account", async () => {
+  const { assign } = watchLocation();
+  answers["/auth/company/start"] = [
+    failure(404, "NO_COMPANY_SIGN_IN", "Use your password."),
+    { body: { url: "https://login.example/authorize?state=s" } },
+  ];
+  app();
+  const button = await screen.findByRole("button", { name: "Use your company account" });
+  await userEvent.click(button); // Without the organization there is nowhere to go.
+  expect(calls.some((c) => c.path === "/auth/company/start")).toBe(false);
+  await userEvent.type(screen.getByLabelText("Organization ID"), "Demo");
+  await userEvent.click(button);
+  await screen.findByText("Use your password.");
+  await userEvent.click(button);
+  await waitFor(() =>
+    expect(assign).toHaveBeenCalledWith("https://login.example/authorize?state=s"),
+  );
+  expect(calls.at(-1)!.body).toBe('{"tenant":"demo","app":"reception"}');
+});
+
+test("comes back from the provider signed in, with nothing left in the address", async () => {
+  const { replace } = watchLocation();
+  history.replaceState(null, "", "/company-sign-in?code=c1&state=s1");
+  answers["/auth/company/finish"] = session("mfa_verify");
+  answers["/auth/mfa/verify"] = session("none");
+  render(<CompanySignIn app="Reception" />);
+  expect(location.search).toBe("");
+  await userEvent.type(await screen.findByLabelText("Code"), "123456");
+  expect(replace).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+  // An earlier session of somebody else is not looked for.
+  expect(calls.map((c) => c.path)).toEqual(["/auth/company/finish", "/auth/mfa/verify"]);
+  expect(calls[0]!.body).toBe('{"state":"s1","code":"c1"}');
+});
+
+test("says why a company account does not open GatePass", async () => {
+  history.replaceState(null, "", "/company-sign-in?code=c1&state=s1");
+  answers["/auth/company/finish"] = failure(403, "NO_ACCOUNT", "Ask your administrator.");
+  render(<CompanySignIn app="Administration" />);
+  await screen.findByText("Ask your administrator.");
+  screen.getByRole("link", { name: "Back to sign in" });
+  cleanup();
+  history.replaceState(null, "", "/company-sign-in?error=access_denied&state=s1");
+  render(<CompanySignIn app="Administration" />);
+  await screen.findByText(/was not completed/);
+  expect(calls).toHaveLength(1);
 });

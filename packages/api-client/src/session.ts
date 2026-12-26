@@ -10,7 +10,7 @@ export type ClientType = "web" | "employee_mobile" | "security_mobile";
  * - `restoring`: finding out whether an earlier session is still good
  * - `offline`: the server could not be reached to find out
  * - `outdated`: the server turned this version of the app away; the session is kept
- * - `mfa_verify`, `mfa_enroll`: the password was right; a code is still needed
+ * - `mfa_verify`, `mfa_enroll`: the password or the company account was right; a code is still needed
  */
 export type SessionStatus =
   "restoring" | "offline" | "outdated" | "signed_out" | "mfa_verify" | "mfa_enroll" | "signed_in";
@@ -108,6 +108,27 @@ export class Session {
       ...(device_token && { device_token }),
     };
     await this.#accept(await unwrap(this.#open.POST("/auth/login", { body })));
+  }
+
+  /** Where the browser goes to sign in with a company account. Only for web apps. */
+  async startCompanySignIn(tenant: string, app: "admin" | "reception"): Promise<string> {
+    const { url } = await unwrap(this.#open.POST("/auth/company/start", { body: { tenant, app } }));
+    return url;
+  }
+
+  /** Signs in with what the provider added to the address when it sent the browser back. */
+  finishCompanySignIn(state: string, code: string): Promise<void> {
+    // A renewal in another tab must not replace the new cookie.
+    return this.#exclusive(async () =>
+      this.#accept(
+        await unwrap(
+          this.#open.POST("/auth/company/finish", {
+            params: { header: { "X-GatePass-Client": "web" } },
+            body: { state, code },
+          }),
+        ),
+      ),
+    );
   }
 
   /** Starts two-step verification. It is on once a code from the secret is verified. */

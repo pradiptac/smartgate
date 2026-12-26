@@ -4,8 +4,17 @@ import type { Session, SessionStatus } from "./session";
 
 const SessionContext = createContext<Session | null>(null);
 
-export function SessionProvider({ session, children }: { session: Session; children: ReactNode }) {
-  useEffect(() => void session.restore(), [session]);
+export function SessionProvider({
+  session,
+  fresh = false,
+  children,
+}: {
+  session: Session;
+  /** Somebody is about to sign in, so do not look for an earlier session. */
+  fresh?: boolean;
+  children: ReactNode;
+}) {
+  useEffect(() => void (fresh || session.restore()), [session, fresh]);
   return <SessionContext value={session}>{children}</SessionContext>;
 }
 
