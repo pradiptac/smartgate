@@ -98,7 +98,11 @@ export async function acceptInvitation(
 }
 
 /** Sets up a new organization and signs in as its first administrator. Returns its ID. */
-export async function joinAsAdministrator(page: Page, request: APIRequestContext) {
+export async function joinAsAdministrator(
+  page: Page,
+  request: APIRequestContext,
+  options: { plan?: string } = {},
+) {
   const started = new Date();
   const slug = `e2e-${started.getTime()}-${Math.floor(Math.random() * 1000)}`;
   const email = `admin@${slug}.example`;
@@ -111,6 +115,7 @@ export async function joinAsAdministrator(page: Page, request: APIRequestContext
     "Meera Rao",
     "--admin-email",
     email,
+    ...(options.plan ? ["--plan", options.plan] : ["--mode", "dedicated"]),
   );
   await acceptInvitation(page, request, email, started);
 
@@ -126,8 +131,13 @@ export async function joinAsAdministrator(page: Page, request: APIRequestContext
 }
 
 function provision(...flags: string[]) {
-  const command = 'set -a; . ./.env; cd backend && go run ./cmd/provision tenant "$@"';
-  execFileSync("sh", ["-c", command, "sh", ...flags]);
+  operate("tenant", ...flags);
+}
+
+/** Runs the command that operators use for customers and their subscriptions. */
+export function operate(...words: string[]) {
+  const command = 'set -a; . ./.env; cd backend && go run ./cmd/provision "$@"';
+  execFileSync("sh", ["-c", command, "sh", ...words]);
 }
 
 /** What an authenticator app would show now (RFC 6238). */

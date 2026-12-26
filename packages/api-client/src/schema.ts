@@ -2118,6 +2118,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The plan of the organization and what is used of it (billing.manage)
+         * @description After grace_until the state is ended. Then nobody can book visits or add employees,
+         *     locations, gates or operators (403 SUBSCRIPTION_ENDED). Everything else goes on:
+         *     people come in with the passes they have and leave, and records can be read and exported.
+         *     What goes beyond a firm limit answers 409 PLAN_LIMIT_REACHED, and a feature that is
+         *     not included 403 NOT_IN_PLAN.
+         */
+        get: operations["getSubscription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/data-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Copies of all records, newest first (tenant.export) */
+        get: operations["listDataExports"];
+        put?: never;
+        /**
+         * Prepare a copy of all records (tenant.export)
+         * @description A worker writes a ZIP with one CSV file for each kind of record, without identity
+         *     documents and photographs. The other administrators are told. An organization can
+         *     ask three times a day, also after its subscription has ended.
+         */
+        post: operations["requestDataExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/data-exports/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get a link that starts one download (tenant.export) */
+        post: operations["linkDataExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/audit-logs": {
         parameters: {
             query?: never;
@@ -2584,6 +2648,58 @@ export interface components {
         };
         /** @enum {string} */
         ReportKey: "visits" | "inside" | "walk_ins" | "late" | "missed" | "documents" | "by_employee" | "by_department" | "by_location" | "by_gate" | "gate_events" | "exceptions" | "refusals" | "audit";
+        Subscription: {
+            /**
+             * @description unlimited is an organization without a subscription, such as a dedicated installation
+             * @enum {string}
+             */
+            state: "unlimited" | "trial" | "active" | "grace" | "ended";
+            plan: string | null;
+            /** Format: date-time */
+            ends_at: string | null;
+            /** Format: date-time */
+            grace_until: string | null;
+            limits: {
+                /** @enum {string} */
+                key: "max_employees" | "max_locations" | "max_gates" | "max_operators" | "monthly_visitors" | "storage_gb";
+                /**
+                 * Format: int64
+                 * @description Storage is in bytes
+                 */
+                used: number;
+                /**
+                 * Format: int64
+                 * @description Null without a limit
+                 */
+                included: number | null;
+                /** @description Whether the limit stops what goes beyond it */
+                firm: boolean;
+            }[];
+            features: {
+                /** @enum {string} */
+                key: "advanced_reports" | "custom_branding";
+                included: boolean;
+            }[];
+            /** @description Visitors who came in, this month first */
+            months: {
+                month: string;
+                /** Format: int64 */
+                visitors: number;
+            }[];
+        };
+        DataExport: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "pending" | "ready" | "failed" | "deleted";
+            requested_by: string;
+            /** Format: int64 */
+            file_size_bytes: number | null;
+            /** Format: date-time */
+            expires_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
         ReportInfo: {
             key: components["schemas"]["ReportKey"];
             title: string;
@@ -3194,7 +3310,7 @@ export interface components {
              *     administration portal. emergency and all_clear say in body what to do.
              * @enum {string}
              */
-            type: "request" | "waiting" | "request_for_other" | "cancelled" | "arrived" | "left" | "late" | "emergency" | "all_clear";
+            type: "request" | "waiting" | "request_for_other" | "cancelled" | "arrived" | "left" | "late" | "emergency" | "all_clear" | "data_export_requested" | "data_export_ready" | "data_export_failed";
             title: string;
             body: string;
             /** Format: uuid */
@@ -6957,6 +7073,100 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The subscription */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subscription"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listDataExports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The last 20 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["DataExport"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    requestDataExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description It is being prepared */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    linkDataExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link works for a minute */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                    };
+                };
             };
             default: components["responses"]["Error"];
         };

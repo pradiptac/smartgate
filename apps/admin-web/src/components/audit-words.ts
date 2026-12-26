@@ -21,6 +21,7 @@ export const subjects: Record<string, string> = {
   visitor_category: "Types of visit",
   message: "Messages",
   report: "Reports",
+  data_export: "Copies of all records",
   tenant: "Settings and the organization",
 };
 
@@ -36,6 +37,8 @@ const sentences: Record<string, string> = {
   "emergency.alert_sent": "sent an emergency alert",
   "emergency.register_opened": "opened the emergency register",
   "gate.pass_shown": "scanned a pass",
+  "data_export.requested": "asked for a copy of all records",
+  "data_export.downloaded": "downloaded a copy of all records",
   "report.exported": "took out a report as a file",
   "settings.booking_policy_updated": "changed the booking rules",
   "message.retried": "had a message sent again",

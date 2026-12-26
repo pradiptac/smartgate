@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 import { StaffApp, StaffPage, type Destination } from "@gatepass/web-ui";
 
+import { PlanNotice } from "@/components/plan-notice";
+
 const pages: Destination[] = [
   { href: "/", label: "Dashboard" },
   { href: "/notifications", label: "Notifications", counts: true },
@@ -47,6 +49,12 @@ const pages: Destination[] = [
   },
   { href: "/settings", label: "Settings", permission: "settings.manage", group: "Setup" },
   { href: "/messages", label: "Messages", permission: "settings.manage", group: "Setup" },
+  {
+    href: "/plan",
+    label: "Plan and data",
+    permission: ["billing.manage", "tenant.export"],
+    group: "Setup",
+  },
   { href: "/audit", label: "Audit log", permission: "audit.read", group: "Setup" },
   { href: "/account", label: "Your account", group: "You" },
 ];
@@ -56,6 +64,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <StaffApp app="Administration">
       <StaffPage app="Administration" pages={pages}>
+        <PlanNotice />
         {children}
       </StaffPage>
     </StaffApp>
