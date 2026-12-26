@@ -1,10 +1,15 @@
 import { PassCard } from "@gatepass/web-ui";
 
-export default function NotFound() {
+import { serverWords } from "@/components/language";
+
+export default async function NotFound() {
+  const { t } = await serverWords();
   return (
-    <PassCard issuer="GatePass" title="No visitor page here">
+    <PassCard issuer="GatePass" title={t("No visitor page here")}>
       <p>
-        Check the link for typing mistakes, or ask the person you are visiting to send it again.
+        {t(
+          "Check the link for typing mistakes, or ask the person you are visiting to send it again.",
+        )}
       </p>
     </PassCard>
   );

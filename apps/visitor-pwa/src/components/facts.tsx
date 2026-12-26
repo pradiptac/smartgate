@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Schemas } from "@gatepass/api-client";
+import { useWords } from "@gatepass/language/react";
 
 export const Facts = ({ children }: { children: ReactNode }) => (
   <dl className="mt-6 grid gap-4">{children}</dl>
@@ -16,6 +17,7 @@ export function Fact({ name, children }: { name: string; children: ReactNode }) 
 }
 
 export function Place({ name, address }: { name: string; address: Schemas["Address"] }) {
+  const { t } = useWords();
   const lines = address
     ? [
         address.line1,
@@ -25,7 +27,7 @@ export function Place({ name, address }: { name: string; address: Schemas["Addre
       ].filter(Boolean)
     : [];
   return (
-    <Fact name="Place">
+    <Fact name={t("Place")}>
       {name}
       {lines.map((line) => (
         <span key={line} className="block text-muted">

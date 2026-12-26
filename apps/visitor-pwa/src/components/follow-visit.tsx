@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
+import type { Text, Words } from "@gatepass/language";
+import { useWords } from "@gatepass/language/react";
 import {
   Button,
   buttonLook,
@@ -35,6 +37,8 @@ export function FollowVisit({ tenant }: { tenant: string }) {
 }
 
 function Follow({ tenant, token }: { tenant: string; token: string }) {
+  const words = useWords();
+  const { t } = words;
   const [booking, setBooking] = useState<Booking>();
   const [error, setError] = useState<Error | null>(null);
   const [open, setOpen] = useState<"move" | "cancel" | "document">();
@@ -64,8 +68,8 @@ function Follow({ tenant, token }: { tenant: string; token: string }) {
   if (missing) return <WrongLink />;
   if (!booking) {
     return (
-      <PassCard issuer="GatePass" title="Your visit">
-        {error ? <Problem error={error} /> : <p role="status">Loading</p>}
+      <PassCard issuer="GatePass" title={t("Your visit")}>
+        {error ? <Problem error={error} /> : <p role="status">{t("Loading")}</p>}
       </PassCard>
     );
   }
@@ -79,25 +83,27 @@ function Follow({ tenant, token }: { tenant: string; token: string }) {
     <PassCard
       issuer={booking.tenant.name}
       strapColor={booking.tenant.brand_color}
-      title={titles[booking.status]}
+      title={t(titles[booking.status])}
     >
       <Problem error={error} />
-      <p role="status">{explain(booking)}</p>
+      <p role="status">{explain(booking, words)}</p>
       {booking.comment && (
         <blockquote className="mt-4 border-l-4 border-strap pl-3">{booking.comment}</blockquote>
       )}
       <Passes passes={booking.passes} />
       <Facts>
-        <Fact name="Time">{visitTime(booking.scheduled_start, booking.scheduled_end, zone)}</Fact>
-        <Fact name="Person to meet">
+        <Fact name={t("Time")}>
+          {visitTime(booking.scheduled_start, booking.scheduled_end, zone, words)}
+        </Fact>
+        <Fact name={t("Person to meet")}>
           {booking.meeting_person.full_name}
           {booking.meeting_person.designation && (
             <span className="block text-muted">{booking.meeting_person.designation}</span>
           )}
         </Fact>
         <Place {...booking.location} />
-        <Fact name="Purpose">{booking.purpose}</Fact>
-        {booking.people > 1 && <Fact name="People">{booking.people}</Fact>}
+        <Fact name={t("Purpose")}>{booking.purpose}</Fact>
+        {booking.people > 1 && <Fact name={t("People")}>{booking.people}</Fact>}
       </Facts>
       {booking.changeable && booking.identity.state !== "not_required" && (
         <Identity booking={booking} onSend={() => setOpen("document")} />
@@ -105,25 +111,27 @@ function Follow({ tenant, token }: { tenant: string; token: string }) {
       {booking.changeable && (
         <div className="mt-7 flex flex-wrap gap-3 border-t border-line pt-6">
           <Button look="quiet" onClick={() => setOpen("move")}>
-            Change time
+            {t("Change time")}
           </Button>
           <Button look="quiet" onClick={() => setOpen("cancel")}>
-            Cancel visit
+            {t("Cancel visit")}
           </Button>
         </div>
       )}
       {!booking.changeable && (
         <p className="mt-7">
           <Link href={`/${tenant}`} className={buttonLook("quiet")}>
-            Book another visit
+            {t("Book another visit")}
           </Link>
         </p>
       )}
       {open === "move" && (
-        <Dialog title="Change the time" onClose={() => setOpen(undefined)}>
+        <Dialog title={t("Change the time")} onClose={() => setOpen(undefined)}>
           <MoveForm
             visit={booking}
-            note={`${booking.meeting_person.full_name} has to approve the new time.`}
+            note={t("{name} has to approve the new time.", {
+              name: booking.meeting_person.full_name,
+            })}
             send={async (body) => {
               await unwrap(
                 api.POST("/public/bookings/{publicToken}/reschedule", { params: { path }, body }),
@@ -134,11 +142,11 @@ function Follow({ tenant, token }: { tenant: string; token: string }) {
         </Dialog>
       )}
       {open === "cancel" && (
-        <Dialog title="Cancel this visit?" onClose={() => setOpen(undefined)}>
+        <Dialog title={t("Cancel this visit?")} onClose={() => setOpen(undefined)}>
           <RemarkForm
-            label="Reason (optional)"
-            hint={`${booking.tenant.name} sees it.`}
-            action="Cancel visit"
+            label={t("Reason (optional)")}
+            hint={t("{organization} sees it.", { organization: booking.tenant.name })}
+            action={t("Cancel visit")}
             send={async (reason) => {
               await unwrap(
                 api.POST("/public/bookings/{publicToken}/cancel", {
@@ -152,7 +160,7 @@ function Follow({ tenant, token }: { tenant: string; token: string }) {
         </Dialog>
       )}
       {open === "document" && (
-        <Dialog title="Send your identity document" onClose={() => setOpen(undefined)}>
+        <Dialog title={t("Send your identity document")} onClose={() => setOpen(undefined)}>
           <SendDocument booking={booking} token={token} onSent={done} />
         </Dialog>
       )}
@@ -160,13 +168,16 @@ function Follow({ tenant, token }: { tenant: string; token: string }) {
   );
 }
 
-const WrongLink = () => (
-  <PassCard issuer="GatePass" title="This link does not work">
-    <p>Open the whole link from the message that you got. It may have been cut off.</p>
-  </PassCard>
-);
+function WrongLink() {
+  const { t } = useWords();
+  return (
+    <PassCard issuer="GatePass" title={t("This link does not work")}>
+      <p>{t("Open the whole link from the message that you got. It may have been cut off.")}</p>
+    </PassCard>
+  );
+}
 
-const titles: Record<Booking["status"], string> = {
+const titles: Record<Booking["status"], Text> = {
   pending_approval: "Request sent",
   approved: "Your visit is approved",
   rejected: "Your visit was declined",
@@ -176,27 +187,34 @@ const titles: Record<Booking["status"], string> = {
   completed: "This visit is over",
 };
 
-function explain(b: Booking) {
+function explain(b: Booking, words: Words) {
+  const { t } = words;
   const host = b.meeting_person.full_name;
   switch (b.status) {
     case "pending_approval":
-      return `${host} has until ${momentAt(b.answer_by!, b.location.timezone)} to answer. We will send you a message. Keep this page to follow your request.`;
+      return t(
+        "{name} has until {time} to answer. We will send you a message. Keep this page to follow your request.",
+        { name: host, time: momentAt(b.answer_by!, b.location.timezone, words) },
+      );
     case "approved":
-      return b.identity.state === "missing" || b.identity.state === "rejected"
-        ? "Send your identity document before you come, so that you don't have to wait at reception."
-        : "Show your pass when you arrive.";
+      return t(
+        b.identity.state === "missing" || b.identity.state === "rejected"
+          ? "Send your identity document before you come, so that you don't have to wait at reception."
+          : "Show your pass when you arrive.",
+      );
     case "rejected":
-      return `${host} can't receive you at this time.`;
+      return t("{name} can't receive you at this time.", { name: host });
     case "expired":
-      return `Your request to ${host} has expired. You can book another time.`;
+      return t("Your request to {name} has expired. You can book another time.", { name: host });
     case "cancelled":
-      return "Nobody expects you any more.";
+      return t("Nobody expects you any more.");
     default:
-      return "You can book another visit at any time.";
+      return t("You can book another visit at any time.");
   }
 }
 
 function Passes({ passes }: { passes: Booking["passes"] }) {
+  const { t } = useWords();
   const [only, another] = passes;
   if (!only) return null;
   // Not a Link: the page of a pass reads its key from the address when it loads.
@@ -204,7 +222,7 @@ function Passes({ passes }: { passes: Booking["passes"] }) {
     return (
       <p className="mt-5">
         <a href={`/p#${only.token}`} className={buttonLook()}>
-          Open your pass
+          {t("Open your pass")}
         </a>
       </p>
     );
@@ -212,9 +230,9 @@ function Passes({ passes }: { passes: Booking["passes"] }) {
   return (
     <section aria-labelledby="passes" className="mt-6">
       <h2 id="passes" className="text-xl">
-        Passes
+        {t("Passes")}
       </h2>
-      <p className="text-muted">Each person needs their own. Open it and send it to them.</p>
+      <p className="text-muted">{t("Each person needs their own. Open it and send it to them.")}</p>
       <ul className="mt-2 divide-y divide-line border-y border-line">
         {passes.map((pass) => (
           <li key={pass.token}>
@@ -222,7 +240,7 @@ function Passes({ passes }: { passes: Booking["passes"] }) {
               href={`/p#${pass.token}`}
               className="flex min-h-11 items-center py-2 text-green underline"
             >
-              Pass for {pass.full_name}
+              {t("Pass for {name}", { name: pass.full_name })}
             </a>
           </li>
         ))}
@@ -232,16 +250,19 @@ function Passes({ passes }: { passes: Booking["passes"] }) {
 }
 
 function Identity({ booking, onSend }: { booking: Booking; onSend: () => void }) {
+  const { t } = useWords();
   const { state, reason } = booking.identity;
-  const words = {
-    not_required: "",
+  const says: Record<Exclude<typeof state, "not_required" | "rejected">, Text> = {
     missing: "Reception needs to see an identity document.",
     checking: "Your file has arrived. We are checking it for malware.",
     waiting: "Your document has arrived. Reception will check it.",
     refused: "The file was damaged or unsafe, so it was deleted. Send another one.",
     verified: "Reception has checked your document.",
-    rejected: `Reception could not accept your document${reason ? `: ${reason}` : "."}`,
-  }[state];
+  };
+  const rejected = reason
+    ? t("Reception could not accept your document: {reason}", { reason })
+    : t("Reception could not accept your document.");
+  if (state === "not_required") return null;
   const needed = state === "missing" || state === "refused" || state === "rejected";
   return (
     <section
@@ -249,12 +270,12 @@ function Identity({ booking, onSend }: { booking: Booking; onSend: () => void })
       className={`mt-6 rounded-lg border-l-4 px-4 py-3 ${needed ? "border-danger bg-danger-soft" : "border-green bg-green-soft"}`}
     >
       <h2 id="identity" className="text-base">
-        Identity document
+        {t("Identity document")}
       </h2>
-      <p role="status">{words}</p>
+      <p role="status">{state === "rejected" ? rejected : t(says[state])}</p>
       {needed && (
         <div className="mt-3">
-          <Button onClick={onSend}>Send document</Button>
+          <Button onClick={onSend}>{t("Send document")}</Button>
         </div>
       )}
     </section>
@@ -270,7 +291,7 @@ function SendDocument({
   token: string;
   onSent: () => Promise<void>;
 }) {
-  const [problem, setProblem] = useState<string>();
+  const [problem, setProblem] = useState<Text>();
   const path = { publicToken: token };
   const notice = booking.privacy_notice;
   return (

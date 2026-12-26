@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { unwrap } from "@gatepass/api-client";
+import { useWords } from "@gatepass/language/react";
 import { Button, CodeField, Field, PassCard, Problem, useForm } from "@gatepass/web-ui";
 
 import { api } from "./api";
@@ -35,11 +36,12 @@ export function ContactVerification({
   tenant: Tenant;
   onVerified: (contact: VerifiedContact) => void;
 }) {
+  const { t } = useWords();
   const [challenge, setChallenge] = useState<Challenge>();
   const card = { issuer: tenant.name, strapColor: tenant.brand_color };
   if (challenge) {
     return (
-      <PassCard {...card} title="Enter the code">
+      <PassCard {...card} title={t("Enter the code")}>
         <CodeStep
           tenant={tenant.slug}
           challenge={challenge}
@@ -50,13 +52,14 @@ export function ContactVerification({
     );
   }
   return (
-    <PassCard {...card} title="How can we reach you?">
+    <PassCard {...card} title={t("How can we reach you?")}>
       <ContactStep tenant={tenant} onSent={setChallenge} />
     </PassCard>
   );
 }
 
 function ContactStep({ tenant, onSent }: { tenant: Tenant; onSent: (c: Challenge) => void }) {
+  const { t } = useWords();
   const [type, setType] = useState<ContactType>("mobile");
   const form = useForm(async ({ value = "" }) => {
     const body = { tenant: tenant.slug, type, value };
@@ -65,10 +68,10 @@ function ContactStep({ tenant, onSent }: { tenant: Tenant; onSent: (c: Challenge
   });
   return (
     <form onSubmit={form.onSubmit} className="grid gap-5">
-      <p>We send you a code, and tell you there when your visit is approved.</p>
+      <p>{t("We send you a code, and tell you there when your visit is approved.")}</p>
       <Problem error={form.error} />
       <fieldset className="grid grid-cols-2 gap-2">
-        <legend className="mb-1.5 font-semibold">Send it by</legend>
+        <legend className="mb-1.5 font-semibold">{t("Send it by")}</legend>
         {(["mobile", "email"] as const).map((option) => (
           <label
             key={option}
@@ -81,15 +84,15 @@ function ContactStep({ tenant, onSent }: { tenant: Tenant; onSent: (c: Challenge
               checked={type === option}
               onChange={() => setType(option)}
             />
-            {option === "mobile" ? "Text message" : "Email"}
+            {t(option === "mobile" ? "Text message" : "Email")}
           </label>
         ))}
       </fieldset>
       {type === "mobile" ? (
         <Field
           key="mobile"
-          label="Mobile number"
-          hint="Start with + and the country code if it is not a local number."
+          label={t("Mobile number")}
+          hint={t("Start with + and the country code if it is not a local number.")}
           name="value"
           type="tel"
           autoComplete="tel"
@@ -98,7 +101,7 @@ function ContactStep({ tenant, onSent }: { tenant: Tenant; onSent: (c: Challenge
       ) : (
         <Field
           key="email"
-          label="Email address"
+          label={t("Email address")}
           name="value"
           type="email"
           autoComplete="email"
@@ -106,12 +109,12 @@ function ContactStep({ tenant, onSent }: { tenant: Tenant; onSent: (c: Challenge
         />
       )}
       <Button type="submit" busy={form.busy}>
-        Send code
+        {t("Send code")}
       </Button>
       {tenant.privacy_notice && (
         <details className="text-sm">
           <summary className="min-h-6 cursor-pointer text-green underline">
-            How {tenant.name} uses your details
+            {t("How {name} uses your details", { name: tenant.name })}
           </summary>
           <p className="mt-2 whitespace-pre-line">{tenant.privacy_notice}</p>
         </details>
@@ -131,6 +134,7 @@ function CodeStep({
   onVerified: (contact: VerifiedContact) => void;
   onBack: () => void;
 }) {
+  const { t } = useWords();
   const form = useForm(async ({ code = "" }) => {
     const body = { tenant, challenge_id: challenge.id, code: code.replaceAll(" ", "") };
     const { verification_token } = await unwrap(api.POST("/auth/visitor/verify", { body }));
@@ -140,14 +144,20 @@ function CodeStep({
     <form onSubmit={form.onSubmit} className="grid gap-5">
       <Problem error={form.error} />
       <CodeField
-        label="Code"
-        hint={`We sent 6 digits to ${challenge.value}. They work for 10 minutes.`}
+        label={t("Code")}
+        hint={t("We sent 6 digits to {contact}. They work for 10 minutes.", {
+          contact: challenge.value,
+        })}
       />
       <Button type="submit" busy={form.busy}>
-        Verify
+        {t("Verify")}
       </Button>
       <Button look="quiet" onClick={onBack}>
-        Change {challenge.type === "mobile" ? "number" : "address"} or send again
+        {t(
+          challenge.type === "mobile"
+            ? "Change number or send again"
+            : "Change address or send again",
+        )}
       </Button>
     </form>
   );

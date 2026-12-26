@@ -1,11 +1,15 @@
 import { PassCard } from "@gatepass/web-ui";
 
-export default function Home() {
+import { serverWords } from "@/components/language";
+
+export default async function Home() {
+  const { t } = await serverWords();
   return (
-    <PassCard issuer="GatePass" title="Open the link you were sent">
+    <PassCard issuer="GatePass" title={t("Open the link you were sent")}>
       <p>
-        Each organization has its own visitor page. Use the link in your invitation, or ask the
-        person you are visiting for it.
+        {t(
+          "Each organization has its own visitor page. Use the link in your invitation, or ask the person you are visiting for it.",
+        )}
       </p>
     </PassCard>
   );

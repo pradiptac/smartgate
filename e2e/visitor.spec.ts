@@ -4,6 +4,7 @@ import {
   admin,
   dayAhead,
   expectAccessible,
+  expectHindi,
   newestMessage,
   pdf,
   signIn,
@@ -23,6 +24,8 @@ test("a visitor books, moves and follows a visit", async ({ page, request, brows
   await expectAccessible(page);
 
   // The contact can be verified with the keyboard alone.
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "हिन्दी" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("radio", { name: "Text message" })).toBeFocused();
   await page.keyboard.press("Tab");
@@ -202,4 +205,87 @@ test("without a connection the app says so, and it keeps nothing about a visit",
   await page.reload();
   await expect(page.getByRole("heading", { name: "This pass does not exist" })).toBeVisible();
   door.close();
+});
+
+test("a visitor switches to Hindi, and nothing stays in English", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const checkConsole = watchConsole(page);
+  const started = new Date();
+  const number = `97${String(started.getTime()).slice(-8)}`;
+  // Names stay as people and organizations write them.
+  const names = ["Demo Works", "Asha Menon", "Main office", "Meera Bose", number];
+  const press = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  const check = async () => {
+    await expectHindi(page, names);
+    await expectAccessible(page);
+  };
+  await page.goto(`${visitor}/demo`);
+  await page.getByLabel("Mobile number").fill(number);
+  await press("हिन्दी");
+  await expect(page.getByLabel("मोबाइल नंबर")).toHaveValue(number);
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+  await expect(page).toHaveTitle("Demo Works में मुलाकात");
+  await check();
+  await press("कोड भेजें");
+  await page.getByLabel("कोड").fill("000000");
+  await press("वेरिफ़ाई करें");
+  await expect(page.getByText(/कोड गलत है/)).toBeVisible();
+  await check();
+  const text = await newestMessage(request, `91${number}@sms.localhost`, started);
+  await page.getByLabel("कोड").fill(/\b\d{6}\b/.exec(text)![0]);
+  await press("वेरिफ़ाई करें");
+
+  await expect(page.getByRole("heading", { name: "आपको किनसे मिलना है?" })).toBeVisible();
+  await press("आगे बढ़ें");
+  await expect(page.getByText("लिखें कि मुलाकात किस बारे में है।")).toBeVisible();
+  await check();
+  await page.getByLabel("जिनसे मिलना है").fill("Asha");
+  await page.getByRole("button", { name: "Asha Menon" }).click();
+  await page.getByLabel("दिन").fill(dayAhead(4));
+  await page.getByLabel("कब से").fill("10:00");
+  await page.getByLabel("कब तक").fill("11:00");
+  await page.getByLabel("मिलने का कारण").fill("बॉयलर के बारे में बात");
+  await press("आगे बढ़ें");
+  await expect(page.getByRole("heading", { name: "कौन आ रहा है?" })).toBeVisible();
+  await press("मुलाकात का अनुरोध भेजें");
+  await expect(page.getByText("अपना नाम लिखें।")).toBeVisible();
+  await check();
+  await page.getByLabel("आपका पूरा नाम").fill("Meera Bose");
+  await page.getByLabel("दस्तावेज़ का प्रकार").selectOption("ड्राइविंग लाइसेंस");
+  await page.getByLabel("फ़ाइल").setInputFiles(pdf("licence.pdf"));
+  await press("मुलाकात का अनुरोध भेजें");
+
+  await expect(page.getByRole("heading", { name: "अनुरोध भेज दिया गया है" })).toBeVisible();
+  await expect(page.getByText("आपका दस्तावेज़ मिल गया है। रिसेप्शन इसे जाँचेगा।")).toBeVisible({
+    timeout: 20_000,
+  });
+  await check();
+  // The browser remembers the choice.
+  await page.reload();
+  await press("समय बदलें");
+  await check();
+  await page.keyboard.press("Escape");
+  await press("मुलाकात रद्द करें");
+  await check();
+  await page.getByRole("dialog").getByRole("button", { name: "मुलाकात रद्द करें" }).click();
+  await expect(page.getByRole("heading", { name: "यह मुलाकात रद्द है" })).toBeVisible();
+  await check();
+  await press("English");
+  await expect(page.getByRole("heading", { name: "This visit is cancelled" })).toBeVisible();
+  checkConsole();
+});
+
+test("a browser in Hindi gets Hindi without asking", async ({ browser }) => {
+  const context = await browser.newContext({ locale: "hi-IN" });
+  const page = await context.newPage();
+  await page.goto(`${visitor}/demo`);
+  await expect(page.getByRole("heading", { name: "हम आपसे कैसे संपर्क करें?" })).toBeVisible();
+  await page.goto(`${visitor}/nowhere`);
+  await expect(page.getByRole("heading", { name: "यहाँ कोई विज़िटर पेज नहीं है" })).toBeVisible();
+  await expectHindi(page);
+  await page.goto(`${visitor}/p#not-a-pass`);
+  await expect(page.getByRole("heading", { name: "यह पास मौजूद नहीं है" })).toBeVisible();
+  await expectHindi(page);
+  await expectAccessible(page);
+  await context.close();
 });
