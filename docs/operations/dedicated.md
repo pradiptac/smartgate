@@ -14,7 +14,8 @@ One customer on one server, with everything on it. The reasons are in
   the mobile apps.
 - A mail server with TLS. There is no SMS provider yet.
 - A place on another machine for backups, and an email address for alerts.
-- A way out to the internet for the mail server, virus signatures, and push messages if used.
+- A way out to the internet for the mail server, virus signatures, and push messages and
+  [company accounts](deployment.md#company-accounts) if used.
 
 ## Install
 

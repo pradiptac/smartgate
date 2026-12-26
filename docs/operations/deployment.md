@@ -57,6 +57,29 @@ API and worker refuse to start with it.
 5. Create a customer with a trial: `/provision tenant -slug acme -name "Acme" -plan starter
    -admin-name "..." -admin-email "..."`.
 
+## Company accounts
+
+Customers set up Microsoft or Google themselves, in the settings of the administration app
+([ADR-0019](../decisions/ADR-0019-company-accounts.md)). The installation needs:
+
+- `GATEPASS_ADMIN_WEB_URL` and `GATEPASS_RECEPTION_WEB_URL`, the public addresses of the two apps, without a slash at
+  the end. People are sent back there.
+- A way out from the API over HTTPS to `login.microsoftonline.com`, or to `oauth2.googleapis.com` and
+  `www.googleapis.com`. A customer in a national cloud of Microsoft needs `GATEPASS_MICROSOFT_LOGIN_URL`,
+  which counts for the whole installation.
+
+What the IT of the customer does:
+
+1. **Microsoft**, in the Entra admin centre: register an application for accounts in this directory only, platform
+   *Web*, with both redirect addresses that the settings show. Create a client secret. Enter the directory ID, the
+   application ID and the *value* of the secret in GatePass. No more rights than to sign in and read the
+   own profile are needed. *Assignment required* on the application limits who can use it.
+   **Google**, in the Cloud console: an OAuth consent screen of the type *Internal*, then an OAuth client of the type
+   *Web application* with both redirect addresses. Enter the domain, the client ID and the secret.
+2. Compare the sign-in names with the work emails in GatePass. They have to be the same. For Microsoft that is the
+   user principal name, which can differ from the mail address.
+3. Sign out and try it. Note when the secret ends: then nobody gets in with a company account until a new one is entered.
+
 ## Subscriptions
 
 ```sh

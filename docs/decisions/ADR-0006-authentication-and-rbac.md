@@ -31,6 +31,8 @@ session that can only enrol or verify a factor. `/auth/mfa/enroll` replaces the 
 because an authenticator app needs no challenge from the server. TOTP only for now. Recovery codes
 and passkeys are later work; until then another administrator resets a lost factor.
 
+Company accounts are another first step beside the password: [ADR-0019](ADR-0019-company-accounts.md).
+
 ## Permissions
 
 - Handlers check permission strings, never role names. The catalogue is in

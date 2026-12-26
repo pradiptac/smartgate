@@ -18,7 +18,7 @@ Phase 13 (notifications) can run beside 4 and later.
 - [x] Two mobile apps with shared screens. Tested in Jest and bundled, **not run on a device**
 - [x] Compose environment, `.env.example`, Makefile
 - [x] CI on every push: lint, types, tests, generated code, end to end, image build
-- [x] Schema: 73 tables, reversible migrations
+- [x] Schema: 75 tables, reversible migrations
 - [x] Tenant isolation on every tenant table
 - [x] Sign-in, refresh, sign-out, password links, two-step verification, session list
 - [x] Visitor contact verification by mobile or email
@@ -26,7 +26,7 @@ Phase 13 (notifications) can run beside 4 and later.
 - [x] Gate device registration, approval, revocation
 - [x] Email delivery through the outbox
 - [ ] SMS delivery. Needs a provider and DLT registration (product owner)
-- [ ] Screens for custom roles, devices and the audit log. The API exists; screens are Prompt 9
+- [x] Screens for custom roles, devices and the audit log (came with Phase 6)
 
 ## Phase 2: organization and employees (Prompt 4)
 
@@ -250,6 +250,10 @@ Left out on purpose:
 - [x] The visitor pages and the security app in Hindi ([ADR-0017](../decisions/ADR-0017-languages.md))
 - [x] The web apps in a new look after shadcn/ui, ReUI and React Bits
   ([ADR-0018](../decisions/ADR-0018-look-of-the-web-apps.md))
+- [x] Sign-in with a company account from Microsoft or Google
+  ([ADR-0019](../decisions/ADR-0019-company-accounts.md))
+- [ ] The same tried with a real directory. Needs a registration at Microsoft or Google (product owner)
+- [ ] Company accounts in the mobile apps, and a way to forbid passwords
 - [ ] The Hindi texts read by somebody who speaks it well (product owner)
 - [ ] External penetration test (product owner)
 - [ ] Hosting for the shared service. Not chosen (product owner)

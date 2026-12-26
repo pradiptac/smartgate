@@ -33,7 +33,11 @@ What GatePass does not do, or does not do yet. For whoever sells, installs or ac
 
 ## Technology
 
-- No connection to calendars, HR systems, single sign-on or access control. There is no public API for customers yet.
+- No connection to calendars, HR systems or access control. There is no public API for customers yet.
+- Sign-in with a company account works with Microsoft Entra and Google Workspace, in the administration and reception
+  apps. **The mobile apps still need a password**, and an organization cannot forbid passwords. It was tested with a
+  stand-in and not yet with a real Microsoft or Google directory.
+- Company accounts do not create or remove people. Whoever leaves has to be deactivated in GatePass too.
 - The visitor pages and the security app are in English and Hindi. Everything else is in English: reception,
   administration, the employee app, text messages, emails and the printed pass.
 - **Nobody who speaks Hindi well has checked the Hindi texts yet.** That has to happen before visitors see them.
