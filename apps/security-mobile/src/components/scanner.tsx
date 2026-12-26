@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useIsFocused } from "expo-router/react-navigation";
 
+import { useWords } from "@gatepass/language/react";
 import {
   Button,
   Choice,
@@ -22,6 +23,7 @@ import { CodeCamera } from "./code-camera";
 
 /** Reads codes at a gate. What a code is good for shows on the next screen. */
 export function Scanner({ gate, open }: { gate: Station; open: Station[] }) {
+  const { t } = useWords();
   const desk = useDesk();
   const can = useCan();
   const { touch } = useLock();
@@ -41,22 +43,22 @@ export function Scanner({ gate, open }: { gate: Station; open: Station[] }) {
     <Screen>
       {outage && (
         <Notice>
-          {`${outage} Nobody can be checked until it is back. Follow the procedure of your organization.`}
+          {`${t(outage)} ${t("Nobody can be checked until it is back. Follow the procedure of your organization.")}`}
         </Notice>
       )}
       {open.length > 1 && (
         <Rows>
           <Row
             title={gate.name}
-            detail={`${gate.location_name}. Change the gate`}
+            detail={`${gate.location_name}. ${t("Change the gate")}`}
             onPress={() => router.push("/choose-gate")}
           />
         </Rows>
       )}
       <Choice
-        label={open.length > 1 ? "Direction" : gate.name}
+        label={open.length > 1 ? t("Direction") : gate.name}
         hideLabel={open.length > 1}
-        options={ways.map((value) => ({ value, label: directions[value] }))}
+        options={ways.map((value) => ({ value, label: t(directions[value]) }))}
         value={direction}
         onChange={desk.setDirection}
       />
@@ -64,7 +66,7 @@ export function Scanner({ gate, open }: { gate: Station; open: Station[] }) {
         <>
           <Problem message={scan.problem} />
           <Button
-            label="Scan again"
+            label={t("Scan again")}
             onPress={() => {
               desk.forgetCode();
               scan.reset();
@@ -75,7 +77,7 @@ export function Scanner({ gate, open }: { gate: Station; open: Station[] }) {
         focused && (
           <CodeCamera
             paused={scan.busy || Boolean(outage)}
-            message={scan.busy ? "Checking the pass" : undefined}
+            message={scan.busy ? t("Checking the pass") : undefined}
             onRead={(text) => {
               if (text.trim() && desk.isNew(text)) scan.run(text);
             }}
@@ -83,7 +85,11 @@ export function Scanner({ gate, open }: { gate: Station; open: Station[] }) {
         )
       )}
       {withoutScan && (
-        <Button look="quiet" label="No code to scan" onPress={() => router.push("/without-scan")} />
+        <Button
+          look="quiet"
+          label={t("No code to scan")}
+          onPress={() => router.push("/without-scan")}
+        />
       )}
     </Screen>
   );

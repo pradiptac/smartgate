@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { OctagonX, CircleCheck } from "lucide-react";
 import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
@@ -25,6 +26,8 @@ import {
   visitTime,
   type Direction,
   type Station,
+  PageLoading,
+  Note,
 } from "@gatepass/web-ui";
 import { Face, refreshInside, useStations } from "@gatepass/web-ui/desk";
 
@@ -76,7 +79,7 @@ export function GateDesk() {
   return (
     <>
       <GateHeading />
-      {stations.isPending && <p className="mt-6 text-muted">Loading</p>}
+      {stations.isPending && <PageLoading />}
       {!stations.data && (
         <div className="mt-6">
           <Problem error={stations.error} />
@@ -200,13 +203,13 @@ function Scanner({ gate, chooser }: { gate: Station; chooser: ReactNode }) {
         {chooser || <p className="py-3 text-lg">{gate.name}</p>}
         <fieldset>
           <legend className="sr-only">Direction</legend>
-          <div className="flex rounded-lg border border-muted bg-card p-1">
+          <div className="flex rounded-xl border border-edge bg-card p-1">
             {(["entry", "exit"] as const)
               .filter((way) => allows(gate, way))
               .map((way) => (
                 <label
                   key={way}
-                  className="flex min-h-11 cursor-pointer items-center rounded-md px-5 text-lg font-semibold has-checked:bg-ink has-checked:text-card has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-green"
+                  className="flex min-h-11 cursor-pointer items-center rounded-md px-5 text-lg font-semibold has-checked:bg-green has-checked:text-card has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-green"
                 >
                   <input
                     type="radio"
@@ -335,7 +338,7 @@ function Scanner({ gate, chooser }: { gate: Station; chooser: ReactNode }) {
 }
 
 const Waiting = ({ children }: { children: ReactNode }) => (
-  <p className="grid min-h-64 place-content-center rounded-2xl border-2 border-dashed border-line p-6 text-center text-lg text-muted">
+  <p className="grid min-h-64 place-content-center rounded-2xl border-2 border-dashed border-edge/60 bg-card/60 p-6 text-center text-lg text-muted">
     {children}
   </p>
 );
@@ -368,15 +371,22 @@ function Result({
       className={`overflow-hidden rounded-2xl border-2 bg-card ${refused ? "border-danger" : "border-green"}`}
     >
       <div className={`px-6 py-4 text-card ${refused ? "bg-danger" : "bg-green"}`}>
-        <h2 className="text-3xl">{title}</h2>
+        <div className="flex items-center gap-3">
+          {refused ? (
+            <OctagonX aria-hidden className="size-9 shrink-0" />
+          ) : (
+            <CircleCheck aria-hidden className="size-9 shrink-0" />
+          )}
+          <h2 className="text-3xl">{title}</h2>
+        </div>
         <p className="mt-1">{advice}</p>
       </div>
       <div className="grid gap-5 p-6">
         <Problem error={error} />
         {visitor?.watch && (
-          <p className="rounded-lg border-l-4 border-strap bg-strap/20 px-4 py-3 font-semibold">
+          <Note tone="wait" className="font-semibold">
             Call your supervisor before you decide about this person.
-          </p>
+          </Note>
         )}
         {visitor && (
           <div className="flex flex-wrap gap-6">

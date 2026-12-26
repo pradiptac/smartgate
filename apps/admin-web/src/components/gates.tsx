@@ -5,7 +5,16 @@ import { useState } from "react";
 
 import { ApiError, unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Dialog, Field, Problem, Select, useCan, useForm } from "@gatepass/web-ui";
+import {
+  Button,
+  Dialog,
+  Field,
+  Problem,
+  Select,
+  useCan,
+  useForm,
+  PageLoading,
+} from "@gatepass/web-ui";
 
 import { useUnits, type Gate, type Units } from "./units";
 
@@ -25,7 +34,7 @@ export function Gates() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-4xl">Gates</h1>
+        <h1 className="text-3xl">Gates</h1>
         {canManage && locations.some((l) => l.status === "active") && (
           <Button onClick={() => setOpen({})}>Add gate</Button>
         )}
@@ -35,7 +44,7 @@ export function Gates() {
       </p>
       <div className="mt-6">
         <Problem error={units.error} />
-        {units.isPending && <p className="text-muted">Loading gates</p>}
+        {units.isPending && <PageLoading>Loading gates</PageLoading>}
       </div>
       {locations.map((location) => {
         const gates = units.data!.gates.filter((gate) => gate.location_id === location.id);
@@ -47,7 +56,7 @@ export function Gates() {
             {gates.length === 0 ? (
               <p className="mt-2 text-muted">No gates yet, so no pass can be scanned here.</p>
             ) : (
-              <ul className="mt-3 divide-y divide-line border-y border-line bg-card">
+              <ul className="rows mt-3">
                 {gates.map((gate) => (
                   <li key={gate.id} className="flex items-center justify-between gap-4 px-4 py-3">
                     <div className={gate.status === "active" ? "" : "text-muted"}>

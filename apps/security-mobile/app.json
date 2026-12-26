@@ -7,7 +7,7 @@
     "icon": "./assets/icon.png",
     "scheme": "gatepass-security",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#e8eceb",
+    "backgroundColor": "#f1f5f4",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.gatepass360.security"
@@ -20,6 +20,10 @@
         "monochromeImage": "./assets/monochrome-icon.png",
         "backgroundColor": "#00473a"
       }
+    },
+    "locales": {
+      "en": "./languages/en.json",
+      "hi": "./languages/hi.json"
     },
     "plugins": [
       "expo-router",
@@ -44,6 +48,15 @@
         "expo-local-authentication",
         {
           "faceIDPermission": "GatePass Security checks that it is still you who holds the phone."
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["en", "hi"],
+            "android": ["en", "hi"]
+          }
         }
       ]
     ],

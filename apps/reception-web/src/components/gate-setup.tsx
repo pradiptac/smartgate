@@ -54,8 +54,8 @@ export function GateNotReady({ stations }: { stations: Stations }) {
 
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-8 max-w-xl rounded-2xl border border-line bg-card p-6 sm:p-8">
-      <h2 className="text-2xl">{title}</h2>
+    <section className="mt-8 max-w-xl panel">
+      <h2 className="text-xl">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>
   );

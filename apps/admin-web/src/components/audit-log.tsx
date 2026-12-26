@@ -1,11 +1,12 @@
 "use client";
 
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { ScrollText } from "lucide-react";
 import { useState } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Field, Problem, Select, toInstant, useFilters } from "@gatepass/web-ui";
+import { Button, Field, Problem, Select, toInstant, useFilters, ListState } from "@gatepass/web-ui";
 
 import { details, sentence, subjects } from "./audit-words";
 
@@ -53,7 +54,7 @@ export function AuditLog() {
   const narrowed = Object.values(query).some(Boolean);
   return (
     <>
-      <h1 className="text-4xl">Audit log</h1>
+      <h1 className="text-3xl">Audit log</h1>
       <p className="mt-3 max-w-prose text-muted">
         Everything that people and GatePass changed, and who opened identity documents. Entries
         can’t be changed or deleted here.
@@ -101,14 +102,17 @@ export function AuditLog() {
       <div className="mt-6">
         <Problem error={list.error} />
       </div>
-      <p role="status" className="text-muted">
-        {list.isLoading && "Loading the log"}
-        {list.isSuccess &&
+      <ListState
+        icon={ScrollText}
+        loading={list.isLoading && "Loading the log"}
+        empty={
+          list.isSuccess &&
           entries.length === 0 &&
-          (narrowed ? "Nothing matches. Try fewer filters." : "Nothing has happened yet.")}
-      </p>
+          (narrowed ? "Nothing matches. Try fewer filters." : "Nothing has happened yet.")
+        }
+      />
       {entries.length > 0 && (
-        <ul className="mt-2 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-2">
           {entries.map((entry) => (
             <li key={entry.id} className="flex flex-wrap gap-x-6 gap-y-1 px-4 py-3">
               <p className="w-44 shrink-0 text-sm text-muted tabular-nums">

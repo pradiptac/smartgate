@@ -4,6 +4,8 @@ import { FlatList, View } from "react-native";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
+import type { Text } from "@gatepass/language";
+import { useWords } from "@gatepass/language/react";
 import {
   Button,
   Choice,
@@ -21,7 +23,7 @@ import { momentAt, whatHappened } from "@gatepass/visits";
 type Event = Schemas["GateEvent"];
 type Filter = "all" | Event["event_type"];
 
-const filters: { value: Filter; label: string }[] = [
+const filters: { value: Filter; label: Text }[] = [
   { value: "all", label: "All" },
   { value: "entry", label: "Came in" },
   { value: "exit", label: "Went out" },
@@ -31,6 +33,8 @@ const filters: { value: Filter; label: string }[] = [
 
 /** Everything that happened at the gates, refused scans included. */
 export default function Activity() {
+  const words = useWords();
+  const { t, tell } = words;
   const { session } = useSession();
   const [filter, setFilter] = useState<Filter>("all");
   const type = filter === "all" ? undefined : filter;
@@ -55,9 +59,9 @@ export default function Activity() {
       ListHeaderComponent={
         <View style={{ gap: 14 }}>
           <Choice
-            label="What happened"
+            label={t("What happened")}
             hideLabel
-            options={filters}
+            options={filters.map(({ value, label }) => ({ value, label: t(label) }))}
             value={filter}
             onChange={setFilter}
           />
@@ -67,11 +71,13 @@ export default function Activity() {
       ListEmptyComponent={
         list.error ? undefined : (
           <Note>
-            {list.isPending
-              ? "Loading activity"
-              : type
-                ? "Nothing matches."
-                : "Nothing has happened yet."}
+            {t(
+              list.isPending
+                ? "Loading activity"
+                : type
+                  ? "Nothing matches."
+                  : "Nothing has happened yet.",
+            )}
           </Note>
         )
       }
@@ -79,7 +85,7 @@ export default function Activity() {
         list.hasNextPage ? (
           <Button
             look="quiet"
-            label="Show more"
+            label={t("Show more")}
             busy={list.isFetchingNextPage}
             onPress={() => void list.fetchNextPage()}
           />
@@ -88,18 +94,18 @@ export default function Activity() {
       renderItem={({ item: event }) => (
         <Rows>
           <Row
-            title={event.full_name ?? "Somebody unknown"}
+            title={event.full_name ?? t("Somebody unknown")}
             detail={[
-              event.message,
-              event.reason && `Reason: ${event.reason}`,
-              `${momentAt(event.at, event.timezone)}, ${event.gate_name}`,
+              event.message && tell(event.message),
+              event.reason && t("Reason: {reason}", { reason: event.reason }),
+              `${momentAt(event.at, event.timezone, words)}, ${event.gate_name}`,
               event.operator,
             ]
               .filter(Boolean)
               .join("\n")}
           >
             <StateLabel tone={event.event_type === "denied" ? "bad" : "quiet"}>
-              {whatHappened(event)}
+              {whatHappened(event, words)}
             </StateLabel>
           </Row>
         </Rows>

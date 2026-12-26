@@ -17,8 +17,10 @@
     "@fontsource-variable/archivo": "^5.3.1",
     "@gatepass/api-client": "workspace:*",
     "@gatepass/design-tokens": "workspace:*",
+    "@gatepass/language": "workspace:*",
     "@gatepass/visits": "workspace:*",
     "@tanstack/react-query": "catalog:",
+    "lucide-react": "^1.96.0",
     "qrcode": "^1.5.4"
   },
   "peerDependencies": {

@@ -3,6 +3,7 @@ import { createContext, use, useEffect, useRef, useState, type ReactNode } from 
 import { AppState, StyleSheet, View } from "react-native";
 
 import { useSession } from "@gatepass/api-client/react";
+import { useWords } from "@gatepass/language/react";
 
 /** The app locks when it was away or untouched for this long. */
 const AWAY = 60_000;
@@ -27,6 +28,7 @@ export const canUnlock = async () =>
  * password may work; every other way into an open session leads through the lock.
  */
 export function AppLock({ children }: { children: ReactNode }) {
+  const { t } = useWords();
   const { status } = useSession();
   const [locked, setLocked] = useState(true);
   const touched = useRef(0);
@@ -58,7 +60,7 @@ export function AppLock({ children }: { children: ReactNode }) {
 
   const unlock = async () => {
     const { success } = await LocalAuthentication.authenticateAsync({
-      promptMessage: "Unlock GatePass Security",
+      promptMessage: t("Unlock GatePass Security"),
     });
     if (success) setLocked(false);
   };

@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { FlatList } from "react-native";
 
+import { useWords } from "@gatepass/language/react";
 import {
   Note,
   Problem,
@@ -18,6 +19,8 @@ import { Face } from "@/components/face";
 import { useInside } from "@/gate";
 
 export default function Inside() {
+  const words = useWords();
+  const { t } = words;
   const inside = useInside();
   const can = useCan();
   const refresh = useRefresh(() => inside.refetch());
@@ -32,7 +35,7 @@ export default function Inside() {
       ListHeaderComponent={<Problem message={reason(inside.error)} />}
       ListEmptyComponent={
         inside.error ? undefined : (
-          <Note>{inside.isPending ? "Loading" : "No visitor is inside."}</Note>
+          <Note>{t(inside.isPending ? "Loading" : "No visitor is inside.")}</Note>
         )
       }
       renderItem={({ item: person }) => (
@@ -41,8 +44,13 @@ export default function Inside() {
             aside={<Face person={person} size={52} />}
             title={person.full_name}
             detail={[
-              [person.organization, `visits ${person.meeting_person}`].filter(Boolean).join(", "),
-              `In since ${cameAt(person)}, ${person.location_name}`,
+              [person.organization, t("visits {name}", { name: person.meeting_person })]
+                .filter(Boolean)
+                .join(", "),
+              t("In since {time}, {place}", {
+                time: cameAt(person, words),
+                place: person.location_name,
+              }),
             ].join("\n")}
             onPress={
               can("visitor.manual_checkout")
@@ -53,7 +61,9 @@ export default function Inside() {
           >
             {person.overdue && (
               <StateLabel tone="waiting">
-                {`Should have left by ${shortTime(person.scheduled_end, person.timezone)}`}
+                {t("Should have left by {time}", {
+                  time: shortTime(person.scheduled_end, person.timezone, words),
+                })}
               </StateLabel>
             )}
           </Row>

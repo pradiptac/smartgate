@@ -7,7 +7,16 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Checkbox, Dialog, Field, Problem, Select, useAction } from "@gatepass/web-ui";
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  Field,
+  Problem,
+  Select,
+  useAction,
+  PageLoading,
+} from "@gatepass/web-ui";
 
 import { optional, showProblems, text, z } from "./form";
 
@@ -41,13 +50,13 @@ export function PassDesigns() {
   return (
     <section aria-labelledby="designs" className="mt-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id="designs" className="text-2xl">
+        <h2 id="designs" className="text-xl">
           Card designs
         </h2>
         {standard && <Button onClick={() => setEdited("new")}>Add design</Button>}
       </div>
       <Problem error={designs.error} />
-      {designs.isPending && <p className="mt-2 text-muted">Loading designs</p>}
+      {designs.isPending && <PageLoading>Loading designs</PageLoading>}
       {standard && (
         <ul className="mt-5 flex flex-wrap gap-x-8 gap-y-10">
           {items.map((design) => (
@@ -209,7 +218,7 @@ function Editor({
           {design.is_default && " New passes will use the standard design."}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Button busy={remove.busy} onClick={() => void remove.run()}>
+          <Button look="danger" busy={remove.busy} onClick={() => void remove.run()}>
             Delete design
           </Button>
           <Button look="quiet" onClick={() => setRemoving(false)}>

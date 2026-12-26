@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { ApiError, unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Checkbox, Field, Problem, TextArea, useForm } from "@gatepass/web-ui";
+import { Button, Checkbox, Field, Problem, TextArea, useForm, Saved } from "@gatepass/web-ui";
 
 /** Whether visitors can book online, how long a host has to answer, and the privacy notice. */
 export function BookingRules() {
@@ -29,13 +29,13 @@ export function BookingRules() {
   });
   const problems = form.error instanceof ApiError ? form.error.fields : {};
   return (
-    <section aria-labelledby="booking-rules" className="mt-14">
-      <h2 id="booking-rules" className="text-2xl">
+    <section aria-labelledby="booking-rules" className="mt-10">
+      <h2 id="booking-rules" className="text-xl">
         Bookings
       </h2>
       <Problem error={rules.error} />
       {rules.data && (
-        <form noValidate onSubmit={form.onSubmit} className="mt-4 grid max-w-xl gap-5">
+        <form noValidate onSubmit={form.onSubmit} className="panel mt-4 grid max-w-2xl gap-5">
           <Problem error={form.error} />
           <Checkbox
             name="booking_enabled"
@@ -65,9 +65,7 @@ export function BookingRules() {
             <Button type="submit" busy={form.busy}>
               Save booking rules
             </Button>
-            <p role="status" className="text-green">
-              {saved && "Booking rules saved."}
-            </p>
+            <Saved>{saved && "Booking rules saved."}</Saved>
           </div>
         </form>
       )}

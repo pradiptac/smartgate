@@ -5,6 +5,8 @@ import { Text } from "react-native";
 
 import { ApiError, unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
+import type { Text as Says } from "@gatepass/language";
+import { useWords } from "@gatepass/language/react";
 import {
   Button,
   Choice,
@@ -26,6 +28,8 @@ import { useInside, useInsideChanged, useStations } from "@/gate";
 
 /** Records that somebody has left who was not scanned on the way out. */
 export default function Exit() {
+  const words = useWords();
+  const { t } = words;
   const { visit } = useLocalSearchParams<{ visit: string }>();
   const { session } = useSession();
   const inside = useInside();
@@ -42,7 +46,7 @@ export default function Exit() {
   const form = useAction(async () => {
     if (!why.trim()) {
       throw new ApiError(422, "INVALID_REQUEST", "Some details need to be corrected.", {
-        reason: "Say how you know.",
+        reason: "Say how you know." satisfies Says,
       });
     }
     await unwrap(
@@ -58,8 +62,8 @@ export default function Exit() {
     return (
       <Screen>
         <Problem message={reason(inside.error)} />
-        {inside.isPending && <Note>Loading</Note>}
-        {inside.isSuccess && <Notice>This person is no longer inside.</Notice>}
+        {inside.isPending && <Note>{t("Loading")}</Note>}
+        {inside.isSuccess && <Notice>{t("This person is no longer inside.")}</Notice>}
       </Screen>
     );
   }
@@ -69,25 +73,29 @@ export default function Exit() {
         <Row
           aside={<Face person={person} size={52} />}
           title={person.full_name}
-          detail={`In since ${cameAt(person)}, ${person.location_name}`}
+          detail={t("In since {time}, {place}", {
+            time: cameAt(person, words),
+            place: person.location_name,
+          })}
         />
       </Rows>
       <Text style={styles.body}>
-        Do this only if you know that they are out of the building. The emergency register will no
-        longer list them.
+        {t(
+          "Do this only if you know that they are out of the building. The emergency register will no longer list them.",
+        )}
       </Text>
       {gates.length > 1 && (
         <Choice
-          label="Gate"
+          label={t("Gate")}
           options={gates.map(({ id, name }) => ({ value: id, label: name }))}
           value={gate?.id}
           onChange={setChosen}
         />
       )}
-      {stations.isSuccess && !gate && <Notice>You have no gate at this location.</Notice>}
+      {stations.isSuccess && !gate && <Notice>{t("You have no gate at this location.")}</Notice>}
       <Field
-        label="How do you know, and why was there no scan?"
-        hint="It is kept with your name."
+        label={t("How do you know, and why was there no scan?")}
+        hint={t("It is kept with your name.")}
         autoCapitalize="sentences"
         autoCorrect
         multiline
@@ -97,7 +105,7 @@ export default function Exit() {
         problem={form.fields.reason}
       />
       <Problem message={form.problem} />
-      {gate && <Button label="Record exit" busy={form.busy} onPress={form.run} />}
+      {gate && <Button label={t("Record exit")} busy={form.busy} onPress={form.run} />}
     </Screen>
   );
 }

@@ -35,5 +35,6 @@ administrator. A phone for every guard and one host. A real printer.
 | 25 | Administrator | Deletes a visitor's details on request | Gone from the register; past visits say "Deleted visitor" | |
 | 26 | Somebody with a screen reader | Books a visit and opens the pass | Possible without help | |
 | 27 | Somebody aged 60 or more, without instructions | Books a visit | Possible without help | |
+| 28 | Visitor, guard | Two people who read Hindi and not English book a visit and work a gate for an hour | They need no help; odd words are written down | |
 
 Accepted by, date, open points:

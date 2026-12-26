@@ -1,12 +1,13 @@
 "use client";
 
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, momentAt, Problem, useCan } from "../index";
+import { Button, momentAt, Problem, useCan, ListState, Badge } from "../index";
 
 type Item = Schemas["Notification"];
 
@@ -42,18 +43,21 @@ export function Notifications({ requests }: { requests?: string }) {
   }, [newest, unread, read]);
   return (
     <>
-      <h1 className="text-4xl">Notifications</h1>
+      <h1 className="text-3xl">Notifications</h1>
       <div className="mt-6">
         <Problem error={list.error} />
       </div>
-      <p role="status" className="text-muted">
-        {list.isPending && "Loading notifications"}
-        {list.isSuccess &&
+      <ListState
+        icon={Bell}
+        loading={list.isPending && "Loading notifications"}
+        empty={
+          list.isSuccess &&
           items.length === 0 &&
-          "Nothing yet. You hear here about requests to visit you, about visitors who have not left, and about emergencies."}
-      </p>
+          "Nothing yet. You hear here about requests to visit you, about visitors who have not left, and about emergencies."
+        }
+      />
       {items.length > 0 && (
-        <ul className="mt-2 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-2">
           {items.map((item) => (
             <li key={item.id} className="flex flex-wrap items-start gap-x-6 gap-y-1 px-4 py-3">
               <div className="min-w-0 flex-1 basis-72">
@@ -63,11 +67,7 @@ export function Notifications({ requests }: { requests?: string }) {
                 <p className="break-words">{item.body}</p>
                 <p className="text-sm text-muted">{momentAt(item.created_at, zone)}</p>
               </div>
-              {!item.read_at && (
-                <span className="rounded-md border border-strap bg-strap/15 px-2 py-0.5 text-sm font-semibold">
-                  New
-                </span>
-              )}
+              {!item.read_at && <Badge tone="wait">New</Badge>}
             </li>
           ))}
         </ul>

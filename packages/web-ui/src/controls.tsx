@@ -1,5 +1,9 @@
 "use client";
 
+/* The shapes follow shadcn/ui and ReUI; see THIRD_PARTY_NOTICES.md. The controls themselves are
+ * those of the browser, so that phones show their own lists, calendars and clocks. */
+
+import { ChevronDown, LoaderCircle, Search, TriangleAlert, Upload, X } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -11,22 +15,25 @@ import {
 } from "react";
 
 import { ApiError } from "@gatepass/api-client";
+import { useWords } from "@gatepass/language/react";
 
 const button = {
   primary: "bg-green text-card hover:bg-green-dark",
-  quiet: "border border-line bg-card text-ink hover:border-ink",
+  quiet: "border border-line bg-card text-ink hover:border-edge hover:bg-concrete",
+  danger: "bg-danger text-card hover:bg-danger/90",
 };
 
-const shape = "min-h-11 rounded-lg px-5 font-semibold";
+const shape =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors [&>svg]:size-4.5 [&>svg]:shrink-0";
 
 /** The look of a button, for links. */
-export const buttonLook = (look: keyof typeof button = "primary") =>
-  `inline-flex items-center ${shape} ${button[look]}`;
+export const buttonLook = (look: keyof typeof button = "primary") => `${shape} ${button[look]}`;
 
 export function Button({
   look = "primary",
   busy = false,
   className = "",
+  children,
   ...props
 }: ComponentProps<"button"> & { look?: keyof typeof button; busy?: boolean }) {
   return (
@@ -37,17 +44,34 @@ export function Button({
       aria-disabled={busy || undefined}
       onClick={busy ? (event) => event.preventDefault() : props.onClick}
       className={`${shape} aria-disabled:opacity-60 ${button[look]} ${className}`}
-    />
+    >
+      {busy && <LoaderCircle aria-hidden className="motion-safe:animate-spin" />}
+      {children}
+    </button>
   );
 }
 
-export function Field({
+interface Labels {
+  label: string;
+  hint?: ReactNode;
+  problem?: string;
+}
+
+/** What every field has around it, and how the field refers to it. */
+function Labelled({
   label,
   hint,
   problem,
-  ...props
-}: ComponentProps<"input"> & { label: string; hint?: ReactNode; problem?: string }) {
+  children,
+}: Labels & {
+  children: (field: {
+    id: string;
+    "aria-invalid"?: true;
+    "aria-describedby"?: string;
+  }) => ReactNode;
+}) {
   const id = useId();
+  const { tell } = useWords();
   return (
     <div>
       <label htmlFor={id} className="font-semibold">
@@ -58,58 +82,81 @@ export function Field({
           {hint}
         </p>
       )}
-      <input
-        {...props}
-        id={id}
-        aria-invalid={problem ? true : undefined}
-        aria-describedby={
-          [hint && `${id}-hint`, problem && `${id}-problem`].filter(Boolean).join(" ") || undefined
-        }
-        className="mt-1.5 block min-h-11 w-full rounded-lg border border-muted bg-card px-3 text-base file:my-1.5 file:-ml-1 file:mr-3 file:rounded-md file:border file:border-line file:bg-concrete file:px-3 file:py-0.5 aria-invalid:border-danger"
-      />
+      <div className="mt-1.5">
+        {children({
+          id,
+          "aria-invalid": problem ? true : undefined,
+          "aria-describedby":
+            [hint && `${id}-hint`, problem && `${id}-problem`].filter(Boolean).join(" ") ||
+            undefined,
+        })}
+      </div>
       {problem && (
-        <p id={`${id}-problem`} className="mt-1 text-sm text-danger">
-          {problem}
+        <p id={`${id}-problem`} className="mt-1.5 flex items-start gap-1.5 text-sm text-danger">
+          <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>{tell(problem)}</span>
         </p>
       )}
     </div>
+  );
+}
+
+const box =
+  "block w-full rounded-lg border border-edge bg-card text-base transition-colors hover:border-ink aria-invalid:border-danger aria-invalid:bg-danger-soft/40";
+
+export function Field({ label, hint, problem, ...props }: ComponentProps<"input"> & Labels) {
+  return (
+    <Labelled {...{ label, hint, problem }}>
+      {(field) => <input {...props} {...field} className={`${box} min-h-11 px-3`} />}
+    </Labelled>
+  );
+}
+
+/** Takes a file that is chosen or dropped. */
+export function FileField({
+  label,
+  hint,
+  problem,
+  onChange,
+  ...props
+}: Omit<ComponentProps<"input">, "type"> & Labels) {
+  const { t } = useWords();
+  const [name, setName] = useState<string>();
+  return (
+    <Labelled {...{ label, hint, problem }}>
+      {(field) => (
+        <div className="relative flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-edge bg-concrete/60 px-4 py-4 text-center transition-colors hover:border-green hover:bg-green-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-green has-aria-invalid:border-danger">
+          <Upload aria-hidden className="size-5 text-green" />
+          <span aria-hidden className="max-w-full text-sm break-words">
+            {name ? (
+              <span className="font-semibold">{name}</span>
+            ) : (
+              t("Choose a file or drop it here")
+            )}
+          </span>
+          {/* It lies over the frame, so the browser takes what is dropped. */}
+          <input
+            {...props}
+            {...field}
+            type="file"
+            onChange={(event) => {
+              setName(event.target.files?.[0]?.name);
+              onChange?.(event);
+            }}
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+          />
+        </div>
+      )}
+    </Labelled>
   );
 }
 
 /** A field for text of several lines. */
-export function TextArea({
-  label,
-  hint,
-  problem,
-  ...props
-}: ComponentProps<"textarea"> & { label: string; hint?: ReactNode; problem?: string }) {
-  const id = useId();
+export function TextArea({ label, hint, problem, ...props }: ComponentProps<"textarea"> & Labels) {
   return (
-    <div>
-      <label htmlFor={id} className="font-semibold">
-        {label}
-      </label>
-      {hint && (
-        <p id={`${id}-hint`} className="text-sm text-muted">
-          {hint}
-        </p>
-      )}
-      <textarea
-        rows={6}
-        {...props}
-        id={id}
-        aria-invalid={problem ? true : undefined}
-        aria-describedby={
-          [hint && `${id}-hint`, problem && `${id}-problem`].filter(Boolean).join(" ") || undefined
-        }
-        className="mt-1.5 block w-full rounded-lg border border-muted bg-card px-3 py-2 text-base aria-invalid:border-danger"
-      />
-      {problem && (
-        <p id={`${id}-problem`} className="mt-1 text-sm text-danger">
-          {problem}
-        </p>
-      )}
-    </div>
+    <Labelled {...{ label, hint, problem }}>
+      {(field) => <textarea rows={6} {...props} {...field} className={`${box} px-3 py-2`} />}
+    </Labelled>
   );
 }
 
@@ -137,48 +184,44 @@ export function SearchField({
     if (text.trim() !== value) onChange(text.trim());
   };
   return (
-    <Field
-      label={label}
-      type="search"
-      value={text}
-      onChange={(event) => setText(event.target.value)}
-      onBlur={searchNow}
-    />
+    <Labelled label={label}>
+      {(field) => (
+        <div className="relative">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-muted"
+          />
+          <input
+            {...field}
+            type="search"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onBlur={searchNow}
+            className={`${box} min-h-11 pr-3 pl-10`}
+          />
+        </div>
+      )}
+    </Labelled>
   );
 }
 
-export function Select({
-  label,
-  hint,
-  problem,
-  ...props
-}: ComponentProps<"select"> & { label: string; hint?: ReactNode; problem?: string }) {
-  const id = useId();
+export function Select({ label, hint, problem, ...props }: ComponentProps<"select"> & Labels) {
   return (
-    <div>
-      <label htmlFor={id} className="font-semibold">
-        {label}
-      </label>
-      {hint && (
-        <p id={`${id}-hint`} className="text-sm text-muted">
-          {hint}
-        </p>
+    <Labelled {...{ label, hint, problem }}>
+      {(field) => (
+        <div className="relative">
+          <select
+            {...props}
+            {...field}
+            className={`${box} min-h-11 appearance-none truncate pr-10 pl-3`}
+          />
+          <ChevronDown
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 right-3 size-4.5 -translate-y-1/2 text-muted"
+          />
+        </div>
       )}
-      <select
-        {...props}
-        id={id}
-        aria-invalid={problem ? true : undefined}
-        aria-describedby={
-          [hint && `${id}-hint`, problem && `${id}-problem`].filter(Boolean).join(" ") || undefined
-        }
-        className="mt-1.5 block min-h-11 w-full rounded-lg border border-muted bg-card px-2.5 text-base aria-invalid:border-danger"
-      />
-      {problem && (
-        <p id={`${id}-problem`} className="mt-1 text-sm text-danger">
-          {problem}
-        </p>
-      )}
-    </div>
+    </Labelled>
   );
 }
 
@@ -195,7 +238,7 @@ export function Checkbox({
         type="checkbox"
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="my-2.5 size-6 shrink-0 accent-green"
+        className="my-3 size-5 shrink-0 accent-green"
       />
       <div className="py-2.5">
         <label htmlFor={id}>{label}</label>
@@ -230,6 +273,7 @@ export function Dialog({
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
+  const { t } = useWords();
   return (
     <dialog
       ref={ref}
@@ -238,36 +282,73 @@ export function Dialog({
         event.preventDefault();
         onClose();
       }}
-      className={`m-auto w-full ${wide ? "max-w-4xl" : "max-w-lg"} rounded-2xl border border-line bg-card p-6 text-ink backdrop:bg-ink/60 sm:p-8`}
+      className={`rising m-auto w-full max-sm:mb-0 max-sm:max-w-full max-sm:rounded-b-none ${wide ? "sm:max-w-4xl" : "sm:max-w-lg"} rounded-2xl border border-line bg-card p-6 text-ink shadow-2xl backdrop:bg-ink/60 sm:p-8`}
     >
-      <h2 id={id} className="text-2xl">
+      <h2 id={id} className="pr-10 text-xl">
         {title}
       </h2>
       <div className="mt-5">{children}</div>
+      {/* The last thing in the window, so that its first field gets the focus. */}
+      <button
+        type="button"
+        aria-label={t("Close this window")}
+        onClick={onClose}
+        className="absolute top-4 right-4 flex size-11 items-center justify-center rounded-lg text-muted hover:bg-concrete hover:text-ink sm:top-6 sm:right-6"
+      >
+        <X aria-hidden className="size-5" />
+      </button>
     </dialog>
   );
 }
 
+const DIGITS = 6;
+
 /** Six digits from a message or an authenticator app. */
-export function CodeField(props: { label: string; hint?: ReactNode; problem?: string }) {
+export function CodeField({ label, hint, problem }: Labels) {
+  const [code, setCode] = useState("");
+  const digits = code.replaceAll(/\D/g, "");
   return (
-    <Field
-      {...props}
-      name="code"
-      required
-      autoFocus
-      inputMode="numeric"
-      autoComplete="one-time-code"
-      pattern="[0-9 ]*"
-      maxLength={7}
-      style={{ fontVariantNumeric: "tabular-nums", letterSpacing: "0.2em" }}
-    />
+    <Labelled {...{ label, hint, problem }}>
+      {(field) => (
+        <div className="group relative w-fit">
+          <div aria-hidden className="flex gap-2">
+            {Array.from({ length: DIGITS }, (_, i) => (
+              <span
+                key={i}
+                className={`flex h-13 w-10 items-center justify-center rounded-lg border border-edge bg-card text-xl font-semibold tabular-nums sm:w-12 ${
+                  i === Math.min(digits.length, DIGITS - 1)
+                    ? "group-focus-within:border-green group-focus-within:outline-3 group-focus-within:outline-green"
+                    : ""
+                }`}
+              >
+                {digits[i]}
+              </span>
+            ))}
+          </div>
+          {/* One field, so that a code can be pasted or filled in by the phone. */}
+          <input
+            {...field}
+            name="code"
+            required
+            autoFocus
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9 ]*"
+            maxLength={DIGITS + 1}
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            className="absolute inset-0 size-full opacity-0"
+          />
+        </div>
+      )}
+    </Labelled>
   );
 }
 
 /** Says what went wrong and takes the focus, so that screen readers read it at once. */
 export function Problem({ error }: { error: Error | null }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { t, tell } = useWords();
   useEffect(() => ref.current?.focus(), [error]);
   if (!error) return null;
   const known = error instanceof ApiError ? error : undefined;
@@ -276,14 +357,17 @@ export function Problem({ error }: { error: Error | null }) {
       ref={ref}
       role="alert"
       tabIndex={-1}
-      className="rounded-lg border-l-4 border-danger bg-danger-soft px-4 py-3"
+      className="flex gap-3 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3"
     >
-      <p>{known?.message ?? "Something went wrong. Try again in a minute."}</p>
-      {known && known.status >= 500 && known.requestId && (
-        <p className="mt-1 text-sm">
-          If it keeps happening, tell support this code: {known.requestId}
-        </p>
-      )}
+      <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-danger" />
+      <div className="min-w-0">
+        <p>{known ? tell(known.message) : t("Something went wrong. Try again in a minute.")}</p>
+        {known && known.status >= 500 && known.requestId && (
+          <p className="mt-1 text-sm">
+            {t("If it keeps happening, tell support this code: {code}", { code: known.requestId })}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@gatepass/design-tokens";
+import { useWords } from "@gatepass/language/react";
 
 /**
  * The photo of a visitor, or their initials. A signed address is new in every answer, so
@@ -15,6 +16,7 @@ export function Face({
   person: { full_name: string; photo_url: string | null };
   size: number;
 }) {
+  const { t } = useWords();
   const [kept, setKept] = useState(person.photo_url);
   const [lost, setLost] = useState(false);
   if (!kept && person.photo_url) setKept(person.photo_url);
@@ -26,7 +28,7 @@ export function Face({
         cachePolicy="memory"
         contentFit="cover"
         onError={() => setLost(true)}
-        accessibilityLabel={`Photo of ${person.full_name}`}
+        accessibilityLabel={t("Photo of {name}", { name: person.full_name })}
         style={[styles.face, box]}
       />
     );

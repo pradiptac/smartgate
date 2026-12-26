@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { ApiError, unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Field, Problem, useForm } from "@gatepass/web-ui";
+import { Button, Field, Problem, useForm, Saved } from "@gatepass/web-ui";
 
 /** How long before and after a visit its passes work. */
 export function PassRules() {
@@ -29,13 +29,13 @@ export function PassRules() {
   });
   const problems = form.error instanceof ApiError ? form.error.fields : {};
   return (
-    <section aria-labelledby="pass-rules" className="mt-14">
-      <h2 id="pass-rules" className="text-2xl">
+    <section aria-labelledby="pass-rules" className="mt-10">
+      <h2 id="pass-rules" className="text-xl">
         When passes work
       </h2>
       <Problem error={rules.error} />
       {rules.data && (
-        <form noValidate onSubmit={form.onSubmit} className="mt-4 grid max-w-xl gap-5">
+        <form noValidate onSubmit={form.onSubmit} className="panel mt-4 grid max-w-2xl gap-5">
           <Problem error={form.error} />
           <Field
             label="Minutes before the visit begins"
@@ -71,9 +71,7 @@ export function PassRules() {
             <Button type="submit" busy={form.busy}>
               Save times
             </Button>
-            <p role="status" className="text-green">
-              {saved && "Saved. Passes that were issued earlier keep their times."}
-            </p>
+            <Saved>{saved && "Saved. Passes that were issued earlier keep their times."}</Saved>
           </div>
         </form>
       )}

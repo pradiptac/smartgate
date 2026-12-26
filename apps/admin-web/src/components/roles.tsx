@@ -30,7 +30,7 @@ export function Roles({ userId, units }: { userId: string; units: Units }) {
     queryFn: () => unwrap(session.api.GET("/admin/roles")),
   });
   return (
-    <section aria-labelledby="roles">
+    <section aria-labelledby="roles" className="panel">
       <h2 id="roles" className="text-xl">
         Roles
       </h2>

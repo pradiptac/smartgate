@@ -1,11 +1,12 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ScanLine } from "lucide-react";
 import { useState } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Checkbox, Dialog, Problem, useAction } from "../index";
+import { Button, Checkbox, Dialog, Problem, useAction, ListState, Badge } from "../index";
 
 import { day } from "./labels";
 import { useStations } from "./stations";
@@ -44,14 +45,17 @@ export function GateDevices() {
       <div className="mt-6">
         <Problem error={devices.error ?? stations.error} />
       </div>
-      <p role="status" className="text-muted">
-        {devices.isPending && "Loading devices"}
-        {devices.isSuccess &&
+      <ListState
+        icon={ScanLine}
+        loading={devices.isPending && "Loading devices"}
+        empty={
+          devices.isSuccess &&
           shown.length === 0 &&
-          "No devices yet. Open Gate in the browser that should scan, and ask for approval there."}
-      </p>
+          "No devices yet. Open Gate in the browser that should scan, and ask for approval there."
+        }
+      />
       {shown.length > 0 && (
-        <ul className="mt-2 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-2">
           {shown.map((device) => (
             <li key={device.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
               <div className="min-w-0 flex-1 basis-64">
@@ -67,17 +71,11 @@ export function GateDevices() {
                   </p>
                 )}
               </div>
-              <span
-                className={`rounded-md border px-2 py-0.5 text-sm font-semibold ${
-                  {
-                    pending: "border-strap bg-strap/20",
-                    active: "border-green bg-green-soft text-green-dark",
-                    revoked: "border-line bg-concrete text-muted",
-                  }[device.status]
-                }`}
+              <Badge
+                tone={({ pending: "wait", active: "good", revoked: "off" } as const)[device.status]}
               >
                 {states[device.status]}
-              </span>
+              </Badge>
               {device.status !== "revoked" && (
                 <div className="flex flex-wrap gap-3">
                   <Button

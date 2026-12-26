@@ -1,6 +1,7 @@
+import { makeWords } from "@gatepass/language";
 import { describe, expect, it } from "vitest";
 
-import { dayAt, fromInstant, sameClock, toInstant, visitTime } from "./time";
+import { dayAt, fromInstant, sameClock, toInstant, visitTime, zoneName } from "./time";
 
 describe("times at a location", () => {
   it.each([
@@ -28,6 +29,11 @@ describe("times at a location", () => {
     expect(sameClock("Asia/Kolkata", "Asia/Dubai")).toBe(false);
     // They agree for a part of the year only.
     expect(sameClock("Europe/London", "Africa/Abidjan")).toBe(false);
+  });
+
+  it("names a zone as people do", () => {
+    expect(zoneName("Asia/Kolkata")).toBe("India Standard Time");
+    expect(zoneName("Asia/Kolkata", makeWords("hi", {}))).toBe("भारतीय मानक समय");
   });
 
   it("names the second day only if there is one", () => {

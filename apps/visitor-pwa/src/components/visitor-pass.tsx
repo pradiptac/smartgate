@@ -1,9 +1,21 @@
 "use client";
 
+import { Clock, UserRound, Download } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
-import { buttonLook, momentAt, PassCard, Problem, QrCode, visitTime } from "@gatepass/web-ui";
+import type { Text, Words } from "@gatepass/language";
+import { useWords } from "@gatepass/language/react";
+import {
+  buttonLook,
+  momentAt,
+  PassCard,
+  Problem,
+  QrCode,
+  visitTime,
+  PageLoading,
+  Note,
+} from "@gatepass/web-ui";
 
 import { api } from "./api";
 import { Fact, Facts, Place } from "./facts";
@@ -20,6 +32,8 @@ export function VisitorPass() {
 }
 
 function Opened({ token }: { token: string }) {
+  const words = useWords();
+  const { t } = words;
   const [opened, setOpened] = useState<Pass>();
   const [error, setError] = useState<Error | null>(null);
   const load = useCallback(async () => {
@@ -47,8 +61,8 @@ function Opened({ token }: { token: string }) {
   if (missing) return <WrongLink />;
   if (!opened) {
     return (
-      <PassCard issuer="GatePass" title="Visitor pass">
-        {error ? <Problem error={error} /> : <p role="status">Loading</p>}
+      <PassCard issuer="GatePass" title={t("Visitor pass")}>
+        {error ? <Problem error={error} /> : <PageLoading>{t("Loading")}</PageLoading>}
       </PassCard>
     );
   }
@@ -58,9 +72,9 @@ function Opened({ token }: { token: string }) {
       <PassCard
         issuer={tenant.name}
         strapColor={tenant.brand_color}
-        title="This pass is no longer valid"
+        title={t("This pass is no longer valid")}
       >
-        <p role="status">{over(opened)}</p>
+        <p role="status">{over(opened, words)}</p>
       </PassCard>
     );
   }
@@ -71,24 +85,25 @@ function Opened({ token }: { token: string }) {
       {pass.organization && <p className="-mt-5 mb-5 text-lg">{pass.organization}</p>}
       {/* A code that was loaded once can still be scanned without a connection. */}
       <Problem error={error} />
-      <p
-        role="status"
-        className={`rounded-lg border-l-4 px-4 py-3 ${alarming ? "border-strap bg-strap/20" : "border-green bg-green-soft"}`}
-      >
-        {say(opened.state, momentAt(pass.valid_from, zone))}
-      </p>
+      <Note role="status" tone={alarming ? "wait" : "good"}>
+        {say(opened.state, momentAt(pass.valid_from, zone, words), words)}
+      </Note>
       <QrCode
         text={window.location.origin + "/p#" + token}
-        label="The code to show at the gate"
+        label={t("The code to show at the gate")}
         className="-mx-4 mt-3 w-[calc(100%+2rem)] max-w-none"
       />
       <p className="text-center text-2xl font-semibold tabular-nums">{pass.number}</p>
       <p className="mt-1 text-center text-sm text-muted">
-        If the code can’t be scanned, make your screen brighter or read out this number.
+        {t("If the code can’t be scanned, make your screen brighter or read out this number.")}
       </p>
       <Facts>
-        <Fact name="Time">{visitTime(pass.scheduled_start, pass.scheduled_end, zone)}</Fact>
-        <Fact name="Person to meet">{pass.meeting_person}</Fact>
+        <Fact name={t("Time")} icon={Clock}>
+          {visitTime(pass.scheduled_start, pass.scheduled_end, zone, words)}
+        </Fact>
+        <Fact name={t("Person to meet")} icon={UserRound}>
+          {pass.meeting_person}
+        </Fact>
         <Place {...pass.location} />
       </Facts>
       <div className="mt-7 border-t border-line pt-6">
@@ -97,11 +112,14 @@ function Opened({ token }: { token: string }) {
           download
           className={buttonLook("quiet")}
         >
-          Save as PDF
+          <Download aria-hidden />
+          {t("Save as PDF")}
         </a>
         <p className="mt-3 text-sm text-muted">
-          This pass is for {pass.full_name} only. Whoever has the code can use it, so don’t post it
-          anywhere.
+          {t(
+            "This pass is for {name} only. Whoever has the code can use it, so don’t post it anywhere.",
+            { name: pass.full_name },
+          )}
         </p>
       </div>
     </PassCard>
@@ -131,38 +149,49 @@ function stayAwake() {
   };
 }
 
-const WrongLink = () => (
-  <PassCard issuer="GatePass" title="This pass does not exist">
-    <p>Open the whole link from the message that you got. It may have been cut off.</p>
-  </PassCard>
-);
+function WrongLink() {
+  const { t } = useWords();
+  return (
+    <PassCard issuer="GatePass" title={t("This pass does not exist")}>
+      <p>{t("Open the whole link from the message that you got. It may have been cut off.")}</p>
+    </PassCard>
+  );
+}
 
-function say(state: Pass["state"], from: string) {
+function say(state: Pass["state"], from: string, { t }: Words) {
   switch (state) {
     case "identity_required":
-      return "Go to reception first. The gate opens after they have checked your identity document.";
+      return t(
+        "Go to reception first. The gate opens after they have checked your identity document.",
+      );
     case "identity_rejected":
-      return "Reception could not accept your identity document. Go to reception when you arrive.";
+      return t(
+        "Reception could not accept your identity document. Go to reception when you arrive.",
+      );
     case "too_early":
-      return `This pass works from ${from}.`;
+      return t("This pass works from {time}.", { time: from });
     case "used":
-      return "You have come in with this pass. Show the same code when you leave.";
+      return t("You have come in with this pass. Show the same code when you leave.");
     default:
-      return "This pass is valid now. Show the code at the gate.";
+      return t("This pass is valid now. Show the code at the gate.");
   }
 }
 
-function over({ state, revoke_cause, tenant }: Pass) {
-  if (state === "expired") return "Its time is over.";
-  if (state === "left") return "You have left, so your visit is over. Thank you for coming.";
-  switch (revoke_cause) {
-    case "replaced":
-      return "A newer pass has replaced it. Open the link in the latest message.";
-    case "moved":
-      return "The visit was moved to another time. You get a new pass when that time is approved.";
-    case "cancelled":
-      return "The visit was cancelled.";
-    default:
-      return `It was withdrawn. Ask ${tenant.name} or the person you wanted to meet.`;
+const endings: Record<"replaced" | "moved" | "cancelled", Text> = {
+  replaced: "A newer pass has replaced it. Open the link in the latest message.",
+  moved: "The visit was moved to another time. You get a new pass when that time is approved.",
+  cancelled: "The visit was cancelled.",
+};
+
+function over({ state, revoke_cause, tenant }: Pass, { t }: Words) {
+  if (state === "expired") return t("Its time is over.");
+  if (state === "left") {
+    return t("You have left, so your visit is over. Thank you for coming.");
   }
+  if (revoke_cause === "replaced" || revoke_cause === "moved" || revoke_cause === "cancelled") {
+    return t(endings[revoke_cause]);
+  }
+  return t("It was withdrawn. Ask {organization} or the person you wanted to meet.", {
+    organization: tenant.name,
+  });
 }

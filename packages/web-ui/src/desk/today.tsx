@@ -1,12 +1,24 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { DoorOpen, CalendarClock, Hourglass, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
 import { unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Account, buttonLook, overdueFirst, Problem, Select, useCan, useMe } from "../index";
+import {
+  Account,
+  buttonLook,
+  overdueFirst,
+  Problem,
+  Select,
+  useCan,
+  useMe,
+  ListState,
+  Badge,
+  CountUp,
+} from "../index";
 
 import { InsideRow, LetOut } from "./inside";
 
@@ -43,7 +55,7 @@ export function Today({ scan = false, children }: { scan?: boolean; children?: R
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-4xl">Today</h1>
+        <h1 className="text-3xl">Today</h1>
         <div className="flex flex-wrap gap-3">
           {can("emergency.read") && (
             <Link href="/emergency" className={buttonLook("quiet")}>
@@ -77,14 +89,16 @@ export function Today({ scan = false, children }: { scan?: boolean; children?: R
         <Problem error={numbers.error ?? inside.error} />
       </div>
       {n && (
-        <ul className="mt-2 grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3">
+        <ul className="mt-2 grid gap-4 sm:grid-cols-3">
           <Count
+            icon={CalendarClock}
             value={n.expected}
             text={n.expected === 1 ? "person can still come" : "people can still come"}
             href="/visits?status=approved"
             note={n.identity_open > 0 ? `${n.identity_open} without an accepted document` : ""}
           />
           <Count
+            icon={Hourglass}
             value={n.unanswered}
             text={
               n.unanswered === 1 ? "request waits for an answer" : "requests wait for an answer"
@@ -92,6 +106,7 @@ export function Today({ scan = false, children }: { scan?: boolean; children?: R
             href="/visits?status=pending_approval"
           />
           <Count
+            icon={DoorOpen}
             value={n.inside}
             text={n.inside === 1 ? "visitor is inside" : "visitors are inside"}
             href="#inside"
@@ -101,16 +116,18 @@ export function Today({ scan = false, children }: { scan?: boolean; children?: R
       )}
       {children}
       {can("gate.event.read") && (
-        <section aria-labelledby="inside" className="mt-12">
-          <h2 id="inside" className="text-2xl">
+        <section aria-labelledby="inside" className="mt-10">
+          <h2 id="inside" className="text-xl">
             Inside now
           </h2>
-          <p role="status" className="mt-2 text-muted">
-            {inside.isPending && "Loading visitors"}
-            {inside.isSuccess && people.length === 0 && "No visitor is inside."}
-          </p>
+          <ListState
+            icon={DoorOpen}
+            className="mt-3"
+            loading={inside.isPending && "Loading visitors"}
+            empty={inside.isSuccess && people.length === 0 && "No visitor is inside."}
+          />
           {people.length > 0 && (
-            <ul className="mt-3 divide-y divide-line border-y border-line bg-card">
+            <ul className="rows mt-3">
               {people.map((person) => (
                 <InsideRow
                   key={person.visit_id}
@@ -127,29 +144,31 @@ export function Today({ scan = false, children }: { scan?: boolean; children?: R
 }
 
 function Count({
+  icon: Icon,
   value,
   text,
   href,
   note,
 }: {
+  icon: LucideIcon;
   value: number;
   text: string;
   href: string;
   note?: string;
 }) {
   return (
-    <li className="relative bg-card px-4 py-4 hover:bg-green-soft">
+    <li className="panel relative flex flex-col gap-3 transition-colors hover:border-green has-focus-visible:outline-3 has-focus-visible:outline-green">
+      <Icon aria-hidden className="absolute top-5 right-5 size-6 text-green sm:top-6 sm:right-6" />
       <Link
         href={href}
-        className="flex items-baseline gap-3 underline-offset-4 after:absolute after:inset-0 hover:underline"
+        className="outline-none after:absolute after:inset-0 max-sm:flex max-sm:items-baseline max-sm:gap-3 sm:block"
       >
-        <span className="text-4xl font-semibold tabular-nums">{value}</span> {text}
+        <span className="text-4xl font-semibold sm:block sm:text-5xl">
+          <CountUp value={value} />
+        </span>{" "}
+        <span className="sm:mt-1 sm:block">{text}</span>
       </Link>
-      {note && (
-        <p className="mt-2 w-fit rounded-md border border-strap bg-strap/20 px-2 py-0.5 text-sm font-semibold">
-          {note}
-        </p>
-      )}
+      {note && <Badge tone="wait">{note}</Badge>}
     </li>
   );
 }

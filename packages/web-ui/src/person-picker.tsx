@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { useWords } from "@gatepass/language/react";
+
 import { Button, Field, Problem } from "./controls";
 
 export interface Person {
@@ -28,6 +30,7 @@ export function PersonPicker({
   /** Must keep its identity between renders. */
   search: (text: string) => Promise<{ people: Person[]; more: boolean }>;
 }) {
+  const { t } = useWords();
   const [text, setText] = useState("");
   const [result, setResult] = useState<{ for: string; people: Person[]; more: boolean }>();
   const [error, setError] = useState<Error | null>(null);
@@ -61,7 +64,8 @@ export function PersonPicker({
             {value.detail && <span className="block text-sm text-muted">{value.detail}</span>}
           </p>
           <Button look="quiet" autoFocus onClick={() => onChange(undefined)}>
-            Change<span className="sr-only"> {label.toLowerCase()}</span>
+            {t("Change")}
+            <span className="sr-only"> {label.toLowerCase()}</span>
           </Button>
         </div>
       </div>
@@ -72,7 +76,7 @@ export function PersonPicker({
     <div>
       <Field
         label={label}
-        hint={hint ?? "Type at least three letters of the name."}
+        hint={hint ?? t("Type at least three letters of the name.")}
         type="search"
         autoComplete="off"
         value={text}
@@ -85,22 +89,22 @@ export function PersonPicker({
         <Problem error={error} />
       </div>
       <p role="status" className="text-sm text-muted">
-        {shown?.for === wanted && shown.people.length === 0 && "Nobody matches."}
-        {shown?.for === wanted && shown.more && "More people match. Type more of the name."}
+        {shown?.for === wanted && shown.people.length === 0 && t("Nobody matches.")}
+        {shown?.for === wanted && shown.more && t("More people match. Type more of the name.")}
         <span className="sr-only">
           {shown?.for === wanted &&
             shown.people.length > 0 &&
-            `${shown.people.length} found. Choose one below.`}
+            t("{number} found. Choose one below.", { number: shown.people.length })}
         </span>
       </p>
       {shown && shown.people.length > 0 && (
-        <ul className="mt-1 divide-y divide-line rounded-lg border border-line bg-card">
+        <ul className="mt-1 rows">
           {shown.people.map((person) => (
             <li key={person.id}>
               <button
                 type="button"
                 onClick={() => onChange(person)}
-                className="block min-h-11 w-full px-3 py-2 text-left hover:bg-green-soft"
+                className="block min-h-11 w-full px-3 py-2 text-left -outline-offset-3 hover:bg-green-soft/60"
               >
                 {person.full_name}
                 {person.detail && <span className="block text-sm text-muted">{person.detail}</span>}

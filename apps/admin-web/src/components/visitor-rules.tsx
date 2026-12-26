@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { ApiError, unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Checkbox, Field, Problem, useForm } from "@gatepass/web-ui";
+import { Button, Checkbox, Field, Problem, useForm, Saved } from "@gatepass/web-ui";
 
 /** What reception must ask for, and how long visitors' data is kept. */
 export function VisitorRules() {
@@ -29,13 +29,13 @@ export function VisitorRules() {
   });
   const problems = form.error instanceof ApiError ? form.error.fields : {};
   return (
-    <section aria-labelledby="visitor-rules" className="mt-14">
-      <h2 id="visitor-rules" className="text-2xl">
+    <section aria-labelledby="visitor-rules" className="mt-10">
+      <h2 id="visitor-rules" className="text-xl">
         Visitors
       </h2>
       <Problem error={rules.error} />
       {rules.data && (
-        <form noValidate onSubmit={form.onSubmit} className="mt-4 grid max-w-xl gap-5">
+        <form noValidate onSubmit={form.onSubmit} className="panel mt-4 grid max-w-2xl gap-5">
           <Problem error={form.error} />
           <Checkbox
             name="contact_required"
@@ -68,9 +68,7 @@ export function VisitorRules() {
             <Button type="submit" busy={form.busy}>
               Save rules
             </Button>
-            <p role="status" className="text-green">
-              {saved && "Rules saved."}
-            </p>
+            <Saved>{saved && "Rules saved."}</Saved>
           </div>
         </form>
       )}

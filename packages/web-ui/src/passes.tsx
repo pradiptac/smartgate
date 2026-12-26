@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { IdCard } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
@@ -9,6 +10,7 @@ import { useSession } from "@gatepass/api-client/react";
 import { Button, Problem, SearchField, Select } from "./controls";
 import { visitTime } from "@gatepass/visits";
 import { useFilters } from "./use-filters";
+import { ListState, Badge } from "./ui";
 
 type StaffPass = Schemas["StaffPass"];
 type IssuedPass = Schemas["IssuedPass"];
@@ -37,18 +39,16 @@ export const passWorks = ({ state }: StaffPass) =>
   !["used", "left", "expired", "revoked", "closed"].includes(state);
 
 export function PassState({ pass }: { pass: StaffPass }) {
-  const look =
+  const tone =
     pass.state === "ready" || pass.state === "used"
-      ? "border-green bg-green-soft text-green-dark"
+      ? "good"
       : pass.state === "identity_rejected"
-        ? "border-danger bg-danger-soft text-danger"
+        ? "bad"
         : passWorks(pass)
-          ? "border-strap bg-strap/20"
-          : "border-line bg-concrete text-muted";
+          ? "wait"
+          : "off";
   return (
-    <span className={`inline-block rounded-md border px-2 py-0.5 text-sm font-semibold ${look}`}>
-      {pass.revoke_cause ? causes[pass.revoke_cause] : states[pass.state]}
-    </span>
+    <Badge tone={tone}>{pass.revoke_cause ? causes[pass.revoke_cause] : states[pass.state]}</Badge>
   );
 }
 
@@ -104,20 +104,23 @@ export function IssuedPasses({
       <div className="mt-6">
         <Problem error={list.error} />
       </div>
-      <p role="status" className="text-muted">
-        {list.isLoading && "Loading passes"}
-        {list.isSuccess &&
+      <ListState
+        icon={IdCard}
+        loading={list.isLoading && "Loading passes"}
+        empty={
+          list.isSuccess &&
           passes.length === 0 &&
           (search || status
             ? "No pass matches. Try fewer filters."
-            : "No passes yet. An approved visit gives each visitor one.")}
-      </p>
+            : "No passes yet. An approved visit gives each visitor one.")
+        }
+      />
       {passes.length > 0 && (
-        <ul className="mt-2 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-2">
           {passes.map((pass) => (
             <li
               key={pass.id}
-              className={`relative flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 ${name ? "hover:bg-green-soft" : ""}`}
+              className={`relative flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 ${name ? "hover:bg-green-soft/60" : ""}`}
             >
               <p className="w-28 shrink-0 tabular-nums">{pass.number}</p>
               <div className="min-w-0 flex-1 basis-56">

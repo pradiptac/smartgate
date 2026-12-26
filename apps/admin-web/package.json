@@ -14,6 +14,7 @@
     "@gatepass/web-ui": "workspace:*",
     "@hookform/resolvers": "^7.0.29",
     "@tanstack/react-query": "catalog:",
+    "lucide-react": "^1.96.0",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

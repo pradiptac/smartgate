@@ -1,6 +1,6 @@
 // Shows a page of our own when there is no connection. It keeps that page and its style
 // sheet, and nothing else: no pass, no visit, no document and no answer of the server.
-const cacheName = "offline-1";
+const cacheName = "offline-2";
 const page = "/offline.html";
 
 self.addEventListener("install", (event) => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { ApiError, type Schemas } from "@gatepass/api-client";
+import { useWords } from "@gatepass/language/react";
 import {
   fromInstant,
   readTimes,
@@ -8,28 +9,26 @@ import {
   todayAt,
   visitStates,
   visitTime,
+  zoneName,
 } from "@gatepass/visits";
 
 import { Button, Field, Problem } from "./controls";
+import { Badge, Note, type Tone } from "./ui";
 import { useForm } from "./use-action";
 
 type Booking = Schemas["Booking"];
 
 export function VisitState({ status }: { status: Schemas["BookingStatus"] }) {
-  const look = {
-    pending_approval: "border-strap bg-strap/20",
-    approved: "border-green bg-green-soft text-green-dark",
-    completed: "border-green bg-green-soft text-green-dark",
-    rejected: "border-danger bg-danger-soft text-danger",
-    cancelled: "border-line bg-concrete text-muted",
-    expired: "border-line bg-concrete text-muted",
-    no_show: "border-line bg-concrete text-muted",
-  }[status];
-  return (
-    <span className={`inline-block rounded-md border px-2 py-0.5 text-sm font-semibold ${look}`}>
-      {visitStates[status]}
-    </span>
-  );
+  const tone = {
+    pending_approval: "wait",
+    approved: "good",
+    completed: "off",
+    rejected: "bad",
+    cancelled: "off",
+    expired: "off",
+    no_show: "off",
+  } satisfies Record<typeof status, Tone>;
+  return <Badge tone={tone[status]}>{visitStates[status]}</Badge>;
 }
 
 /** What a request asks for, if the visit was approved or requested for another time before. */
@@ -37,11 +36,11 @@ export function MovedFrom({ visit }: { visit: Booking }) {
   const moved = visit.request?.moved;
   if (!moved) return null;
   return (
-    <p className="rounded-lg border-l-4 border-strap bg-strap/15 px-3 py-2">
+    <Note tone="wait">
       {moved.by === "visitor" ? "The visitor" : "Reception"} asks to move it from{" "}
       {visitTime(moved.from_start, moved.from_end, visit.location.timezone)}
       {moved.reason && `: ${moved.reason}`}
-    </p>
+    </Note>
   );
 }
 
@@ -60,15 +59,17 @@ export function TimeFields({
   zone?: string;
   error: Error | null;
 }) {
+  const words = useWords();
+  const { t } = words;
   const problems = problemsOf(error);
   const from = start && zone ? fromInstant(start, zone) : undefined;
   const to = end && zone ? fromInstant(end, zone) : undefined;
   const elsewhere = zone && !sameClock(zone, Intl.DateTimeFormat().resolvedOptions().timeZone);
   return (
     <fieldset className="grid gap-5">
-      <legend className="sr-only">Time of the visit</legend>
+      <legend className="sr-only">{t("Time of the visit")}</legend>
       <Field
-        label="Day"
+        label={t("Day")}
         name="day"
         type="date"
         min={todayAt(zone ?? "UTC")}
@@ -76,9 +77,9 @@ export function TimeFields({
         problem={problems.scheduled_start}
       />
       <div className="grid grid-cols-2 gap-4">
-        <Field label="From" name="from" type="time" defaultValue={from?.time} />
+        <Field label={t("From")} name="from" type="time" defaultValue={from?.time} />
         <Field
-          label="Until"
+          label={t("Until")}
           name="until"
           type="time"
           defaultValue={to?.time}
@@ -87,7 +88,9 @@ export function TimeFields({
       </div>
       {elsewhere && (
         <p className="-mt-3 text-sm text-muted">
-          These are times at the location ({zone.replaceAll("_", " ")}), not where you are.
+          {t("These are times at the location ({zone}), not where you are.", {
+            zone: zoneName(zone, words),
+          })}
         </p>
       )}
     </fieldset>
@@ -104,6 +107,7 @@ export function MoveForm({
   note: string;
   send: (body: Schemas["Reschedule"]) => Promise<void>;
 }) {
+  const { t } = useWords();
   const zone = visit.location.timezone;
   const form = useForm(async (values) => {
     await send({ ...readTimes(values, zone), reason: values.reason || null });
@@ -119,7 +123,7 @@ export function MoveForm({
         error={form.error}
       />
       <Field
-        label="Reason (optional)"
+        label={t("Reason (optional)")}
         name="reason"
         maxLength={300}
         autoComplete="off"
@@ -127,7 +131,7 @@ export function MoveForm({
       />
       <div>
         <Button type="submit" busy={form.busy}>
-          Move visit
+          {t("Move visit")}
         </Button>
       </div>
     </form>

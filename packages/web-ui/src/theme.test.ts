@@ -37,6 +37,15 @@ test.each([
   [colors.green, colors.concrete],
   [colors.danger, colors.card],
   [colors.ink, colors.dangerSoft],
+  [colors.danger, colors.dangerSoft],
+  [colors.ink, colors.strapSoft],
+  [colors.greenDark, colors.greenSoft],
+  [colors.card, colors.greenDark],
 ])("%s on %s is readable", (text, background) => {
   expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
+});
+
+test("the outline of a field stands out from the field and from the page", () => {
+  expect(contrast(colors.edge, colors.card)).toBeGreaterThanOrEqual(3);
+  expect(contrast(colors.edge, colors.concrete)).toBeGreaterThanOrEqual(3);
 });

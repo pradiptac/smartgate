@@ -1,11 +1,21 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileText } from "lucide-react";
 import { useState } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Dialog, documentNames, Problem, sendFile, UploadForm, useCan } from "../index";
+import {
+  Button,
+  Dialog,
+  documentNames,
+  Problem,
+  sendFile,
+  UploadForm,
+  useCan,
+  ListState,
+} from "../index";
 
 import { day } from "./labels";
 import { Review } from "./review";
@@ -39,9 +49,9 @@ export function Documents({ visitor }: { visitor: Schemas["Visitor"] }) {
     ]);
   };
   return (
-    <section aria-labelledby="documents" className="mt-14">
+    <section aria-labelledby="documents" className="mt-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id="documents" className="text-2xl">
+        <h2 id="documents" className="text-xl">
           Identity documents
         </h2>
         {mayUpload && (
@@ -51,12 +61,14 @@ export function Documents({ visitor }: { visitor: Schemas["Visitor"] }) {
         )}
       </div>
       <Problem error={list.error} />
-      <p role="status" className="mt-2 text-muted">
-        {list.isPending && "Loading documents"}
-        {list.isSuccess && groups.length === 0 && "No documents yet."}
-      </p>
+      <ListState
+        icon={FileText}
+        className="mt-3"
+        loading={list.isPending && "Loading documents"}
+        empty={list.isSuccess && groups.length === 0 && "No documents yet."}
+      />
       {groups.length > 0 && (
-        <ul className="mt-3 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-3">
           {groups.map(([newest, ...earlier]) => (
             <li key={newest!.group_id} className="px-4 py-4">
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -78,7 +90,7 @@ export function Documents({ visitor }: { visitor: Schemas["Visitor"] }) {
                   <summary className="min-h-11 cursor-pointer py-2.5 text-green">
                     Earlier versions ({earlier.length})
                   </summary>
-                  <ul className="grid gap-3 border-l-4 border-line pl-4">
+                  <ul className="grid gap-3 border-l-2 border-line pl-4">
                     {earlier.map((version) => (
                       <li
                         key={version.id}

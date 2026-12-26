@@ -64,6 +64,15 @@ export async function expectAccessible(page: Page) {
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(", ")}`)).toEqual([]);
 }
 
+/** Finds words that were left in English, apart from names. */
+export async function expectHindi(page: Page, names: string[] = []) {
+  const text = await page.locator("body").evaluate((body: HTMLElement) => body.innerText);
+  const known = ["English", "GatePass", "PDF", "JPEG", "PNG", "MB", "SMS", "am", "pm"];
+  const rest = names.reduce((left, name) => left.replaceAll(name, ""), text);
+  const words = rest.match(/[A-Za-z]{2,}/g) ?? [];
+  expect(words.filter((word) => !known.includes(word))).toEqual([]);
+}
+
 /** How many screenshots a test took. In Safari, each one adds an empty style, which is blocked. */
 const screenshots = new WeakMap<Page, number>();
 

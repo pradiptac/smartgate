@@ -11,9 +11,11 @@ import {
 
 import { ApiError } from "@gatepass/api-client";
 import { colors } from "@gatepass/design-tokens";
+import { useWords } from "@gatepass/language/react";
 
 /** Runs one thing at a time and remembers why the last one failed. */
 export function useAction<Input extends unknown[]>(work: (...input: Input) => Promise<void>) {
+  const { tell } = useWords();
   const running = useRef(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export function useAction<Input extends unknown[]>(work: (...input: Input) => Pr
       const message =
         error instanceof ApiError ? error.message : "Something went wrong. Try again in a minute.";
       setProblem(message);
-      AccessibilityInfo.announceForAccessibility(message);
+      AccessibilityInfo.announceForAccessibility(tell(message));
     } finally {
       running.current = false;
       setBusy(false);
@@ -49,11 +51,12 @@ export const reason = (error: Error | null) =>
   error && (error instanceof ApiError ? error.message : "Something went wrong. Try again.");
 
 export function Problem({ message }: { message: string | null }) {
+  const { tell } = useWords();
   if (!message) return null;
   return (
     <View style={styles.problem}>
       <Text selectable style={styles.body}>
-        {message}
+        {tell(message)}
       </Text>
     </View>
   );
@@ -62,9 +65,11 @@ export function Problem({ message }: { message: string | null }) {
 export function Field({
   label,
   hint,
-  problem,
+  problem: found,
   ...props
 }: TextInputProps & { label: string; hint?: string; problem?: string }) {
+  const { tell } = useWords();
+  const problem = found && tell(found);
   return (
     <View>
       <Text style={styles.label}>{label}</Text>

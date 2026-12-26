@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 
@@ -18,6 +17,8 @@ import {
   todayAt,
   useForm,
   type Person,
+  BackLink,
+  choice,
 } from "../index";
 
 /** Books a registered visitor: somebody at the desk, or somebody who called. */
@@ -109,26 +110,18 @@ export function StartVisit({ visitorId }: { visitorId: string }) {
   const problems = form.error instanceof ApiError ? form.error.fields : {};
   return (
     <>
-      <Link
-        href={`/visitors/${visitorId}`}
-        className="inline-flex min-h-11 items-center text-green underline"
-      >
-        Back to the visitor
-      </Link>
-      <h1 className="mt-1 mb-8 text-4xl">
+      <BackLink href={`/visitors/${visitorId}`}>Back to the visitor</BackLink>
+      <h1 className="mt-1 mb-8 text-3xl">
         {visitor.data ? `A visit of ${visitor.data.full_name}` : "Start a visit"}
       </h1>
       <Problem error={visitor.error ?? locations.error} />
       {locations.data && (
-        <form noValidate onSubmit={form.onSubmit} className="grid max-w-xl gap-5">
+        <form noValidate onSubmit={form.onSubmit} className="panel grid max-w-2xl gap-5">
           <Problem error={form.error} />
           <fieldset className="flex flex-wrap gap-2">
             <legend className="mb-1.5 font-semibold">When</legend>
             {(["now", "later"] as const).map((option) => (
-              <label
-                key={option}
-                className="flex min-h-11 items-center gap-2 rounded-lg border border-muted bg-card px-3 has-checked:border-green has-checked:bg-green-soft has-focus-visible:outline-3 has-focus-visible:outline-green"
-              >
+              <label key={option} className={choice}>
                 <input
                   type="radio"
                   name="when"

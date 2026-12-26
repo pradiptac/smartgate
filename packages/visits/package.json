@@ -10,7 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@gatepass/api-client": "workspace:*"
+    "@gatepass/api-client": "workspace:*",
+    "@gatepass/language": "workspace:*"
   },
   "devDependencies": {
     "typescript": "catalog:",

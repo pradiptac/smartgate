@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Gate devices, GatePass administratio
 export default function Page() {
   return (
     <>
-      <h1 className="text-4xl">Gate devices</h1>
+      <h1 className="text-3xl">Gate devices</h1>
       <GateDevices />
     </>
   );

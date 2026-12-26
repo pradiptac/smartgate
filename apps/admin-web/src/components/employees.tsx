@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { Users } from "lucide-react";
 import Link from "next/link";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
@@ -13,6 +14,9 @@ import {
   Select,
   useCan,
   useFilters,
+  ListState,
+  Portrait,
+  Badge,
 } from "@gatepass/web-ui";
 
 import { useUnits } from "./units";
@@ -43,7 +47,7 @@ export function Employees() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-4xl">Employees</h1>
+        <h1 className="text-3xl">Employees</h1>
         {can("employee.create") && (
           <div className="flex flex-wrap gap-3">
             <Link href="/employees/import" className={buttonLook("quiet")}>
@@ -99,16 +103,17 @@ export function Employees() {
       <div className="mt-6">
         <Problem error={list.error} />
       </div>
-      <p role="status" className="text-muted">
-        {list.isPending && "Loading employees"}
-        {list.isSuccess &&
+      <ListState
+        icon={Users}
+        loading={list.isPending && "Loading employees"}
+        empty={
+          list.isSuccess &&
           people.length === 0 &&
-          (filtered
-            ? "Nobody matches. Try fewer filters."
-            : "Nobody yet. Add your first employee.")}
-      </p>
+          (filtered ? "Nobody matches. Try fewer filters." : "Nobody yet. Add your first employee.")
+        }
+      />
       {people.length > 0 && (
-        <ul className="mt-2 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-2">
           {people.map((person) => (
             <Person key={person.id} person={person} />
           ))}
@@ -142,19 +147,28 @@ export function standing(person: Schemas["Employee"]) {
 function Person({ person }: { person: Schemas["Employee"] }) {
   const place = [person.designation, person.department_name ?? person.company_name];
   return (
-    <li className="relative grid gap-x-6 px-4 py-3 hover:bg-green-soft sm:grid-cols-[3fr_3fr_2fr] sm:items-center">
-      <div>
-        <Link
-          href={`/employees/${person.id}`}
-          // The link covers the row, so that all of it can be clicked.
-          className="font-semibold underline-offset-4 after:absolute after:inset-0 hover:underline"
-        >
-          {person.full_name}
-        </Link>
-        <p className="text-sm text-muted">{place.filter(Boolean).join(", ")}</p>
+    <li className="relative grid gap-x-6 gap-y-1 px-4 py-3 hover:bg-green-soft/60 sm:grid-cols-[3fr_3fr_2fr] sm:items-center">
+      <div className="flex items-center gap-4">
+        <Portrait visitor={person} round className="size-10 text-sm" />
+        <div className="min-w-0">
+          <Link
+            href={`/employees/${person.id}`}
+            // The link covers the row, so that all of it can be clicked.
+            className="font-semibold underline-offset-4 after:absolute after:inset-0 hover:underline"
+          >
+            {person.full_name}
+          </Link>
+          <p className="text-sm text-muted">{place.filter(Boolean).join(", ")}</p>
+        </div>
       </div>
-      <p className="text-sm break-words text-muted">{person.work_email ?? person.work_mobile}</p>
-      <p className="text-sm">{standing(person)}</p>
+      <p className="text-sm break-words text-muted max-sm:pl-14">
+        {person.work_email ?? person.work_mobile}
+      </p>
+      {standing(person) && (
+        <div className="max-sm:pl-14 sm:justify-self-end">
+          <Badge tone={person.status === "active" ? "wait" : "off"}>{standing(person)}</Badge>
+        </div>
+      )}
     </li>
   );
 }

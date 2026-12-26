@@ -2,7 +2,7 @@
 body {
   margin: 0;
   padding: 4rem 1rem;
-  background: #e8eceb;
+  background: #f1f5f4;
   color: #16262b;
   font:
     1rem/1.5 system-ui,
@@ -12,7 +12,7 @@ main {
   max-width: 24rem;
   margin: auto;
   padding: 1rem 1.5rem 1.5rem;
-  border: 1px solid #b9c4c4;
+  border: 1px solid #d3dcda;
   border-top: 0.5rem solid #f5b400;
   border-radius: 1rem;
   background: #fff;
@@ -20,4 +20,12 @@ main {
 h1 {
   font-size: 1.875rem;
   line-height: 1.2;
+}
+section {
+  margin-top: 1.5rem;
+  border-top: 1px solid #d3dcda;
+}
+h2 {
+  font-size: 1.5rem;
+  line-height: 1.4;
 }

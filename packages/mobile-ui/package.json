@@ -10,6 +10,7 @@
   "dependencies": {
     "@gatepass/api-client": "workspace:*",
     "@gatepass/design-tokens": "workspace:*",
+    "@gatepass/language": "workspace:*",
     "@gatepass/visits": "workspace:*"
   },
   "peerDependencies": {

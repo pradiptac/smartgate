@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
+import type { Text } from "@gatepass/language";
+import { useWords } from "@gatepass/language/react";
 import {
   Button,
   DocumentFields,
@@ -21,6 +23,8 @@ import {
   visitTime,
   type ChosenDocument,
   type Person,
+  Steps,
+  PageLoading,
 } from "@gatepass/web-ui";
 
 import { api } from "./api";
@@ -38,6 +42,7 @@ interface Visit {
 
 /** Books a visit: a verified contact, then whom and when, then who comes. */
 export function BookVisit({ tenant }: { tenant: Tenant }) {
+  const { t } = useWords();
   const [contact, setContact] = useState<VerifiedContact>();
   const [visit, setVisit] = useState<Visit>();
   const [changing, setChanging] = useState(false);
@@ -45,7 +50,11 @@ export function BookVisit({ tenant }: { tenant: Tenant }) {
   if (!contact) return <ContactVerification tenant={tenant} onVerified={setContact} />;
   const first = !visit || changing;
   return (
-    <PassCard {...card} title={first ? "Whom do you want to meet?" : "Who is coming?"}>
+    <PassCard
+      {...card}
+      steps={<Steps at={first ? 2 : 3} of={3} />}
+      title={t(first ? "Whom do you want to meet?" : "Who is coming?")}
+    >
       {first && (
         <VisitStep
           tenant={tenant}
@@ -86,6 +95,7 @@ function VisitStep({
   visit?: Visit;
   onDone: (visit: Visit) => void;
 }) {
+  const { t } = useWords();
   const [choices, setChoices] = useState<Choices>();
   const [failed, setFailed] = useState<Error | null>(null);
   const [chosen, setChosen] = useState(visit?.location.id ?? "");
@@ -119,7 +129,7 @@ function VisitStep({
     [tenant.slug, location?.id],
   );
   const form = useForm(async (values) => {
-    const missing: Record<string, string> = {};
+    const missing: Record<string, Text> = {};
     if (!location) missing.location_id = "Choose where you want to go.";
     if (!host) missing.host = "Choose the person from the list.";
     if (!values.purpose) missing.purpose = "Say what the visit is about.";
@@ -142,17 +152,23 @@ function VisitStep({
   });
   const problems = form.error instanceof ApiError ? form.error.fields : {};
   if (!choices) {
-    return failed ? <Problem error={failed} /> : <p role="status">Loading</p>;
+    return failed ? <Problem error={failed} /> : <PageLoading>{t("Loading")}</PageLoading>;
   }
   if (choices.locations.length === 0) {
-    return <p>{tenant.name} has no location that takes visitors at the moment.</p>;
+    return (
+      <p>
+        {t("{organization} has no location that takes visitors at the moment.", {
+          organization: tenant.name,
+        })}
+      </p>
+    );
   }
   return (
     <form noValidate onSubmit={form.onSubmit} className="grid gap-5">
       <Problem error={form.error} />
       {!only && (
         <Select
-          label="Location"
+          label={t("Location")}
           value={chosen}
           onChange={(event) => {
             setChosen(event.target.value);
@@ -160,7 +176,7 @@ function VisitStep({
           }}
           problem={problems.location_id}
         >
-          <option value="">Choose one</option>
+          <option value="">{t("Choose one")}</option>
           {choices.locations.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}
@@ -171,7 +187,7 @@ function VisitStep({
       {location && (
         <PersonPicker
           key={path.tenantSlug + location.id}
-          label="Person to meet"
+          label={t("Person to meet")}
           value={host}
           onChange={setHost}
           search={search}
@@ -185,8 +201,8 @@ function VisitStep({
         error={form.error}
       />
       {choices.categories.length > 0 && (
-        <Select label="Type of visit" name="category" defaultValue={visit?.category?.id ?? ""}>
-          <option value="">General visit</option>
+        <Select label={t("Type of visit")} name="category" defaultValue={visit?.category?.id ?? ""}>
+          <option value="">{t("General visit")}</option>
           {choices.categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -195,15 +211,15 @@ function VisitStep({
         </Select>
       )}
       <Field
-        label="Purpose"
-        hint="For example: interview, delivery or a meeting about an order."
+        label={t("Purpose")}
+        hint={t("For example: interview, delivery or a meeting about an order.")}
         name="purpose"
         maxLength={200}
         autoComplete="off"
         defaultValue={visit?.purpose}
         problem={problems.purpose}
       />
-      <Button type="submit">Continue</Button>
+      <Button type="submit">{t("Continue")}</Button>
     </form>
   );
 }
@@ -222,6 +238,8 @@ function PeopleStep({
   onUnverified: () => void;
 }) {
   const router = useRouter();
+  const words = useWords();
+  const { t, tell } = words;
   const element = useRef<HTMLFormElement>(null);
   const [companions, setCompanions] = useState<number[]>([]);
   const [share, setShare] = useState<number>();
@@ -259,7 +277,7 @@ function PeopleStep({
   };
 
   const form = useForm(async (values) => {
-    const problems: Record<string, string> = {};
+    const problems: Record<string, Text> = {};
     if (!values.full_name) problems.full_name = "Enter your name.";
     const names = companions.map((n) => values[`companion-${n}`] ?? "");
     if (names.some((name) => !name)) {
@@ -310,66 +328,76 @@ function PeopleStep({
   const unverified = form.error instanceof ApiError && form.error.code === "CONTACT_NOT_VERIFIED";
   return (
     <form ref={element} noValidate onSubmit={form.onSubmit} className="grid gap-5">
-      <div className="rounded-lg bg-concrete px-4 py-3">
+      <div className="rounded-xl border border-line bg-concrete px-4 py-3">
         <p className="font-semibold">{visit.host.full_name}</p>
-        <p>{visitTime(visit.scheduled_start, visit.scheduled_end, visit.location.timezone)}</p>
+        <p>
+          {visitTime(visit.scheduled_start, visit.scheduled_end, visit.location.timezone, words)}
+        </p>
         <p className="text-muted">{visit.location.name}</p>
         <button
           type="button"
           onClick={onChange}
           className="mt-1 min-h-11 font-semibold text-green underline"
         >
-          Change the visit
+          {t("Change the visit")}
         </button>
       </div>
       <Problem error={form.error} />
       {elsewhere.length > 0 && (
-        <p className="text-danger">{elsewhere.join(" ")} Use “Change the visit” to correct it.</p>
+        <p className="text-danger">
+          {elsewhere.map(tell).join(" ")} {t("Use “Change the visit” to correct it.")}
+        </p>
       )}
       {unverified && (
         <Button look="quiet" onClick={onUnverified}>
-          Verify your contact again
+          {t("Verify your contact again")}
         </Button>
       )}
       <Field
-        label="Your full name"
+        label={t("Your full name")}
         name="full_name"
         autoComplete="name"
         problem={problems.full_name}
       />
       <Field
-        label="Organization (optional)"
+        label={t("Organization (optional)")}
         name="organization"
         autoComplete="organization"
         problem={problems.organization}
       />
       {companions.map((n, i) => (
         <div key={n} className="grid gap-2">
-          <Field label={`Person ${i + 2}`} name={`companion-${n}`} autoComplete="off" autoFocus />
+          <Field
+            label={t("Person {number}", { number: i + 2 })}
+            name={`companion-${n}`}
+            autoComplete="off"
+            autoFocus
+          />
           <button
             type="button"
             onClick={() => setCompanions(companions.filter((other) => other !== n))}
             className="min-h-11 justify-self-start text-green underline"
           >
-            Remove person {i + 2}
+            {t("Remove person {number}", { number: i + 2 })}
           </button>
         </div>
       ))}
-      {problems.companions && <p className="text-sm text-danger">{problems.companions}</p>}
+      {problems.companions && <p className="text-sm text-danger">{tell(problems.companions)}</p>}
       {companions.length < 10 && (
         <Button
           look="quiet"
           onClick={() => setCompanions([...companions, (companions.at(-1) ?? 0) + 1])}
         >
-          Add someone who comes along
+          {t("Add someone who comes along")}
         </Button>
       )}
       {needsDocument && (
         <fieldset className="grid gap-5 border-t border-line pt-5">
-          <legend className="sr-only">Your identity document</legend>
+          <legend className="sr-only">{t("Your identity document")}</legend>
           <p>
-            Reception checks your identity document before you enter. {visit.host.full_name} can’t
-            see it.
+            {t("Reception checks your identity document before you enter. {name} can’t see it.", {
+              name: visit.host.full_name,
+            })}
           </p>
           <DocumentFields problems={fileProblems} />
         </fieldset>
@@ -383,7 +411,7 @@ function PeopleStep({
       )}
       <UploadProgress share={share} />
       <Button type="submit" busy={form.busy}>
-        Request visit
+        {t("Request visit")}
       </Button>
     </form>
   );

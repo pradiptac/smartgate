@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 
 import { ApiError, unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
+import type { Text } from "@gatepass/language";
 
 /**
  * The gates of the signed-in person, and what this phone may do there. It asks all the time,
@@ -65,7 +66,7 @@ export function useInsideChanged() {
 }
 
 /** Why nobody can be checked now, if that is so. Every decision needs the server. */
-export function useOutage() {
+export function useOutage(): Text | undefined {
   const { isConnected } = useNetworkState();
   const { error } = useStations();
   if (isConnected === false) return "This phone has no connection.";

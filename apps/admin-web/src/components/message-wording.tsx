@@ -1,12 +1,21 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useState } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Dialog, Field, Problem, TextArea, useAction, useForm } from "@gatepass/web-ui";
+import {
+  Button,
+  Dialog,
+  Field,
+  Problem,
+  TextArea,
+  useAction,
+  useForm,
+  PageLoading,
+  BackLink,
+} from "@gatepass/web-ui";
 
 import { filled, messageNames } from "./message-words";
 
@@ -25,29 +34,25 @@ export function MessageWording() {
   });
   return (
     <>
-      <p>
-        <Link href="/messages" className="text-green underline underline-offset-4">
-          Messages
-        </Link>
-      </p>
-      <h1 className="mt-2 text-4xl">What messages say</h1>
+      <BackLink href="/messages">Messages</BackLink>
+      <h1 className="mt-1 text-3xl">What messages say</h1>
       <p className="mt-3 max-w-prose text-muted">
         GatePass adds the time, the place, any remark and the links by itself. Verification codes
         and password links always have the same text.
       </p>
       <div className="mt-6">
         <Problem error={list.error} />
-        {list.isPending && <p className="text-muted">Loading messages</p>}
+        {list.isPending && <PageLoading>Loading messages</PageLoading>}
       </div>
       {(["visitor", "employee"] as const).map((audience) => {
         const wordings = list.data?.items.filter((one) => one.audience === audience) ?? [];
         if (wordings.length === 0) return null;
         return (
           <section key={audience} aria-labelledby={audience} className="mt-10">
-            <h2 id={audience} className="text-2xl">
+            <h2 id={audience} className="text-xl">
               {audience === "visitor" ? "To visitors" : "To employees"}
             </h2>
-            <ul className="mt-3 divide-y divide-line border-y border-line bg-card">
+            <ul className="rows mt-3">
               {wordings.map((wording) => (
                 <li
                   key={wording.key}
@@ -140,7 +145,7 @@ function Editor({
           onChange={(event) => setText(event.target.value)}
           problem={problems.text}
         />
-        <div className="rounded-lg border-l-4 border-strap bg-concrete px-4 py-3">
+        <div className="rounded-xl border border-line bg-concrete px-4 py-3">
           <p className="text-sm text-muted">For example</p>
           {channel === "email" && <p className="font-semibold break-words">{filled(subject)}</p>}
           <p className="break-words">{filled(text)}</p>

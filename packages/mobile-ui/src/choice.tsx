@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@gatepass/design-tokens";
+import { useWords } from "@gatepass/language/react";
 
 import { styles as shared } from "./controls";
 
@@ -20,6 +21,7 @@ export function Choice<Value extends string>({
   onChange: (value: Value) => void;
   problem?: string;
 }) {
+  const { tell } = useWords();
   return (
     <View style={styles.group}>
       {!hideLabel && <Text style={shared.label}>{label}</Text>}
@@ -40,7 +42,7 @@ export function Choice<Value extends string>({
           );
         })}
       </View>
-      {problem && <Text style={shared.fault}>{problem}</Text>}
+      {problem && <Text style={shared.fault}>{tell(problem)}</Text>}
     </View>
   );
 }

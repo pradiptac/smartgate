@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BadgeCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,13 +19,16 @@ import {
   useCan,
   useForm,
   useMe,
+  PageLoading,
+  Note,
+  Portrait,
 } from "../index";
 
 import { day } from "./labels";
 import { Documents } from "./documents";
 import { TakePhoto } from "./photo";
 import { Back, EditDetails } from "./visitor-form";
-import { Portrait } from "./visitors";
+
 import { VisitsOf } from "./visits";
 
 type Window = "details" | "photo" | "delete" | Schemas["ContactType"];
@@ -57,10 +61,10 @@ export function Visitor({ id }: { id: string }) {
     <>
       <Back />
       <Problem error={query.error} />
-      {query.isPending && <p className="text-muted">Loading</p>}
+      {query.isPending && <PageLoading />}
       {visitor && (
         <>
-          <div className="mt-2 flex flex-wrap items-start gap-x-8 gap-y-6">
+          <div className="panel mt-2 flex flex-wrap items-start gap-x-8 gap-y-6">
             <div className="grid gap-3">
               <Portrait visitor={visitor} className="size-40 text-4xl" />
               {mayChange && (
@@ -70,20 +74,21 @@ export function Visitor({ id }: { id: string }) {
               )}
             </div>
             <div className="min-w-0 flex-1 basis-72">
-              <h1 className="text-4xl break-words">{visitor.full_name}</h1>
+              <h1 className="text-3xl break-words">{visitor.full_name}</h1>
               {visitor.organization && <p className="mt-2 text-lg">{visitor.organization}</p>}
               <p className="mt-1 text-muted">
                 Registered on {day(visitor.created_at)}
                 {visitor.location_name && ` at ${visitor.location_name}`}
               </p>
               {visitor.restriction && (
-                <p
-                  className={`mt-4 max-w-xl rounded-lg border-l-4 px-4 py-3 ${visitor.restriction === "blocked" ? "border-danger bg-danger-soft" : "border-strap bg-strap/20"}`}
+                <Note
+                  tone={visitor.restriction === "blocked" ? "bad" : "wait"}
+                  className="mt-4 max-w-xl"
                 >
                   {visitor.restriction === "blocked"
                     ? "This person is on the restriction list. They can't book or come in. An administrator can say why."
                     : "Call a supervisor before you let this person in. An administrator can say why."}
-                </p>
+                </Note>
               )}
               <dl className="mt-6 grid max-w-xl gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
                 {(["mobile", "email"] as const).map((type) => (
@@ -122,8 +127,8 @@ export function Visitor({ id }: { id: string }) {
           {can("booking.read") && <VisitsOf visitorId={id} />}
           {can("visitor.document.read") && <Documents visitor={visitor} />}
           {can("visitor.restrict") && (
-            <section aria-labelledby="restrictions" className="mt-14">
-              <h2 id="restrictions" className="text-2xl">
+            <section aria-labelledby="restrictions" className="mt-10">
+              <h2 id="restrictions" className="text-xl">
                 Restrictions
               </h2>
               <Restrictions visitor={visitor} />
@@ -131,7 +136,7 @@ export function Visitor({ id }: { id: string }) {
           )}
           {can("visitor.delete") && (
             <section aria-labelledby="delete" className="mt-14 max-w-xl">
-              <h2 id="delete" className="text-2xl">
+              <h2 id="delete" className="text-xl">
                 Delete the details
               </h2>
               <p className="mt-3 text-muted">
@@ -193,7 +198,10 @@ function Contact({
           <>
             <span className="break-all">{contact.value}</span>
             {contact.verified_at ? (
-              <span className="text-green">Verified on {day(contact.verified_at)}</span>
+              <span className="flex items-center gap-1.5 text-green">
+                <BadgeCheck aria-hidden className="size-4.5" />
+                Verified on {day(contact.verified_at)}
+              </span>
             ) : (
               <span className="text-muted">
                 Not verified
@@ -235,7 +243,7 @@ function DeleteDetails({ visitorId, onCancel }: { visitorId: string; onCancel: (
         the reports, but no longer say who came.
       </p>
       <div className="flex flex-wrap gap-3">
-        <Button busy={action.busy} onClick={() => void action.run()}>
+        <Button look="danger" busy={action.busy} onClick={() => void action.run()}>
           Delete details
         </Button>
         <Button look="quiet" onClick={onCancel}>
