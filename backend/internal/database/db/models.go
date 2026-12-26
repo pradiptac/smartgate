@@ -162,6 +162,17 @@ type Company struct {
 	UpdatedAt time.Time
 }
 
+type CompanySignIn struct {
+	ID                     uuid.UUID
+	TenantID               uuid.UUID
+	Provider               string
+	Directory              string
+	ClientID               string
+	ClientSecretCiphertext []byte
+	CreatedAt              time.Time
+	UpdatedAt              time.Time
+}
+
 type ConsentRecord struct {
 	ID            uuid.UUID
 	TenantID      uuid.UUID

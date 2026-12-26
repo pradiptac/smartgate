@@ -100,6 +100,15 @@ func TestTenantCannotReachAnotherTenantInAnyTable(t *testing.T) {
 			if name == "worker" && table == "outbox_events" {
 				continue
 			}
+			// The worker does not reach the secrets of company sign-in at all.
+			if name == "worker" && table == "company_sign_in" {
+				var reachable bool
+				testkit.Must(t, d.Owner.QueryRow(ctx, "SELECT has_table_privilege('gatepass_worker', $1, 'SELECT, INSERT, UPDATE, DELETE')", table).Scan(&reachable))
+				if reachable {
+					t.Errorf("the worker has rights on %s", table)
+				}
+				continue
+			}
 			var ofA, ofB int
 			testkit.Must(t, d.Owner.QueryRow(ctx, fmt.Sprintf(
 				"SELECT count(*) FILTER (WHERE tenant_id = $1), count(*) FILTER (WHERE tenant_id = $2) FROM %s", table), a, b).Scan(&ofA, &ofB))

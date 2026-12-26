@@ -78,3 +78,23 @@ func TestPublishedKeysAreRefusedOutsideDevelopment(t *testing.T) {
 		}
 	}
 }
+
+func TestMicrosoftAddressMustBeSafe(t *testing.T) {
+	for _, c := range []struct {
+		environment, address string
+		bad                  bool
+	}{
+		{"production", "", false},
+		{"production", "https://login.microsoftonline.us", false},
+		{"production", "http://login.example", true},
+		{"production", "https://login.example/path", true},
+		{"development", "http://localhost:3005", false},
+	} {
+		t.Setenv("GATEPASS_ENV", c.environment)
+		t.Setenv("GATEPASS_MICROSOFT_LOGIN_URL", c.address)
+		_, err := Load(API)
+		if got := err != nil && strings.Contains(err.Error(), "GATEPASS_MICROSOFT_LOGIN_URL"); got != c.bad {
+			t.Errorf("%s in %s: %v", c.address, c.environment, err)
+		}
+	}
+}

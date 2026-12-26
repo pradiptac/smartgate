@@ -32,6 +32,7 @@ BEGIN
 
     INSERT INTO users (tenant_id, employee_id, display_name) VALUES (t, emp, 'User') RETURNING id INTO usr;
     INSERT INTO user_identities (tenant_id, user_id, identity_type, value) VALUES (t, usr, 'email', 'user@example.com');
+    INSERT INTO company_sign_in (tenant_id, provider, directory, client_id, client_secret_ciphertext) VALUES (t, 'google', 'example.com', 'id', hash);
     INSERT INTO registered_devices (tenant_id, location_id, name, platform, credential_hash, registered_by)
         VALUES (t, loc, 'Phone', 'android', hash, usr) RETURNING id INTO dev;
     INSERT INTO user_sessions (tenant_id, user_id, client_type, expires_at) VALUES (t, usr, 'web', now() + interval '1 hour') RETURNING id INTO ses;
