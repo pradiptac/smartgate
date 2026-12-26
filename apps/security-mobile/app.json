@@ -21,6 +21,10 @@
         "backgroundColor": "#00473a"
       }
     },
+    "locales": {
+      "en": "./languages/en.json",
+      "hi": "./languages/hi.json"
+    },
     "plugins": [
       "expo-router",
       "expo-secure-store",
@@ -44,6 +48,15 @@
         "expo-local-authentication",
         {
           "faceIDPermission": "GatePass Security checks that it is still you who holds the phone."
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["en", "hi"],
+            "android": ["en", "hi"]
+          }
         }
       ]
     ],

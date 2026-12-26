@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "GatePass Security विज़िटर पास के कोड कैमरे से पढ़ता है।",
+    "NSFaceIDUsageDescription": "GatePass Security देखता है कि फ़ोन अब भी आपके ही हाथ में है।"
+  }
+}

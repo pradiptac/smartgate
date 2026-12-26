@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "GatePass Security reads the codes on visitor passes with the camera.",
+    "NSFaceIDUsageDescription": "GatePass Security checks that it is still you who holds the phone."
+  }
+}

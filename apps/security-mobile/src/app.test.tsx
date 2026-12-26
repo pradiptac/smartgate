@@ -10,10 +10,15 @@ import { secureDeviceStore, secureTokenStore } from "@gatepass/mobile-ui";
 const mockStored = new Map<string, string>();
 jest.mock("expo-secure-store", () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 6,
+  getItem: jest.fn((key: string) => mockStored.get(key) ?? null),
   getItemAsync: jest.fn(async (key: string) => mockStored.get(key) ?? null),
   setItemAsync: jest.fn(async (key: string, value: string) => void mockStored.set(key, value)),
   setItem: jest.fn((key: string, value: string) => void mockStored.set(key, value)),
   deleteItemAsync: jest.fn(async (key: string) => void mockStored.delete(key)),
+}));
+let mockLanguages = ["en"];
+jest.mock("expo-localization", () => ({
+  getLocales: () => mockLanguages.map((languageCode) => ({ languageCode })),
 }));
 jest.mock("expo-crypto", () => ({ randomUUID: jest.requireActual("node:crypto").randomUUID }));
 let mockConnected = true;
@@ -137,6 +142,7 @@ beforeEach(() => {
   answers = {};
   mockConnected = mockHolder = true;
   mockLevel = 1;
+  mockLanguages = ["en"];
   mockCamera = undefined;
   mockPermission = { granted: true, canAskAgain: true };
   mockStored.clear();
@@ -389,5 +395,79 @@ test("an alert goes to one location, and once however often it is pressed", asyn
   await waitFor(() => expect(posts()).toHaveLength(2));
   expect(posts()[0]!.body).toMatchObject({ location_id: warehouse, kind: "all_clear" });
   expect(posts()[1]!.key).toBe(posts()[0]!.key);
+  permissions.pop();
+});
+
+test("a guard chooses Hindi before signing in, and the phone remembers it", async () => {
+  await renderRouter("./src/app", { initialUrl: "/" });
+  await fireEvent.changeText(await screen.findByLabelText("Organization ID"), "demo");
+  await fireEvent.press(screen.getByRole("radio", { name: "हिन्दी" }));
+  // What was typed before is still there.
+  expect(screen.getByLabelText("संस्था की आईडी")).toHaveDisplayValue("demo");
+  answers["/auth/login"] = () =>
+    Response.json(
+      {
+        error: {
+          code: "INVALID_CREDENTIALS",
+          message: "The details do not match an account, or the account is temporarily locked.",
+          fields: {},
+          request_id: "r",
+        },
+      },
+      { status: 401 },
+    );
+  await press("साइन इन करें");
+  await screen.findByText(/यह जानकारी किसी खाते से मेल नहीं खाती/);
+  delete answers["/auth/login"];
+  await press("साइन इन करें");
+  await waitFor(() => expect(mockCamera).toBeDefined());
+  await see(code);
+  await screen.findByText("पास सही है");
+  expect(screen.getByRole("button", { name: "रोकें" })).toBeOnTheScreen();
+  await press("अंदर आने दें");
+  await screen.findByText("Meera Nair: प्रवेश दर्ज हुआ");
+  expect(mockStored.get("gatepass.language")).toBe("hi");
+});
+
+test("a phone in Hindi speaks Hindi, also about a pass that is refused", async () => {
+  // The phone's first language is one that GatePass does not speak.
+  mockLanguages = ["ta", "hi", "en"];
+  answers["/gate/scan/validate"] = () =>
+    Response.json({
+      ...preview,
+      decision: "denied",
+      reason_code: "PASS_TOO_EARLY",
+      message: "This pass does not work yet.",
+    });
+  await renderRouter("./src/app", { initialUrl: "/" });
+  await press("साइन इन करें");
+  await waitFor(() => expect(mockCamera).toBeDefined());
+  await see(code);
+  await screen.findByText("अभी समय नहीं हुआ");
+  const advice = screen.getByText(/^यह पास अभी चालू नहीं हुआ है। यह .* से चलेगा।$/);
+  expect(advice).toHaveTextContent(/सोम, 4 जन/);
+  expect(screen.queryByRole("button", { name: "अंदर आने दें" })).toBeNull();
+});
+
+test("the usual alert is in the language of the guard and in English", async () => {
+  mockLanguages = ["hi"];
+  permissions.push("emergency.alert");
+  answers["/gate/emergency-register"] = () =>
+    Response.json({
+      generated_at: "2027-01-04T04:31:00Z",
+      locations: [{ id, name: "Main office", timezone: "Asia/Kolkata", people: [] }],
+    });
+  await renderRouter("./src/app", { initialUrl: "/" });
+  await press("साइन इन करें");
+  await waitFor(() => expect(mockCamera).toBeDefined());
+  await act(async () => router.push("/send-alert"));
+  await screen.findByText("क्या करना है");
+  await press("अलर्ट भेजें");
+  const posts = () => sent("/gate/emergency-alerts").filter(({ body }) => body);
+  await waitFor(() => expect(posts()).toHaveLength(1));
+  const { message } = posts()[0]!.body as { message: string };
+  expect(message).toMatch(/^सबसे पास के दरवाज़े से .* Leave the building now .*lifts\.$/);
+  // The server takes no more than this.
+  expect(message.length).toBeLessThanOrEqual(300);
   permissions.pop();
 });

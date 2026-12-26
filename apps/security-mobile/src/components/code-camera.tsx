@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@gatepass/design-tokens";
+import { useWords } from "@gatepass/language/react";
 import { Button, Section, styles as shared } from "@gatepass/mobile-ui";
 
 /** Shows what the camera sees and reports the codes in it, again and again. */
@@ -15,6 +16,7 @@ export function CodeCamera({
   message?: string;
   onRead: (text: string) => void;
 }) {
+  const { t } = useWords();
   const [permission, ask] = useCameraPermissions();
   const [light, setLight] = useState(false);
   const [broken, setBroken] = useState(false);
@@ -26,18 +28,18 @@ export function CodeCamera({
   if (!permission) return null;
   if (!permission.granted) {
     return (
-      <Section title="GatePass needs the camera">
+      <Section title={t("GatePass needs the camera")}>
         <Text style={shared.body}>
-          It reads the codes on passes. It takes no pictures and keeps none.
+          {t("It reads the codes on passes. It takes no pictures and keeps none.")}
         </Text>
         {permission.canAskAgain ? (
-          <Button label="Allow the camera" onPress={() => void ask()} />
+          <Button label={t("Allow the camera")} onPress={() => void ask()} />
         ) : (
           <>
             <Text style={shared.body}>
-              The camera is switched off for GatePass in the settings of the phone.
+              {t("The camera is switched off for GatePass in the settings of the phone.")}
             </Text>
-            <Button label="Open settings" onPress={() => void Linking.openSettings()} />
+            <Button label={t("Open settings")} onPress={() => void Linking.openSettings()} />
           </>
         )}
       </Section>
@@ -57,19 +59,19 @@ export function CodeCamera({
       <View style={styles.foot}>
         <Text accessibilityLiveRegion="polite" style={styles.message}>
           {broken
-            ? "The camera does not work. Close the app and open it again."
-            : (message ?? (paused ? "Paused" : "Hold the code in front of the camera"))}
+            ? t("The camera does not work. Close the app and open it again.")
+            : (message ?? t(paused ? "Paused" : "Hold the code in front of the camera"))}
         </Text>
         <Pressable
           accessibilityRole="switch"
-          accessibilityLabel="Flashlight"
+          accessibilityLabel={t("Flashlight")}
           accessibilityState={{ checked: light }}
           aria-checked={light}
           onPress={() => setLight(!light)}
           style={[styles.light, light && styles.lightOn]}
         >
           <Text style={[styles.lightText, light && styles.lightOnText]}>
-            {light ? "Light is on" : "Light"}
+            {t(light ? "Light is on" : "Light")}
           </Text>
         </Pressable>
       </View>

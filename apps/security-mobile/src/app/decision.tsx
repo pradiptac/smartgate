@@ -13,6 +13,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "@gatepass/design-tokens";
+import { useWords } from "@gatepass/language/react";
 import {
   Button,
   Fact,
@@ -43,10 +44,12 @@ export default function Decision() {
 }
 
 function Question({ shown }: { shown: Shown }) {
+  const words = useWords();
+  const { t } = words;
   const { preview, gate, direction, exception } = shown;
   const desk = useDesk();
   const { touch } = useLock();
-  const { refused, title, advice } = verdict(preview, direction);
+  const { refused, title, advice } = verdict(preview, direction, words);
   const other = shown.token ? turnTo(preview, direction, gate) : undefined;
   const confirm = useAction(() => desk.letThrough(shown));
   const turn = useAction(async (way: typeof direction) => {
@@ -74,21 +77,23 @@ function Question({ shown }: { shown: Shown }) {
         <>
           {!refused && (
             <Button
-              label={direction === "entry" ? "Let in" : "Let out"}
+              label={t(direction === "entry" ? "Let in" : "Let out")}
               busy={busy}
               onPress={confirm.run}
             />
           )}
           {other && (
             <Button
-              label={other === "exit" ? "They are going out" : "They are coming in"}
+              label={t(other === "exit" ? "They are going out" : "They are coming in")}
               busy={busy}
               onPress={() => turn.run(other)}
             />
           )}
           <Button
             look="quiet"
-            label={refused ? "Scan the next" : direction === "entry" ? "Do not let in" : "Not now"}
+            label={t(
+              refused ? "Scan the next" : direction === "entry" ? "Do not let in" : "Not now",
+            )}
             busy={busy}
             onPress={next}
           />
@@ -96,7 +101,9 @@ function Question({ shown }: { shown: Shown }) {
       }
     >
       <Problem message={confirm.problem ?? turn.problem} />
-      {visitor?.watch && <Notice>Call your supervisor before you decide about this person.</Notice>}
+      {visitor?.watch && (
+        <Notice>{t("Call your supervisor before you decide about this person.")}</Notice>
+      )}
       {visitor && (
         <>
           <View style={styles.person}>
@@ -108,22 +115,22 @@ function Question({ shown }: { shown: Shown }) {
                   {text}
                 </Text>
               ))}
-              {!visitor.photo_url && <Text style={shared.label}>There is no photo.</Text>}
+              {!visitor.photo_url && <Text style={shared.label}>{t("There is no photo.")}</Text>}
             </View>
           </View>
           <Rows>
-            <Fact name="Visits">
+            <Fact name={t("Visits")}>
               {[visitor.meeting_person, visitor.department].filter(Boolean).join(", ")}
             </Fact>
-            <Fact name="Purpose">{visitor.purpose}</Fact>
-            <Fact name="Time">
-              {visitTime(visitor.scheduled_start, visitor.scheduled_end, zone)}
+            <Fact name={t("Purpose")}>{visitor.purpose}</Fact>
+            <Fact name={t("Time")}>
+              {visitTime(visitor.scheduled_start, visitor.scheduled_end, zone, words)}
             </Fact>
             {visitor.checked_in_at && (
-              <Fact name="Came in">{momentAt(visitor.checked_in_at, zone)}</Fact>
+              <Fact name={t("Came in")}>{momentAt(visitor.checked_in_at, zone, words)}</Fact>
             )}
-            <Fact name="Pass">{visitor.pass_number}</Fact>
-            {exception && <Fact name="Without a scan">{exception.reason}</Fact>}
+            <Fact name={t("Pass")}>{visitor.pass_number}</Fact>
+            {exception && <Fact name={t("Without a scan")}>{exception.reason}</Fact>}
           </Rows>
         </>
       )}
@@ -132,17 +139,21 @@ function Question({ shown }: { shown: Shown }) {
 }
 
 function Done() {
+  const words = useWords();
+  const { t } = words;
   const { done, clear } = useDesk();
   const passage = done!;
-  const title = `${passage.full_name} ${passage.direction === "entry" ? "is in" : "has left"}`;
+  const title = t(passage.direction === "entry" ? "{name} is in" : "{name} has left", {
+    name: passage.full_name,
+  });
   useEffect(() => AccessibilityInfo.announceForAccessibility(title), [title]);
   return (
     <Page
       tone="good"
       title={title}
-      advice={`Recorded at ${timeAt(passage.at, passage.timezone)}.`}
+      advice={t("Recorded at {time}.", { time: timeAt(passage.at, passage.timezone, words) })}
       onBack={clear}
-      buttons={<Button label="Scan the next" onPress={clear} />}
+      buttons={<Button label={t("Scan the next")} onPress={clear} />}
     />
   );
 }

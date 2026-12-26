@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { Text } from "react-native";
 
+import { useWords } from "@gatepass/language/react";
 import {
   Button,
   Note,
@@ -20,6 +21,8 @@ import { useAlerts, useRegister } from "@/register";
 
 /** Everybody inside, for an evacuation. It always says how old it is. */
 export default function Emergency() {
+  const words = useWords();
+  const { t } = words;
   const register = useRegister();
   const alerts = useAlerts();
   const can = useCan();
@@ -30,24 +33,35 @@ export default function Emergency() {
   return (
     <Screen refresh={() => Promise.all([register.refetch(), alerts.refetch()])}>
       {!data && <Problem message={reason(register.error)} />}
-      {register.isPending && <Note>Loading</Note>}
+      {register.isPending && <Note>{t("Loading")}</Note>}
       {data && (
         <>
           {register.isError && (
-            <Problem message="This list is no longer up to date, because GatePass can’t be reached. People may have come or left since the time below." />
+            <Problem
+              message={t(
+                "This list is no longer up to date, because GatePass can’t be reached. People may have come or left since the time below.",
+              )}
+            />
           )}
           <Text style={styles.body}>
-            {`${count === 1 ? "1 visitor" : `${count} visitors`} inside at ${momentAt(data.generated_at, zone)}. Employees are not on this list.`}
+            {t("{visitors} inside at {time}. Employees are not on this list.", {
+              visitors: count === 1 ? t("1 visitor") : t("{number} visitors", { number: count }),
+              time: momentAt(data.generated_at, zone, words),
+            })}
           </Text>
           {can("emergency.alert") && (
-            <Button label="Send alert" onPress={() => router.push("/send-alert")} />
+            <Button label={t("Send alert")} onPress={() => router.push("/send-alert")} />
           )}
           {latest && (
-            <Section title="Latest alert">
+            <Section title={t("Latest alert")}>
               <Rows>
                 <Row
-                  title={`${alertName[latest.kind]}, ${latest.location_name}`}
-                  detail={`${latest.message}\n${momentAt(latest.at, latest.timezone)}, sent by ${latest.sent_by} to ${peopleTold(latest)}`}
+                  title={`${t(alertName[latest.kind])}, ${latest.location_name}`}
+                  detail={`${latest.message}\n${t("{time}, sent by {name} to {people}", {
+                    time: momentAt(latest.at, latest.timezone, words),
+                    name: latest.sent_by,
+                    people: peopleTold(latest, words),
+                  })}`}
                 />
               </Rows>
             </Section>
@@ -55,7 +69,7 @@ export default function Emergency() {
           {data.locations.map((place) => (
             <Section key={place.id} title={place.name}>
               {place.people.length === 0 ? (
-                <Note>No visitor is inside.</Note>
+                <Note>{t("No visitor is inside.")}</Note>
               ) : (
                 <Rows>
                   {place.people.map((person) => (
@@ -65,10 +79,17 @@ export default function Emergency() {
                       title={person.full_name}
                       detail={[
                         person.organization,
-                        `Visits ${[person.meeting_person, person.department].filter(Boolean).join(", ")}`,
-                        `In since ${cameAt(person)}, ${person.gate_name}`,
+                        t("Visits {name}", {
+                          name: [person.meeting_person, person.department]
+                            .filter(Boolean)
+                            .join(", "),
+                        }),
+                        t("In since {time}, {place}", {
+                          time: cameAt(person, words),
+                          place: person.gate_name,
+                        }),
                         person.purpose,
-                        person.overdue && "Should have left",
+                        person.overdue && t("Should have left"),
                       ]
                         .filter(Boolean)
                         .join("\n")}

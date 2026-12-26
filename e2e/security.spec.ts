@@ -6,6 +6,7 @@ import {
   browserThatSees,
   demo,
   expectAccessible,
+  expectHindi,
   reception,
   securityApp,
   signIn,
@@ -147,4 +148,25 @@ test("a guard checks a visitor in and out with a registered phone", async ({
   await expect(heading("Sign in")).toBeVisible({ timeout: 15_000 });
   checkConsole();
   await seeing.close();
+});
+
+test("a guard works in Hindi", async ({ page }) => {
+  const checkConsole = watchConsole(page);
+  await page.goto(securityApp);
+  await page.getByRole("radio", { name: "हिन्दी" }).click();
+  await expectHindi(page, ["GatePass Security", "Language"]);
+  await expectAccessible(page);
+  await page.getByLabel("संस्था की आईडी").fill("demo");
+  await page.getByLabel("ईमेल या मोबाइल नंबर").fill("security@demo.example");
+  await page.getByLabel("पासवर्ड").fill(demo);
+  await page.getByRole("button", { name: "साइन इन करें" }).click();
+  await expect(page.getByRole("heading", { name: "यह फ़ोन रजिस्टर करें" })).toBeVisible();
+  await page.getByRole("button", { name: "मंज़ूरी माँगें" }).click();
+  await expect(page.getByText("इस फ़ोन को एक नाम दें।")).toBeVisible();
+  await expectHindi(page);
+  await expectAccessible(page);
+  await page.getByRole("link", { name: "प्रोफ़ाइल", exact: true }).click();
+  await expect(page.getByText("रजिस्टर नहीं है")).toBeVisible();
+  await expectAccessible(page);
+  checkConsole();
 });

@@ -1,10 +1,12 @@
 import { router } from "expo-router";
 
+import { useWords } from "@gatepass/language/react";
 import { Row, Rows, Screen, StateLabel } from "@gatepass/mobile-ui";
 
 import { useGate } from "@/gate";
 
 export default function ChooseGate() {
+  const { t } = useWords();
   const { open, gate, choose } = useGate();
   return (
     <Screen>
@@ -19,7 +21,7 @@ export default function ChooseGate() {
               router.back();
             }}
           >
-            {one.id === gate?.id && <StateLabel tone="good">You are here</StateLabel>}
+            {one.id === gate?.id && <StateLabel tone="good">{t("You are here")}</StateLabel>}
           </Row>
         ))}
       </Rows>
