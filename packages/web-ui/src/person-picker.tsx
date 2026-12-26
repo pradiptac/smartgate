@@ -98,13 +98,13 @@ export function PersonPicker({
         </span>
       </p>
       {shown && shown.people.length > 0 && (
-        <ul className="mt-1 divide-y divide-line rounded-lg border border-line bg-card">
+        <ul className="mt-1 rows">
           {shown.people.map((person) => (
             <li key={person.id}>
               <button
                 type="button"
                 onClick={() => onChange(person)}
-                className="block min-h-11 w-full px-3 py-2 text-left hover:bg-green-soft"
+                className="block min-h-11 w-full px-3 py-2 text-left -outline-offset-3 hover:bg-green-soft/60"
               >
                 {person.full_name}
                 {person.detail && <span className="block text-sm text-muted">{person.detail}</span>}

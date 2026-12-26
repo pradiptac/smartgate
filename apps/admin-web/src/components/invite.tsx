@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -16,6 +15,7 @@ import {
   TimeFields,
   useForm,
   useMe,
+  BackLink,
 } from "@gatepass/web-ui";
 
 const visitorApi = createPublicClient("/api/v1");
@@ -89,17 +89,15 @@ export function Invite() {
   const problems = form.error instanceof ApiError ? form.error.fields : {};
   return (
     <>
-      <Link href="/hosting" className="inline-flex min-h-11 items-center text-green underline">
-        Your visitors
-      </Link>
-      <h1 className="mt-1 text-4xl">Invite a visitor</h1>
+      <BackLink href="/hosting">Your visitors</BackLink>
+      <h1 className="mt-1 text-3xl">Invite a visitor</h1>
       <p className="mt-2 mb-8 max-w-prose text-muted">
         They get a message with the details and a link to send their identity document. You don’t
         have to approve the visit again.
       </p>
       <Problem error={locations.error ?? me.error} />
       {locations.data && (
-        <form noValidate onSubmit={form.onSubmit} className="grid max-w-xl gap-5">
+        <form noValidate onSubmit={form.onSubmit} className="panel grid max-w-2xl gap-5">
           <Problem error={form.error} />
           <Field
             label="Visitor’s full name"

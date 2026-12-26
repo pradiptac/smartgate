@@ -16,7 +16,7 @@ export function Passes() {
   const can = useCan();
   return (
     <>
-      <h1 className="text-4xl">Passes</h1>
+      <h1 className="text-3xl">Passes</h1>
       <p className="mt-2 max-w-prose text-muted">
         Each visitor gets a pass with a code when their visit is approved. Reception prints a card
         to wear inside.
@@ -35,8 +35,8 @@ function Issued() {
   const [asked, setAsked] = useState<Schemas["IssuedPass"]>();
   const close = () => setAsked(undefined);
   return (
-    <section aria-labelledby="issued" className="mt-14">
-      <h2 id="issued" className="mb-4 text-2xl">
+    <section aria-labelledby="issued" className="mt-10">
+      <h2 id="issued" className="mb-4 text-xl">
         Issued passes
       </h2>
       <IssuedPasses

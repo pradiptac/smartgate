@@ -141,6 +141,9 @@ export const fromServer = {
 const fromTheApps = {
   // Everywhere
   Loading: "लोड हो रहा है",
+  "Close this window": "यह विंडो बंद करें",
+  "Choose a file or drop it here": "फ़ाइल चुनें या यहाँ छोड़ें",
+  "Step {number} of {total}": "{total} में से चरण {number}",
   Continue: "आगे बढ़ें",
   "Try again": "फिर कोशिश करें",
   "Show more": "और दिखाएँ",

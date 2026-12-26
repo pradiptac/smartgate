@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, momentAt, Problem, useAction, useCan } from "@gatepass/web-ui";
+import { Button, momentAt, Problem, useAction, useCan, PageLoading } from "@gatepass/web-ui";
 
 import { useSubscription } from "./plan-notice";
 import { featureNames, monthName, size, standing, usage } from "./plan-words";
@@ -15,11 +15,11 @@ export function Plan() {
   const subscription = useSubscription();
   return (
     <>
-      <h1 className="text-4xl">Plan and data</h1>
+      <h1 className="text-3xl">Plan and data</h1>
       {can("billing.manage") && (
         <div className="mt-6">
           <Problem error={subscription.error} />
-          {subscription.isPending && <p className="text-muted">Loading your plan</p>}
+          {subscription.isPending && <PageLoading>Loading your plan</PageLoading>}
           {subscription.data && <Overview plan={subscription.data} />}
         </div>
       )}
@@ -33,28 +33,31 @@ function Overview({ plan }: { plan: Schemas["Subscription"] }) {
   const urgent = plan.state === "grace" || plan.state === "ended";
   return (
     <>
-      <section className={urgent ? "border-l-4 border-strap bg-card px-5 py-4" : undefined}>
-        <h2 className="text-2xl">{title}</h2>
+      <section className={`panel ${urgent ? "border-strap bg-strap-soft" : ""}`}>
+        <h2 className="text-xl">{title}</h2>
         <p className="mt-2 max-w-prose">{text}</p>
       </section>
-      <div className="mt-8 overflow-x-auto" role="group" aria-label="What you use" tabIndex={0}>
-        <table className="w-full max-w-3xl border-collapse text-left">
+      <div className="sheet mt-6" role="group" aria-label="What you use" tabIndex={0}>
+        <table className="w-full text-left">
           <thead>
-            <tr className="border-b border-line">
-              <th className="py-2 pr-4 font-semibold">What you use</th>
-              <th className="py-2 pr-4 text-right font-semibold">Now</th>
-              <th className="py-2 text-right font-semibold">In your plan</th>
+            <tr>
+              <th>What you use</th>
+              <th className="text-right">Now</th>
+              <th className="text-right">In your plan</th>
             </tr>
           </thead>
           <tbody>
             {plan.limits.map((limit) => {
               const line = usage(limit);
               return (
-                <tr key={limit.key} className="border-b border-line align-top">
-                  <th scope="row" className="py-3 pr-4 font-normal">
+                <tr key={limit.key}>
+                  <th scope="row" className="font-normal">
                     {line.name}
                     {line.share !== undefined && (
-                      <span aria-hidden className="mt-2 block h-1.5 max-w-64 bg-line">
+                      <span
+                        aria-hidden
+                        className="mt-2 block h-2 max-w-64 overflow-hidden rounded-full bg-line"
+                      >
                         <span
                           className={`block h-full ${line.note ? "bg-strap" : "bg-green"}`}
                           style={{ width: `${line.share * 100}%` }}
@@ -65,22 +68,18 @@ function Overview({ plan }: { plan: Schemas["Subscription"] }) {
                       <span className="mt-2 block text-sm text-muted">{line.note}</span>
                     )}
                   </th>
-                  <td className="py-3 pr-4 text-right whitespace-nowrap tabular-nums">
-                    {line.used}
-                  </td>
-                  <td className="py-3 text-right whitespace-nowrap tabular-nums">
-                    {line.included}
-                  </td>
+                  <td className="text-right whitespace-nowrap tabular-nums">{line.used}</td>
+                  <td className="text-right whitespace-nowrap tabular-nums">{line.included}</td>
                 </tr>
               );
             })}
             {plan.features.map(({ key, included }) => (
-              <tr key={key} className="border-b border-line">
-                <th scope="row" className="py-3 pr-4 font-normal">
+              <tr key={key}>
+                <th scope="row" className="font-normal">
                   {featureNames[key]}
                 </th>
                 <td />
-                <td className="py-3 text-right">{included ? "Included" : "Not included"}</td>
+                <td className="text-right">{included ? "Included" : "Not included"}</td>
               </tr>
             ))}
           </tbody>
@@ -88,10 +87,10 @@ function Overview({ plan }: { plan: Schemas["Subscription"] }) {
       </div>
       {plan.months.length > 0 && (
         <section aria-labelledby="months" className="mt-10">
-          <h2 id="months" className="text-2xl">
+          <h2 id="months" className="text-xl">
             Visitors who came in
           </h2>
-          <dl className="mt-3 grid max-w-xs grid-cols-[1fr_auto] gap-x-6 gap-y-1">
+          <dl className="panel mt-3 grid max-w-md grid-cols-[1fr_auto] gap-x-6 gap-y-1">
             {plan.months.map(({ month, visitors }) => (
               <div key={month} className="contents">
                 <dt>{monthName(month)}</dt>
@@ -136,8 +135,8 @@ function Copies() {
   });
   const items = copies.data?.items ?? [];
   return (
-    <section aria-labelledby="copies" className="mt-14">
-      <h2 id="copies" className="text-2xl">
+    <section aria-labelledby="copies" className="mt-10">
+      <h2 id="copies" className="text-xl">
         Copy of all records
       </h2>
       <p className="mt-2 max-w-prose">
@@ -161,11 +160,11 @@ function Copies() {
           </Button>
         </div>
         {items.length > 0 && (
-          <ul className="max-w-3xl border-t border-line">
+          <ul className="rows">
             {items.map((copy) => (
               <li
                 key={copy.id}
-                className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-line py-3"
+                className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-3"
               >
                 <p>
                   <span className="font-semibold">{states[copy.status]}</span>

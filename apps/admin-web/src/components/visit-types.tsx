@@ -1,11 +1,12 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Tags } from "lucide-react";
 import { useState } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Checkbox, Dialog, Field, Problem, useForm } from "@gatepass/web-ui";
+import { Button, Checkbox, Dialog, Field, Problem, useForm, ListState } from "@gatepass/web-ui";
 
 type VisitType = Schemas["VisitorCategory"];
 
@@ -21,7 +22,7 @@ export function VisitTypes() {
   return (
     <section aria-labelledby="visit-types" className="mt-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id="visit-types" className="text-2xl">
+        <h2 id="visit-types" className="text-xl">
           Types of visit
         </h2>
         <Button look="quiet" onClick={() => setOpen({})}>
@@ -29,13 +30,17 @@ export function VisitTypes() {
         </Button>
       </div>
       <Problem error={types.error} />
-      <p role="status" className="mt-2 text-muted">
-        {types.isPending && "Loading types of visit"}
-        {types.data?.items.length === 0 &&
-          "No types yet, so nobody is asked for one, and everybody needs an identity document."}
-      </p>
+      <ListState
+        icon={Tags}
+        className="mt-3"
+        loading={types.isPending && "Loading types of visit"}
+        empty={
+          types.data?.items.length === 0 &&
+          "No types yet, so nobody is asked for one, and everybody needs an identity document."
+        }
+      />
       {types.data && types.data.items.length > 0 && (
-        <ul className="mt-3 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-3">
           {types.data.items.map((type) => (
             <li key={type.id} className="flex items-center justify-between gap-4 px-4 py-3">
               <div className={type.status === "active" ? "" : "text-muted"}>

@@ -13,25 +13,22 @@ import {
 } from "@gatepass/visits";
 
 import { Button, Field, Problem } from "./controls";
+import { Badge, Note, type Tone } from "./ui";
 import { useForm } from "./use-action";
 
 type Booking = Schemas["Booking"];
 
 export function VisitState({ status }: { status: Schemas["BookingStatus"] }) {
-  const look = {
-    pending_approval: "border-strap bg-strap/20",
-    approved: "border-green bg-green-soft text-green-dark",
-    completed: "border-green bg-green-soft text-green-dark",
-    rejected: "border-danger bg-danger-soft text-danger",
-    cancelled: "border-line bg-concrete text-muted",
-    expired: "border-line bg-concrete text-muted",
-    no_show: "border-line bg-concrete text-muted",
-  }[status];
-  return (
-    <span className={`inline-block rounded-md border px-2 py-0.5 text-sm font-semibold ${look}`}>
-      {visitStates[status]}
-    </span>
-  );
+  const tone = {
+    pending_approval: "wait",
+    approved: "good",
+    completed: "off",
+    rejected: "bad",
+    cancelled: "off",
+    expired: "off",
+    no_show: "off",
+  } satisfies Record<typeof status, Tone>;
+  return <Badge tone={tone[status]}>{visitStates[status]}</Badge>;
 }
 
 /** What a request asks for, if the visit was approved or requested for another time before. */
@@ -39,11 +36,11 @@ export function MovedFrom({ visit }: { visit: Booking }) {
   const moved = visit.request?.moved;
   if (!moved) return null;
   return (
-    <p className="rounded-lg border-l-4 border-strap bg-strap/15 px-3 py-2">
+    <Note tone="wait">
       {moved.by === "visitor" ? "The visitor" : "Reception"} asks to move it from{" "}
       {visitTime(moved.from_start, moved.from_end, visit.location.timezone)}
       {moved.reason && `: ${moved.reason}`}
-    </p>
+    </Note>
   );
 }
 

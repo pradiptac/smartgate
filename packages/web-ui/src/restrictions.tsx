@@ -1,6 +1,7 @@
 "use client";
 
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { Ban } from "lucide-react";
 import { useState } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
@@ -8,6 +9,7 @@ import { useSession } from "@gatepass/api-client/react";
 
 import { Button, Checkbox, Dialog, Field, Problem, Select, TextArea } from "./controls";
 import { useAction, useForm } from "./use-action";
+import { ListState, Badge } from "./ui";
 
 type Restriction = Schemas["Restriction"];
 
@@ -58,19 +60,24 @@ export function Restrictions({ visitor }: { visitor?: { id: string; full_name: s
         />
       </div>
       <Problem error={list.error} />
-      <p role="status" className="mt-2 text-muted">
-        {list.isPending && "Loading restrictions"}
-        {list.isSuccess &&
+      <ListState
+        icon={Ban}
+        className="mt-3"
+        loading={list.isPending && "Loading restrictions"}
+        empty={
+          list.isSuccess &&
           entries.length === 0 &&
-          (visitor ? "There is no restriction." : "Nobody is on the list.")}
+          (visitor ? "There is no restriction." : "Nobody is on the list.")
+        }
+      >
         {withdrawn !== undefined &&
           entries.length > 0 &&
           (withdrawn === 0
             ? "Added. There was no pass to withdraw."
             : `Added. ${withdrawn === 1 ? "1 pass was" : `${withdrawn} passes were`} withdrawn.`)}
-      </p>
+      </ListState>
       {entries.length > 0 && (
-        <ul className="mt-3 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-3">
           {entries.map((entry) => {
             const over =
               entry.lifted_at ?? (entry.ends_at && new Date(entry.ends_at) <= new Date());
@@ -86,17 +93,9 @@ export function Restrictions({ visitor }: { visitor?: { id: string; full_name: s
                     {entry.lifted_at && `, lifted by ${entry.lifted_by} on ${day(entry.lifted_at)}`}
                   </p>
                 </div>
-                <span
-                  className={`rounded-md border px-2 py-0.5 text-sm font-semibold ${
-                    over
-                      ? "border-line bg-concrete text-muted"
-                      : entry.type === "blocked"
-                        ? "border-danger bg-danger-soft text-danger"
-                        : "border-strap bg-strap/20"
-                  }`}
-                >
+                <Badge tone={over ? "off" : entry.type === "blocked" ? "bad" : "wait"}>
                   {over ? "Ended" : restrictionTypes[entry.type]}
-                </span>
+                </Badge>
                 {!over && (
                   <Button look="quiet" onClick={() => setOpen(entry)}>
                     Lift

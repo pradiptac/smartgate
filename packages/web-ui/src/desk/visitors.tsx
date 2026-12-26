@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { Contact } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -14,6 +15,8 @@ import {
   SearchField,
   useCan,
   useFilters,
+  ListState,
+  Portrait,
 } from "../index";
 
 type Visitor = Schemas["Visitor"];
@@ -39,7 +42,7 @@ export function Visitors() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-4xl">Visitors</h1>
+        <h1 className="text-3xl">Visitors</h1>
         {can("visitor.create") && (
           <Link href="/visitors/new" className={buttonLook()}>
             Register visitor
@@ -56,16 +59,19 @@ export function Visitors() {
       <div className="mt-6">
         <Problem error={list.error} />
       </div>
-      <p role="status" className="text-muted">
-        {list.isPending && "Loading visitors"}
-        {list.isSuccess &&
+      <ListState
+        icon={Contact}
+        loading={list.isPending && "Loading visitors"}
+        empty={
+          list.isSuccess &&
           visitors.length === 0 &&
           (search
             ? "Nobody matches. Check the spelling, or enter the whole number or email address."
-            : "Nobody is registered yet.")}
-      </p>
+            : "Nobody is registered yet.")
+        }
+      />
       {visitors.length > 0 && (
-        <ul className="mt-2 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-2">
           {visitors.map((visitor) => (
             <VisitorRow key={visitor.id} visitor={visitor} />
           ))}
@@ -89,7 +95,7 @@ export function Visitors() {
 /** One visitor, with a link that covers the row so that all of it can be clicked. */
 export function VisitorRow({ visitor, note }: { visitor: Visitor; note?: ReactNode }) {
   return (
-    <li className="relative flex items-center gap-4 px-4 py-3 hover:bg-green-soft">
+    <li className="relative flex items-center gap-4 px-4 py-3 hover:bg-green-soft/60">
       <Portrait visitor={visitor} className="size-12 text-base" />
       <div className="min-w-0 flex-1">
         <Link
@@ -116,36 +122,5 @@ export function VisitorRow({ visitor, note }: { visitor: Visitor; note?: ReactNo
         <p className="hidden text-sm text-muted sm:block">{visitor.location_name}</p>
       )}
     </li>
-  );
-}
-
-/** The photograph, or initials until there is one. The name always stands next to it. */
-export function Portrait({
-  visitor,
-  className,
-}: {
-  visitor: Pick<Visitor, "full_name" | "photo_url">;
-  className: string;
-}) {
-  if (visitor.photo_url) {
-    return (
-      // The link is signed and short-lived, so an image optimizer could not use it.
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={visitor.photo_url}
-        alt=""
-        className={`shrink-0 rounded-lg object-cover ${className}`}
-      />
-    );
-  }
-  const words = visitor.full_name.split(" ");
-  const initials = [words[0], words.length > 1 ? words.at(-1) : ""].map((w) => w?.[0] ?? "");
-  return (
-    <span
-      aria-hidden
-      className={`flex shrink-0 items-center justify-center rounded-lg border border-line bg-concrete font-semibold text-muted ${className}`}
-    >
-      {initials}
-    </span>
   );
 }

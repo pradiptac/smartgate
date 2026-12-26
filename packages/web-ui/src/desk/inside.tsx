@@ -16,10 +16,10 @@ import {
   TextArea,
   useCan,
   useForm,
+  Portrait,
 } from "../index";
 
 import { useStations } from "./stations";
-import { Portrait } from "./visitors";
 
 export type Inside = Schemas["InsideVisitor"];
 
@@ -40,7 +40,7 @@ export function InsideRow({ person, action }: { person: Inside; action?: ReactNo
   const can = useCan();
   return (
     <li
-      className={`relative flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 ${person.overdue ? "bg-strap/15" : ""}`}
+      className={`relative flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 ${person.overdue ? "before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-strap" : ""}`}
     >
       <Face person={person} className="size-12 text-base" />
       <div className="min-w-0 flex-1 basis-56">
@@ -64,7 +64,7 @@ export function InsideRow({ person, action }: { person: Inside; action?: ReactNo
       </div>
       <p className="text-sm sm:text-right">
         In since {cameAt(person)}
-        <span className={`block ${person.overdue ? "font-semibold" : "text-muted"}`}>
+        <span className={`block ${person.overdue ? "font-semibold text-danger" : "text-muted"}`}>
           {person.overdue ? "Should have left by " : "Leaves by "}
           {shortTime(person.scheduled_end, person.timezone)}
         </span>

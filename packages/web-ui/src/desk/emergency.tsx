@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, cameAt, Problem } from "../index";
+import { Button, cameAt, Problem, PageLoading, Note } from "../index";
 
 import { Face } from "./inside";
 import { Alerts } from "./send-alert";
@@ -39,14 +39,14 @@ export function EmergencyRegister() {
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="text-4xl">Emergency register</h1>
+        <h1 className="text-3xl">Emergency register</h1>
         {data && (
           <div className="print:hidden">
             <Button onClick={() => window.print()}>Print</Button>
           </div>
         )}
       </div>
-      {register.isPending && <p className="mt-4 text-muted">Loading</p>}
+      {register.isPending && <PageLoading />}
       {!data && (
         <div className="mt-6">
           <Problem error={register.error} />
@@ -65,62 +65,56 @@ export function EmergencyRegister() {
             . Employees are not on this list.
           </p>
           {register.isError && (
-            <p
-              role="alert"
-              className="mt-4 rounded-lg border-l-4 border-danger bg-danger-soft px-4 py-3 font-semibold"
-            >
+            <Note role="alert" tone="bad" className="mt-4 font-semibold">
               This list is no longer up to date, because GatePass can&apos;t be reached. People may
               have come or left since the time above.
-            </p>
+            </Note>
           )}
           <Alerts places={data.locations} />
           {data.locations.map((place) => (
             <section key={place.id} aria-labelledby={place.id} className="mt-10 print:mt-6">
-              <h2 id={place.id} className="text-2xl">
+              <h2 id={place.id} className="text-xl">
                 {place.name}
               </h2>
               {place.people.length === 0 ? (
                 <p className="mt-2 text-muted">No visitor is inside.</p>
               ) : (
-                <div
-                  className="mt-3 overflow-x-auto"
-                  tabIndex={0}
-                  role="group"
-                  aria-label={place.name}
-                >
-                  <table className="w-full border-y border-line bg-card text-left">
+                <div className="sheet mt-3" tabIndex={0} role="group" aria-label={place.name}>
+                  <table className="w-full text-left">
                     <thead>
-                      <tr className="border-b border-line text-sm text-muted">
-                        <th className="py-2 pl-4 font-normal">Visitor</th>
-                        <th className="px-4 py-2 font-normal">Person to meet</th>
-                        <th className="px-4 py-2 font-normal">Came in</th>
-                        <th className="px-4 py-2 font-normal">Purpose</th>
-                        <th className="hidden px-4 py-2 font-normal print:table-cell">Safe</th>
+                      <tr>
+                        <th>Visitor</th>
+                        <th>Person to meet</th>
+                        <th>Came in</th>
+                        <th>Purpose</th>
+                        <th className="hidden print:table-cell">Safe</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-line">
+                    <tbody>
                       {place.people.map((person) => (
-                        <tr key={person.visit_id} className="break-inside-avoid align-top">
-                          <td className="flex min-w-56 gap-4 py-3 pl-4">
-                            <Face person={person} className="size-14 text-base" />
-                            <div>
-                              <p className="font-semibold">{person.full_name}</p>
-                              <p className="text-sm text-muted">{person.organization}</p>
+                        <tr key={person.visit_id} className="break-inside-avoid">
+                          <td>
+                            <div className="flex min-w-56 gap-4">
+                              <Face person={person} className="size-14 text-base" />
+                              <div>
+                                <p className="font-semibold">{person.full_name}</p>
+                                <p className="text-sm text-muted">{person.organization}</p>
+                              </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3">
+                          <td>
                             {person.meeting_person}
                             <p className="text-sm text-muted">{person.department}</p>
                           </td>
-                          <td className="px-4 py-3 tabular-nums">
+                          <td className="tabular-nums">
                             {cameAt(person)}
                             <p className="text-sm text-muted">{person.gate_name}</p>
                             {person.overdue && (
                               <p className="text-sm font-semibold">Should have left</p>
                             )}
                           </td>
-                          <td className="px-4 py-3">{person.purpose}</td>
-                          <td className="hidden px-4 py-3 print:table-cell">
+                          <td>{person.purpose}</td>
+                          <td className="hidden print:table-cell">
                             <span className="block size-6 border border-ink" />
                           </td>
                         </tr>

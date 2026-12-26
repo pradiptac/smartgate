@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
@@ -21,6 +21,12 @@ import {
   visitorNames,
   VisitState,
   visitTime,
+  PageLoading,
+  BackLink,
+  Fact,
+  Facts,
+  Timeline,
+  TimelineStep,
 } from "../index";
 
 import { VisitPasses } from "./visit-passes";
@@ -69,14 +75,12 @@ export function Visit({ id }: { id: string }) {
   };
   return (
     <>
-      <Link href="/visits" className="inline-flex min-h-11 items-center text-green underline">
-        All visits
-      </Link>
+      <BackLink href="/visits">All visits</BackLink>
       <Problem error={query.error} />
-      {query.isPending && <p className="text-muted">Loading</p>}
+      {query.isPending && <PageLoading />}
       {visit && (
         <>
-          <h1 className="mt-2 text-4xl break-words">{visitorNames(visit)}</h1>
+          <h1 className="mt-2 text-3xl break-words">{visitorNames(visit)}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             <VisitState status={visit.status} />
             <p className="text-lg">{visitTime(visit.scheduled_start, visit.scheduled_end, zone)}</p>
@@ -92,94 +96,104 @@ export function Visit({ id }: { id: string }) {
               </p>
             )}
           </div>
-          <dl className="mt-6 grid max-w-2xl gap-x-6 gap-y-3 sm:grid-cols-[auto_1fr]">
-            <Fact name="Person to meet">
-              {host}
-              {visit.meeting_person.department && `, ${visit.meeting_person.department}`}
-            </Fact>
-            <Fact name="Location">{visit.location.name}</Fact>
-            <Fact name="Purpose">{visit.purpose}</Fact>
-            {visit.category && <Fact name="Type of visit">{visit.category}</Fact>}
-            {visit.organization && <Fact name="Organization">{visit.organization}</Fact>}
-            <Fact name="Origin">{sources[visit.source]}</Fact>
-          </dl>
-          {changeable && (
-            <div className="mt-7 flex flex-wrap gap-3">
-              {visit.request && can("booking.approve.override") && (
-                <>
-                  <Button onClick={() => setOpen("approve")}>Approve for {host}</Button>
-                  <Button look="quiet" onClick={() => setOpen("reject")}>
-                    Decline for {host}
-                  </Button>
-                </>
-              )}
-              {can("booking.update") && (
-                <Button look="quiet" onClick={() => setOpen("move")}>
-                  Change time
-                </Button>
-              )}
-              {can("booking.cancel") && (
-                <Button look="quiet" onClick={() => setOpen("cancel")}>
-                  Cancel visit
-                </Button>
-              )}
-            </div>
-          )}
-          <section aria-labelledby="people" className="mt-12">
-            <h2 id="people" className="text-2xl">
-              People
-            </h2>
-            <ul className="mt-3 divide-y divide-line border-y border-line bg-card">
-              {visit.people.map((person) => (
-                <li
-                  key={person.visitor_id}
-                  className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 hover:bg-green-soft"
-                >
-                  <Link
-                    href={`/visitors/${person.visitor_id}`}
-                    className="font-semibold underline-offset-4 after:absolute after:inset-0 hover:underline"
-                  >
-                    {person.full_name}
-                  </Link>
-                  <p
-                    className={
-                      { rejected: "text-danger", verified: "text-green", pending: "" }[
-                        person.identity_status as string
-                      ] ?? "text-muted"
-                    }
-                  >
-                    {identityStates[person.identity_status]}
-                  </p>
-                  {person.checked_in_at && (
-                    <p className="basis-full text-sm text-muted">
-                      Came in {momentAt(person.checked_in_at, zone)}
-                      {person.checked_out_at
-                        ? `, left ${momentAt(person.checked_out_at, zone)}`
-                        : ", still inside"}
-                    </p>
+          <div className="mt-6 grid items-start gap-x-8 gap-y-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div>
+              <Facts className="panel">
+                <Fact name="Person to meet">
+                  {host}
+                  {visit.meeting_person.department && `, ${visit.meeting_person.department}`}
+                </Fact>
+                <Fact name="Location">{visit.location.name}</Fact>
+                <Fact name="Purpose">{visit.purpose}</Fact>
+                {visit.category && <Fact name="Type of visit">{visit.category}</Fact>}
+                {visit.organization && <Fact name="Organization">{visit.organization}</Fact>}
+                <Fact name="Origin">{sources[visit.source]}</Fact>
+              </Facts>
+              {changeable && (
+                <div className="mt-5 flex flex-wrap gap-3">
+                  {visit.request && can("booking.approve.override") && (
+                    <>
+                      <Button onClick={() => setOpen("approve")}>Approve for {host}</Button>
+                      <Button look="quiet" onClick={() => setOpen("reject")}>
+                        Decline for {host}
+                      </Button>
+                    </>
                   )}
-                </li>
-              ))}
-            </ul>
-          </section>
-          {can("pass.read") && <VisitPasses id={id} zone={zone} />}
-          <section aria-labelledby="history" className="mt-12">
-            <h2 id="history" className="text-2xl">
-              What happened
-            </h2>
-            <ol className="mt-3 grid gap-4 border-l-4 border-line pl-4">
-              {visit.history.map((step, i) => (
-                <li key={i}>
-                  <p>
-                    <span className="font-semibold">{stepName(step)}</span>
-                    {step.changed_by && ` by ${step.changed_by}`}
-                  </p>
-                  {step.reason && <p>{step.reason}</p>}
-                  <p className="text-sm text-muted">{momentAt(step.created_at, zone)}</p>
-                </li>
-              ))}
-            </ol>
-          </section>
+                  {can("booking.update") && (
+                    <Button look="quiet" onClick={() => setOpen("move")}>
+                      Change time
+                    </Button>
+                  )}
+                  {can("booking.cancel") && (
+                    <Button look="quiet" onClick={() => setOpen("cancel")}>
+                      Cancel visit
+                    </Button>
+                  )}
+                </div>
+              )}
+              <section aria-labelledby="people" className="mt-10">
+                <h2 id="people" className="text-xl">
+                  People
+                </h2>
+                <ul className="rows mt-3">
+                  {visit.people.map((person) => (
+                    <li
+                      key={person.visitor_id}
+                      className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 hover:bg-green-soft/60"
+                    >
+                      <Link
+                        href={`/visitors/${person.visitor_id}`}
+                        className="font-semibold underline-offset-4 after:absolute after:inset-0 hover:underline"
+                      >
+                        {person.full_name}
+                      </Link>
+                      <p
+                        className={
+                          { rejected: "text-danger", verified: "text-green", pending: "" }[
+                            person.identity_status as string
+                          ] ?? "text-muted"
+                        }
+                      >
+                        {identityStates[person.identity_status]}
+                      </p>
+                      {person.checked_in_at && (
+                        <p className="basis-full text-sm text-muted">
+                          Came in {momentAt(person.checked_in_at, zone)}
+                          {person.checked_out_at
+                            ? `, left ${momentAt(person.checked_out_at, zone)}`
+                            : ", still inside"}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              {can("pass.read") && <VisitPasses id={id} zone={zone} />}
+            </div>
+            <section aria-labelledby="history" className="panel">
+              <h2 id="history" className="text-xl">
+                What happened
+              </h2>
+              <div className="mt-4">
+                <Timeline>
+                  {visit.history.map((step, i) => (
+                    <TimelineStep
+                      key={i}
+                      time={momentAt(step.created_at, zone)}
+                      title={
+                        <>
+                          <span className="font-semibold">{stepName(step)}</span>
+                          {step.changed_by && ` by ${step.changed_by}`}
+                        </>
+                      }
+                    >
+                      {step.reason && <p className="break-words">{step.reason}</p>}
+                    </TimelineStep>
+                  ))}
+                </Timeline>
+              </div>
+            </section>
+          </div>
           {open === "move" && (
             <Dialog title="Change the time" onClose={close}>
               <MoveForm
@@ -229,15 +243,6 @@ export function Visit({ id }: { id: string }) {
           )}
         </>
       )}
-    </>
-  );
-}
-
-function Fact({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-muted">{name}</dt>
-      <dd className="-mt-3 sm:mt-0">{children}</dd>
     </>
   );
 }

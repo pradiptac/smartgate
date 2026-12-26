@@ -7,7 +7,7 @@ import { IssuedPasses } from "../index";
 /** Finds a visit by the number on a pass. */
 export const Passes = () => (
   <>
-    <h1 className="mb-8 text-4xl">Passes</h1>
+    <h1 className="mb-8 text-3xl">Passes</h1>
     <IssuedPasses
       name={(pass) => (
         <Link

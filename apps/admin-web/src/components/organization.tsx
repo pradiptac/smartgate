@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-import { Button, Problem, useCan } from "@gatepass/web-ui";
+import { Button, Problem, useCan, PageLoading } from "@gatepass/web-ui";
 
 import { UnitDialog, type Draft } from "./unit-dialog";
 import { useUnits, type Building, type Location, type Units } from "./units";
@@ -19,7 +19,7 @@ export function Organization() {
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-4xl">Organization</h1>
+          <h1 className="text-3xl">Organization</h1>
           <p className="mt-2 max-w-prose text-muted">
             Visitors choose a location when they book. Departments tell them who they are meeting.
           </p>
@@ -28,16 +28,16 @@ export function Organization() {
       </div>
       <div className="mt-6">
         <Problem error={units.error} />
-        {units.isPending && <p className="text-muted">Loading the organization</p>}
+        {units.isPending && <PageLoading>Loading the organization</PageLoading>}
       </div>
       {units.data?.companies.map((company) => (
         <section key={company.id} aria-labelledby={company.id} className="mt-10">
           <Row
             unit={company}
             onEdit={edit && (() => edit({ kind: "company", unit: company }))}
-            className="border-b-4 border-strap pb-3"
+            className="border-b-2 border-green pb-3"
           >
-            <h2 id={company.id} className="text-2xl">
+            <h2 id={company.id} className="text-xl">
               {company.name}
             </h2>
             {company.legal_name && <p className="text-muted">{company.legal_name}</p>}
@@ -65,7 +65,7 @@ function Locations({ units, companyId, edit }: { units: Units; companyId: string
       {locations.length === 0 && <p className="mt-3 text-muted">No locations yet.</p>}
       <ul className="mt-3 grid gap-4">
         {locations.map((location) => (
-          <li key={location.id} className="rounded-lg border border-line bg-card p-4">
+          <li key={location.id} className="panel">
             <LocationCard units={units} location={location} edit={edit} />
           </li>
         ))}
@@ -167,7 +167,7 @@ function Departments({ units, companyId, edit }: { units: Units; companyId: stri
         addLabel="Add department"
       />
       {departments.length === 0 && <p className="mt-3 text-muted">No departments yet.</p>}
-      <ul className="mt-3 divide-y divide-line">
+      <ul className="rows mt-3 *:px-4 *:py-1.5">
         {departments.map((department) => (
           <li key={department.id}>
             <Row

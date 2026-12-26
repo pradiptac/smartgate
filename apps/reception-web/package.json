@@ -13,6 +13,7 @@
     "@gatepass/web-ui": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "jsqr": "^1.4.0",
+    "lucide-react": "^1.96.0",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

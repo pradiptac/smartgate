@@ -6,7 +6,7 @@ import { ApiError, type Schemas } from "@gatepass/api-client";
 import type { Text } from "@gatepass/language";
 import { useWords } from "@gatepass/language/react";
 
-import { Button, Field, Problem, Select } from "./controls";
+import { Button, FileField, Problem, Select } from "./controls";
 import { useAction } from "./use-action";
 
 export const documentNames: Record<Schemas["DocumentType"], Text> = {
@@ -119,11 +119,10 @@ export function DocumentFields({
           ))}
         </Select>
       )}
-      <Field
+      <FileField
         label={t("File")}
         hint={t("PDF, JPEG or PNG, at most 10 MB.")}
         name="file"
-        type="file"
         accept={accepted.join()}
         problem={problems.file}
       />
@@ -140,7 +139,7 @@ export function UploadProgress({ share }: { share?: number }) {
       <progress
         id="upload-progress"
         value={share}
-        className="mt-1 block h-3 w-full appearance-none overflow-hidden rounded-full bg-concrete [&::-moz-progress-bar]:bg-green [&::-webkit-progress-bar]:bg-concrete [&::-webkit-progress-value]:bg-green"
+        className="mt-1 block h-3 w-full appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-green [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-green"
       />
     </div>
   );

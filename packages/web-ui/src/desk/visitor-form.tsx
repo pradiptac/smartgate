@@ -1,13 +1,12 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Field, Problem, Select, useForm, useMe } from "../index";
+import { Button, Field, Problem, Select, useForm, useMe, BackLink } from "../index";
 
 import { VisitorRow } from "./visitors";
 
@@ -102,9 +101,9 @@ export function NewVisitor() {
   return (
     <>
       <Back />
-      <h1 className="mt-1 mb-8 text-4xl">Register a visitor</h1>
-      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[3fr_2fr]">
-        <form noValidate onSubmit={form.onSubmit} onInput={read} className="grid gap-5">
+      <h1 className="mt-1 mb-8 text-3xl">Register a visitor</h1>
+      <div className="grid items-start gap-x-8 gap-y-10 lg:grid-cols-[3fr_2fr]">
+        <form noValidate onSubmit={form.onSubmit} onInput={read} className="panel grid gap-5">
           <Problem error={form.error ?? locations.error} />
           <DetailFields error={form.error} />
           {locations.data && (
@@ -176,7 +175,7 @@ function Matches({ draft }: { draft?: Details }) {
           : "Visitors with the same name, number or email appear here as you type."}
       </p>
       {found.length > 0 && (
-        <ul className="mt-4 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-4">
           {found.map(({ visitor, same }) => (
             <VisitorRow
               key={visitor.id}
@@ -233,9 +232,5 @@ export function EditDetails({
 }
 
 export function Back() {
-  return (
-    <Link href="/visitors" className="inline-flex min-h-11 items-center text-green underline">
-      All visitors
-    </Link>
-  );
+  return <BackLink href="/visitors">All visitors</BackLink>;
 }

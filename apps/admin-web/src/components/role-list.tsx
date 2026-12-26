@@ -15,6 +15,7 @@ import {
   useCan,
   useForm,
   useMe,
+  PageLoading,
 } from "@gatepass/web-ui";
 
 type Role = Schemas["Role"];
@@ -60,7 +61,7 @@ export function Roles() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-4xl">Roles</h1>
+        <h1 className="text-3xl">Roles</h1>
         {canManage && permissions.data && <Button onClick={() => setOpen({})}>Add role</Button>}
       </div>
       <p className="mt-3 max-w-prose text-muted">
@@ -69,10 +70,10 @@ export function Roles() {
       </p>
       <div className="mt-6">
         <Problem error={roles.error ?? permissions.error} />
-        {roles.isPending && <p className="text-muted">Loading roles</p>}
+        {roles.isPending && <PageLoading>Loading roles</PageLoading>}
       </div>
       {roles.data && (
-        <ul className="mt-2 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-2">
           {roles.data.items.map((role) => (
             <li key={role.id} className="px-4 py-4">
               <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">

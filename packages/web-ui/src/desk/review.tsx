@@ -1,6 +1,7 @@
 "use client";
 
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -16,6 +17,7 @@ import {
   useAction,
   useCan,
   useForm,
+  ListState,
 } from "../index";
 
 /** What the review window needs to know. A document from the queue always waits. */
@@ -180,19 +182,23 @@ export function ReviewQueue() {
   const documents = list.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <>
-      <h1 className="text-4xl">Documents to review</h1>
+      <h1 className="text-3xl">Documents to review</h1>
       <div className="mt-6">
         <Problem error={list.error} />
       </div>
-      <p role="status" className="text-muted">
-        {list.isPending && "Loading documents"}
-        {list.isSuccess &&
-          (documents.length === 0
-            ? "Nothing to review. New documents appear here once they pass the malware check."
-            : "The longest wait comes first.")}
-      </p>
+      <ListState
+        icon={FileCheck}
+        loading={list.isPending && "Loading documents"}
+        empty={
+          list.isSuccess &&
+          documents.length === 0 &&
+          "Nothing to review. New documents appear here once they pass the malware check."
+        }
+      >
+        {documents.length > 0 && "The longest wait comes first."}
+      </ListState>
       {documents.length > 0 && (
-        <ul className="mt-4 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-4">
           {documents.map((document) => (
             <li
               key={document.id}

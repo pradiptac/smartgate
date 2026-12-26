@@ -16,6 +16,7 @@ import {
   useCan,
   useFilters,
   type Person,
+  PageLoading,
 } from "../index";
 
 import { download } from "./download";
@@ -49,10 +50,10 @@ export function Reports() {
   const info = items.find(({ key }) => key === filters.get("report")) ?? items[0];
   return (
     <>
-      <h1 className="text-4xl">Reports</h1>
+      <h1 className="text-3xl">Reports</h1>
       <div className="mt-6">
         <Problem error={reports.error} />
-        {reports.isPending && <p className="text-muted">Loading reports</p>}
+        {reports.isPending && <PageLoading>Loading reports</PageLoading>}
       </div>
       {info && (
         <>
@@ -274,33 +275,28 @@ function Table({ info }: { info: Info }) {
         )}
       </div>
       {report && rows.length > 0 && !list.error && (
-        <div
-          className="mt-3 overflow-x-auto border-y border-line bg-card"
-          tabIndex={0}
-          role="group"
-          aria-label={report.title}
-        >
+        <div className="sheet mt-3" tabIndex={0} role="group" aria-label={report.title}>
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-line text-muted">
+              <tr>
                 {report.columns.map((column) => (
                   <th
                     key={column.key}
                     scope="col"
-                    className={`px-3 py-2 font-normal whitespace-nowrap ${column.kind === "number" ? "text-right" : ""}`}
+                    className={column.kind === "number" ? "text-right" : ""}
                   >
                     {column.label}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody>
               {rows.map((row, at) => (
-                <tr key={at} className="align-top">
+                <tr key={at}>
                   {report.columns.map((column, i) => (
                     <td
                       key={column.key}
-                      className={`px-3 py-2 ${
+                      className={`${
                         column.kind === "text"
                           ? "min-w-36"
                           : `whitespace-nowrap tabular-nums ${column.kind === "number" ? "text-right" : ""}`

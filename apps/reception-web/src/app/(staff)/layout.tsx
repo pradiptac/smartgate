@@ -1,17 +1,48 @@
+import {
+  Bell,
+  CalendarDays,
+  ChartColumn,
+  CircleUser,
+  Contact,
+  FileCheck,
+  IdCard,
+  LayoutDashboard,
+  ScanLine,
+} from "lucide-react";
 import type { ReactNode } from "react";
 
 import { StaffApp, StaffPage } from "@gatepass/web-ui";
 
 const pages = [
-  { href: "/", label: "Today" },
-  { href: "/gate", label: "Gate", permission: "gate.scan" },
-  { href: "/visits", label: "Visits", permission: "booking.read" },
-  { href: "/passes", label: "Passes", permission: "pass.read" },
-  { href: "/visitors", label: "Visitors", permission: "visitor.read" },
-  { href: "/documents", label: "Documents to review", permission: "visitor.document.review" },
-  { href: "/reports", label: "Reports", permission: "report.read" },
-  { href: "/notifications", label: "Notifications", counts: true },
-  { href: "/account", label: "Your account" },
+  { href: "/", icon: <LayoutDashboard aria-hidden />, label: "Today" },
+  { href: "/gate", icon: <ScanLine aria-hidden />, label: "Gate", permission: "gate.scan" },
+  {
+    href: "/visits",
+    icon: <CalendarDays aria-hidden />,
+    label: "Visits",
+    permission: "booking.read",
+  },
+  { href: "/passes", icon: <IdCard aria-hidden />, label: "Passes", permission: "pass.read" },
+  {
+    href: "/visitors",
+    icon: <Contact aria-hidden />,
+    label: "Visitors",
+    permission: "visitor.read",
+  },
+  {
+    href: "/documents",
+    icon: <FileCheck aria-hidden />,
+    label: "Documents to review",
+    permission: "visitor.document.review",
+  },
+  {
+    href: "/reports",
+    icon: <ChartColumn aria-hidden />,
+    label: "Reports",
+    permission: "report.read",
+  },
+  { href: "/notifications", icon: <Bell aria-hidden />, label: "Notifications", counts: true },
+  { href: "/account", icon: <CircleUser aria-hidden />, label: "Your account" },
   {
     href: "/gate/activity",
     label: "Gate activity",

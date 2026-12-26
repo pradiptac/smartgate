@@ -17,6 +17,7 @@ import {
   TextArea,
   useCan,
   useForm,
+  Saved,
 } from "../index";
 
 type Kind = Schemas["AlertKind"];
@@ -37,19 +38,17 @@ export function Alerts({ places }: { places: { id: string; name: string }[] }) {
   if (!maySend && alerts.length === 0) return null;
   return (
     <section aria-labelledby="alerts" className="mt-8 print:hidden">
-      <h2 id="alerts" className="text-2xl">
+      <h2 id="alerts" className="text-xl">
         Alerts
       </h2>
       {maySend && (
         <div className="mt-3 flex flex-wrap items-center gap-4">
           <Button onClick={() => setOpen(true)}>Send alert</Button>
-          <p role="status" className="text-green">
-            {told}
-          </p>
+          <Saved>{told}</Saved>
         </div>
       )}
       {alerts.length > 0 && (
-        <ul className="mt-4 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-4">
           {alerts.map((alert) => (
             <li key={alert.id} className="px-4 py-3">
               <p className="break-words">

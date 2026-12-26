@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Checkbox, Field, Problem, useAction } from "@gatepass/web-ui";
+import { Button, Checkbox, Problem, useAction, FileField } from "@gatepass/web-ui";
 
 import { Page } from "./employee";
 
@@ -49,7 +49,7 @@ export function ImportEmployees() {
   }
   return (
     <Page title="Import employees">
-      <div className="grid max-w-2xl gap-6">
+      <div className="panel grid max-w-2xl gap-6">
         <div>
           <p>
             Save your list as “CSV UTF-8”, with up to 1,000 people. The first line names the
@@ -68,9 +68,8 @@ export function ImportEmployees() {
           </a>
         </div>
         <Problem error={send.error} />
-        <Field
+        <FileField
           label="File"
-          type="file"
           accept=".csv,text/csv"
           problem={problem}
           // Lets the same file be chosen again after it was corrected.
@@ -120,7 +119,7 @@ function summary({ rows, problems }: Report, name: string) {
 
 function Problems({ report }: { report: Report }) {
   return (
-    <table className="mt-4 w-full border-collapse border-y border-line bg-card text-left">
+    <table className="mt-4 w-full border-collapse border border-line bg-card text-left">
       <thead>
         <tr className="border-b border-line">
           <th scope="col" className="px-4 py-2.5">

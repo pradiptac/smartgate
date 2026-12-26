@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -20,6 +21,7 @@ import {
   VisitState,
   visitStates,
   visitTime,
+  ListState,
 } from "../index";
 
 type Booking = Schemas["Booking"];
@@ -67,7 +69,7 @@ export function Visits() {
   const filtered = Boolean(search || status || locationId);
   return (
     <>
-      <h1 className="text-4xl">Visits</h1>
+      <h1 className="text-3xl">Visits</h1>
       <search className="mt-8 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_2fr_1fr_1fr]">
         <Field
           label="Day"
@@ -110,16 +112,19 @@ export function Visits() {
       <div className="mt-6">
         <Problem error={list.error} />
       </div>
-      <p role="status" className="text-muted">
-        {list.isLoading && "Loading visits"}
-        {list.isSuccess &&
+      <ListState
+        icon={CalendarDays}
+        loading={list.isLoading && "Loading visits"}
+        empty={
+          list.isSuccess &&
           visits.length === 0 &&
           (filtered
             ? "No visit on this day matches. Try fewer filters."
-            : "No visits on this day. To add one, open or register the visitor and start a visit.")}
-      </p>
+            : "No visits on this day. To add one, open or register the visitor and start a visit.")
+        }
+      />
       {visits.length > 0 && (
-        <ul className="mt-2 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-2">
           {visits.map((visit) => (
             <VisitRow
               key={visit.id}
@@ -127,7 +132,8 @@ export function Visits() {
               time={
                 <>
                   {timeAt(visit.scheduled_start, visit.location.timezone)}
-                  <span className="block text-sm text-muted">
+                  <span className="text-sm text-muted sm:block">
+                    {" "}
                     until {timeAt(visit.scheduled_end, visit.location.timezone)}
                   </span>
                 </>
@@ -158,8 +164,8 @@ function VisitRow({ visit, time, note }: { visit: Booking; time: ReactNode; note
   const open = visit.status === "pending_approval" || visit.status === "approved";
   const inside = visit.people.filter((p) => p.checked_in_at && !p.checked_out_at).length;
   return (
-    <li className="relative flex flex-wrap items-start gap-x-6 gap-y-2 px-4 py-3 hover:bg-green-soft">
-      <div className="w-20 shrink-0 tabular-nums">{time}</div>
+    <li className="relative flex flex-wrap items-start gap-x-6 gap-y-2 px-4 py-3 hover:bg-green-soft/60">
+      <div className="shrink-0 tabular-nums max-sm:w-full sm:w-28">{time}</div>
       <div className="min-w-0 flex-1 basis-56">
         <Link
           href={`/visits/${visit.id}`}
@@ -173,14 +179,14 @@ function VisitRow({ visit, time, note }: { visit: Booking; time: ReactNode; note
             .join(", ")}
         </p>
       </div>
-      <div className="text-sm sm:text-right">
+      <div className="text-sm max-sm:[&>span]:absolute max-sm:[&>span]:top-2.5 max-sm:[&>span]:right-4 sm:flex sm:flex-col sm:items-end">
         <VisitState status={visit.status} />
         {inside > 0 && (
           <p className="mt-1 font-semibold text-green">
             {visit.people.length === 1 ? "Inside" : `${inside} of ${visit.people.length} inside`}
           </p>
         )}
-        {open && refused && <p className="mt-1 text-danger">Document rejected</p>}
+        {open && refused && <p className="mt-1.5 text-danger">Document rejected</p>}
         {open && !refused && unchecked && <p className="mt-1">Identity not checked yet</p>}
       </div>
     </li>
@@ -201,21 +207,23 @@ export function VisitsOf({ visitorId }: { visitorId: string }) {
   });
   const visits = list.data?.items ?? [];
   return (
-    <section aria-labelledby="visits" className="mt-14">
-      <h2 id="visits" className="text-2xl">
+    <section aria-labelledby="visits" className="mt-10">
+      <h2 id="visits" className="text-xl">
         Visits
       </h2>
       <Problem error={list.error} />
-      <p role="status" className="mt-2 text-muted">
-        {list.isPending && "Loading visits"}
-        {list.isSuccess && visits.length === 0 && "No visits yet."}
-      </p>
+      <ListState
+        icon={CalendarDays}
+        className="mt-3"
+        loading={list.isPending && "Loading visits"}
+        empty={list.isSuccess && visits.length === 0 && "No visits yet."}
+      />
       {visits.length > 0 && (
-        <ul className="mt-3 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-3">
           {visits.map((visit) => (
             <li
               key={visit.id}
-              className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 hover:bg-green-soft"
+              className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 hover:bg-green-soft/60"
             >
               <div>
                 <Link

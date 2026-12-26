@@ -12,6 +12,7 @@
     "@gatepass/api-client": "workspace:*",
     "@gatepass/language": "workspace:*",
     "@gatepass/web-ui": "workspace:*",
+    "lucide-react": "^1.96.0",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

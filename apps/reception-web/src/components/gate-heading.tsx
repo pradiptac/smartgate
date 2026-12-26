@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { useCan } from "@gatepass/web-ui";
+import { useCan, buttonLook } from "@gatepass/web-ui";
 
 /** Names a page about the gate and links to the others. */
 export function GateHeading({ title = "Gate" }: { title?: string }) {
@@ -16,11 +16,11 @@ export function GateHeading({ title = "Gate" }: { title?: string }) {
   ].filter((link) => link !== false);
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-      <h1 className="text-4xl">{title}</h1>
-      <ul className="flex flex-wrap gap-x-6">
+      <h1 className="text-3xl">{title}</h1>
+      <ul className="flex flex-wrap gap-2">
         {links.map(({ href, label }) => (
           <li key={href}>
-            <Link href={href} className="inline-flex min-h-11 items-center text-green underline">
+            <Link href={href} className={buttonLook("quiet")}>
               {label}
             </Link>
           </li>

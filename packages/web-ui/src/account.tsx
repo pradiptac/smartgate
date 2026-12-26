@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LogOut, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -9,6 +10,7 @@ import { unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
 
 import { Button, Problem } from "./controls";
+import { ListState, PageLoading, Portrait } from "./ui";
 import { useAction } from "./use-action";
 
 export function useMe() {
@@ -31,9 +33,10 @@ const devices = {
 export interface Destination {
   href: string;
   label: string;
+  icon?: ReactNode;
   /** Who may open it: people with this, or with one of these. Everyone if it is left out. */
   permission?: string | string[];
-  /** Pages with a group stand in a column at the side, under this heading. */
+  /** Pages with a group stand together under this heading. */
   group?: string;
   /** Not in the navigation. The permission still counts. */
   unlisted?: boolean;
@@ -88,25 +91,21 @@ export function StaffPage({
   const page = pageAt(pages, pathname);
   const here = pageAt(listed, pathname);
   const groups = [...new Set(listed.map(({ group }) => group))];
-  const column = pages.some(({ group }) => group);
   const links = (group?: string) =>
     listed
       .filter((one) => one.group === group)
-      .map(({ href, label, counts }) => (
+      .map(({ href, label, icon, counts }) => (
         <li key={href}>
           <Link
             href={href}
             onClick={() => setMenu(false)}
             aria-current={href === here?.href ? "page" : undefined}
-            className={`flex min-h-11 items-center px-3 aria-[current=page]:font-semibold ${
-              column
-                ? "border-l-4 border-transparent hover:bg-green-soft aria-[current=page]:border-strap aria-[current=page]:bg-card lg:min-h-9"
-                : "underline-offset-8 hover:underline aria-[current=page]:underline aria-[current=page]:decoration-strap aria-[current=page]:decoration-4"
-            }`}
+            className="relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-card/85 hover:bg-card/10 hover:text-card focus-visible:outline-strap aria-[current=page]:bg-card aria-[current=page]:font-semibold aria-[current=page]:text-green-dark aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2 aria-[current=page]:before:-left-3 aria-[current=page]:before:w-1.5 aria-[current=page]:before:rounded-r-sm aria-[current=page]:before:bg-strap lg:min-h-9 [&>svg]:size-4.5 [&>svg]:shrink-0"
           >
+            {icon}
             {label}
             {counts && unread > 0 && (
-              <span className="ml-2 rounded-full bg-strap px-2 text-sm font-semibold text-ink tabular-nums">
+              <span className="ml-auto rounded-full bg-strap px-2 text-sm font-semibold text-ink tabular-nums">
                 {unread}
                 <span className="sr-only"> new</span>
               </span>
@@ -115,69 +114,88 @@ export function StaffPage({
         </li>
       ));
   return (
-    <>
-      <header className="border-b border-line bg-card print:hidden">
-        <div
-          className={`mx-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 ${column ? "max-w-7xl" : "max-w-5xl"}`}
-        >
-          <p className="flex items-center gap-3 font-semibold">
-            <span aria-hidden className="h-7 w-2.5 rounded-sm bg-strap" />
-            {me.data ? me.data.tenant.name : "GatePass"}
-            <span className="font-normal text-muted">{app}</span>
+    // On a wide screen the name of the organization stands above the navigation, and the person
+    // above the page. On a narrow one they share a bar, and the navigation opens below it.
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] print:block">
+      <header className="flex items-center justify-between gap-3 bg-green-dark px-4 py-2.5 lg:contents print:hidden">
+        <div className="flex min-w-0 items-center gap-3 text-card lg:bg-green-dark lg:px-6 lg:pt-6 lg:pb-4">
+          <span aria-hidden className="h-9 w-2.5 shrink-0 rounded-sm bg-strap" />
+          <p className="min-w-0 leading-tight">
+            <span className="block truncate font-semibold">
+              {me.data ? me.data.tenant.name : "GatePass"}
+            </span>
+            <span className="block text-sm text-card/80">{app}</span>
           </p>
-          {!column && listed.length > 0 && (
-            <nav aria-label="Main" className="order-last w-full sm:order-none sm:mr-auto sm:w-auto">
-              <ul className="-mx-3 flex flex-wrap">{links()}</ul>
-            </nav>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 lg:justify-end lg:gap-4 lg:border-b lg:border-line lg:bg-card lg:px-8 lg:py-2.5">
+          {me.data && (
+            <div className="hidden items-center gap-3 lg:flex">
+              <Portrait
+                visitor={{ full_name: me.data.display_name }}
+                round
+                className="size-9 text-sm"
+              />
+              <p className="max-w-60 truncate font-semibold">{me.data.display_name}</p>
+            </div>
           )}
-          <div className="flex gap-3">
-            {column && (
-              <Button
-                look="quiet"
-                className="lg:hidden"
-                aria-expanded={menu}
-                aria-controls="main-navigation"
-                onClick={() => setMenu(!menu)}
-              >
-                Menu
-              </Button>
-            )}
-            <Button look="quiet" busy={signOut.busy} onClick={() => void signOut.run()}>
-              Sign out
+          <Button
+            look="quiet"
+            busy={signOut.busy}
+            onClick={() => void signOut.run()}
+            className="max-lg:px-3"
+          >
+            <LogOut aria-hidden className="max-sm:hidden" />
+            Sign out
+          </Button>
+          {listed.length > 0 && (
+            <Button
+              look="quiet"
+              className="max-lg:px-3 lg:hidden"
+              aria-expanded={menu}
+              aria-controls="main-navigation"
+              onClick={() => setMenu(!menu)}
+            >
+              {menu ? <X aria-hidden /> : <Menu aria-hidden />}
+              Menu
             </Button>
-          </div>
+          )}
         </div>
       </header>
-      {inbox && alarm && pathname !== inbox.href && (
-        <div role="alert" className="bg-danger py-3 text-card print:hidden">
-          <p className={`mx-auto px-4 ${column ? "max-w-7xl" : "max-w-5xl"}`}>
-            <strong>{alarm.title}.</strong> {alarm.body}{" "}
-            <Link href={inbox.href} className="font-semibold underline underline-offset-4">
-              Open notifications
-            </Link>
-          </p>
+      <nav
+        id="main-navigation"
+        aria-label="Main"
+        className={`${menu ? "block" : "hidden"} bg-green-dark lg:block print:hidden`}
+      >
+        <div className="px-3 pt-1 pb-6 lg:sticky lg:top-0 lg:max-h-dvh lg:overflow-y-auto">
+          {groups.map((group) => (
+            <div key={group ?? ""} className="mb-4">
+              {group && (
+                <p id={`group-${group}`} className="px-3 pt-1 pb-1 text-sm text-card/75">
+                  {group}
+                </p>
+              )}
+              <ul aria-labelledby={group && `group-${group}`} className="grid gap-0.5">
+                {links(group)}
+              </ul>
+            </div>
+          ))}
         </div>
-      )}
-      <div className={column ? "mx-auto max-w-7xl lg:flex" : "mx-auto max-w-5xl"}>
-        {column && (
-          <nav
-            id="main-navigation"
-            aria-label="Main"
-            className={`${menu ? "block" : "hidden"} shrink-0 border-b border-line px-1 py-5 lg:block lg:w-60 lg:border-b-0 lg:pt-10 print:hidden`}
-          >
-            {groups.map((group) => (
-              <div key={group ?? ""} className="mb-5">
-                {group && (
-                  <p id={`group-${group}`} className="px-4 pb-1 text-sm text-muted">
-                    {group}
-                  </p>
-                )}
-                <ul aria-labelledby={group && `group-${group}`}>{links(group)}</ul>
-              </div>
-            ))}
-          </nav>
+      </nav>
+      <div className="min-w-0">
+        {inbox && alarm && pathname !== inbox.href && (
+          <div role="alert" className="bg-danger px-4 py-3 text-card sm:px-8 print:hidden">
+            <p>
+              <strong>{alarm.title}.</strong> {alarm.body}{" "}
+              <Link
+                href={inbox.href}
+                className="font-semibold underline underline-offset-4 focus-visible:outline-card"
+              >
+                Open notifications
+              </Link>
+            </p>
+          </div>
         )}
-        <main className="min-w-0 grow px-4 py-10 print:p-0">
+        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10 print:p-0">
           {!page?.permission || (me.data && mayOpen(page)) ? (
             children
           ) : me.data ? (
@@ -185,11 +203,11 @@ export function StaffPage({
           ) : me.error ? (
             <Problem error={me.error} />
           ) : (
-            <p className="text-muted">Loading</p>
+            <PageLoading />
           )}
         </main>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -197,7 +215,7 @@ export function StaffPage({
  * refuses the data in any case. */
 const NotAllowed = ({ page }: { page: Destination }) => (
   <>
-    <h1 className="text-4xl">You can’t open this page</h1>
+    <h1 className="text-3xl">You can’t open this page</h1>
     <p className="mt-3 max-w-prose">
       Your roles don’t include “{page.label}”. If you need it, ask an administrator of your
       organization.
@@ -211,11 +229,11 @@ export function Account() {
   return (
     <>
       <Problem error={me.error} />
-      {me.isPending && <p className="text-muted">Loading your account</p>}
+      {me.isPending && <PageLoading>Loading your account</PageLoading>}
       {me.data && (
         <>
-          <h1 className="text-4xl">{me.data.display_name}</h1>
-          <p className="mt-2 text-lg text-muted">
+          <h1 className="text-3xl">{me.data.display_name}</h1>
+          <p className="mt-1 text-lg text-muted">
             {me.data.roles.map((role) => role.name).join(", ") ||
               "No role yet. Ask an administrator."}
           </p>
@@ -238,7 +256,7 @@ function SignedInDevices() {
     await queries.invalidateQueries({ queryKey: ["sessions"] });
   });
   return (
-    <section aria-labelledby="devices" className="mt-12">
+    <section aria-labelledby="devices" className="mt-10">
       <h2 id="devices" className="text-xl">
         Where you&apos;re signed in
       </h2>
@@ -248,11 +266,12 @@ function SignedInDevices() {
       <div className="mt-4">
         <Problem error={list.error ?? end.error} />
       </div>
-      <ul className="mt-4 divide-y divide-line border-y border-line">
+      <ListState loading={list.isPending && "Loading devices"} />
+      <ul className={list.data ? "rows mt-4" : undefined}>
         {list.data?.items.map((item) => (
           <li
             key={item.id}
-            className="flex min-h-18 flex-wrap items-center justify-between gap-3 py-3"
+            className="flex min-h-18 flex-wrap items-center justify-between gap-3 px-4 py-3"
           >
             <div>
               <p className="font-semibold">

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Restrictions, GatePass administratio
 export default function Page() {
   return (
     <>
-      <h1 className="text-4xl">Restrictions</h1>
+      <h1 className="text-3xl">Restrictions</h1>
       <p className="mt-3 max-w-xl">
         People who may not come in, or about whom the gate has to call a supervisor first. It counts
         at every location. To restrict a visitor you know, open them under Visitors.

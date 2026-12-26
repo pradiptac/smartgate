@@ -16,6 +16,8 @@ import {
   useAction,
   useCan,
   validity,
+  Timeline,
+  TimelineStep,
 } from "../index";
 
 import { download } from "./download";
@@ -71,8 +73,8 @@ export function VisitPasses({ id, zone }: { id: string; zone: string }) {
   if (!passes.error && !people.some((person) => person.pass || person.can_issue)) return null;
   const close = () => setAsked(undefined);
   return (
-    <section aria-labelledby="passes" className="mt-12">
-      <h2 id="passes" className="text-2xl">
+    <section aria-labelledby="passes" className="mt-10">
+      <h2 id="passes" className="text-xl">
         Passes
       </h2>
       <div className="mt-3">
@@ -85,10 +87,7 @@ export function VisitPasses({ id, zone }: { id: string; zone: string }) {
             pass?.state === "identity_required" || pass?.state === "identity_rejected";
           const works = pass && passWorks(pass);
           return (
-            <li
-              key={person.booking_visitor_id}
-              className="rounded-lg border border-line bg-card p-5"
-            >
+            <li key={person.booking_visitor_id} className="panel">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <h3 className="text-xl font-semibold">{name}</h3>
                 {pass && <PassState pass={pass} />}
@@ -145,20 +144,24 @@ export function VisitPasses({ id, zone }: { id: string; zone: string }) {
                   <summary className="min-h-6 cursor-pointer text-green underline">
                     History of the pass<span className="sr-only"> of {name}</span>
                   </summary>
-                  <ol className="mt-3 grid gap-3 border-l-4 border-line pl-4">
-                    {person.history.map((step, i) => (
-                      <li key={i}>
-                        <p>
-                          <span className="font-semibold">{steps[step.action]}</span>
-                          {step.by && ` by ${step.by}`}
-                        </p>
-                        {step.reason && <p>{step.reason}</p>}
-                        <p className="text-sm text-muted">
-                          {step.number}, {momentAt(step.at, zone)}
-                        </p>
-                      </li>
-                    ))}
-                  </ol>
+                  <div className="mt-4">
+                    <Timeline>
+                      {person.history.map((step, i) => (
+                        <TimelineStep
+                          key={i}
+                          time={`${step.number}, ${momentAt(step.at, zone)}`}
+                          title={
+                            <>
+                              <span className="font-semibold">{steps[step.action]}</span>
+                              {step.by && ` by ${step.by}`}
+                            </>
+                          }
+                        >
+                          {step.reason && <p>{step.reason}</p>}
+                        </TimelineStep>
+                      ))}
+                    </Timeline>
+                  </div>
                 </details>
               )}
             </li>

@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { Activity } from "lucide-react";
 import Link from "next/link";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
@@ -14,6 +15,7 @@ import {
   useCan,
   useFilters,
   whatHappened,
+  ListState,
 } from "../index";
 
 import { useStations } from "./stations";
@@ -77,14 +79,17 @@ export function GateActivity() {
       <div className="mt-6">
         <Problem error={list.error} />
       </div>
-      <p role="status" className="text-muted">
-        {list.isLoading && "Loading activity"}
-        {list.isSuccess &&
+      <ListState
+        icon={Activity}
+        loading={list.isLoading && "Loading activity"}
+        empty={
+          list.isSuccess &&
           events.length === 0 &&
-          (gate || type ? "Nothing matches. Try fewer filters." : "Nothing has happened yet.")}
-      </p>
+          (gate || type ? "Nothing matches. Try fewer filters." : "Nothing has happened yet.")
+        }
+      />
       {events.length > 0 && (
-        <ul className="mt-2 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-2">
           {events.map((event) => (
             <li key={event.id} className="flex flex-wrap gap-x-6 gap-y-1 px-4 py-3">
               <p className="w-40 shrink-0 text-sm tabular-nums">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { Handshake } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
@@ -22,6 +23,7 @@ import {
   visitorNames,
   VisitState,
   visitTime,
+  ListState,
 } from "@gatepass/web-ui";
 
 type Booking = Schemas["Booking"];
@@ -37,7 +39,7 @@ export function Hosting() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-4xl">Your visitors</h1>
+        <h1 className="text-3xl">Your visitors</h1>
         {me.data?.employee_id && can("booking.create") && can("booking.approve.own") && (
           <Link href="/hosting/new" className={buttonLook()}>
             Invite a visitor
@@ -67,9 +69,9 @@ export function Hosting() {
           }
         />
       )}
-      <section aria-labelledby="visits" className="mt-14">
+      <section aria-labelledby="visits" className="mt-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="visits" className="text-2xl">
+          <h2 id="visits" className="text-xl">
             {all ? "All your visits" : "Coming up"}
           </h2>
           <Button look="quiet" onClick={() => filters.set("show", all ? "" : "all")}>
@@ -125,18 +127,20 @@ function Requests({
   if (!empty && !answering && requests.length === 0 && !list.error) return null;
   return (
     <section aria-labelledby={id} className="mt-10">
-      <h2 id={id} className="text-2xl">
+      <h2 id={id} className="text-xl">
         {title}
       </h2>
       {note && <p className="mt-1 max-w-prose text-muted">{note}</p>}
       <Problem error={list.error} />
-      <p role="status" className="mt-2 text-muted">
-        {list.isPending && "Loading requests"}
-        {list.isSuccess && requests.length === 0 && empty}
-      </p>
+      <ListState
+        icon={Handshake}
+        className="mt-3"
+        loading={list.isPending && "Loading requests"}
+        empty={list.isSuccess && requests.length === 0 && empty}
+      />
       <ul className="mt-2 grid gap-4">
         {requests.map((visit) => (
-          <li key={visit.id} className="rounded-lg border border-line bg-card p-5">
+          <li key={visit.id} className="panel">
             <h3 className="text-xl font-semibold">{visitorNames(visit)}</h3>
             {visit.organization && <p className="text-muted">{visit.organization}</p>}
             <dl className="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-[auto_1fr]">
@@ -252,18 +256,22 @@ function List({ all }: { all: boolean }) {
   return (
     <>
       <Problem error={list.error} />
-      <p role="status" className="mt-2 text-muted">
-        {list.isPending && "Loading visits"}
-        {list.isSuccess &&
+      <ListState
+        icon={Handshake}
+        className="mt-3"
+        loading={list.isPending && "Loading visits"}
+        empty={
+          list.isSuccess &&
           visits.length === 0 &&
-          (all ? "Nobody has visited you yet." : "No approved visits ahead.")}
-      </p>
+          (all ? "Nobody has visited you yet." : "No approved visits ahead.")
+        }
+      />
       {visits.length > 0 && (
-        <ul className="mt-2 divide-y divide-line border-y border-line bg-card">
+        <ul className="rows mt-2">
           {visits.map((v) => (
             <li
               key={v.id}
-              className="relative flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 hover:bg-green-soft"
+              className="relative flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 hover:bg-green-soft/60"
             >
               <div className="min-w-0 flex-1 basis-56">
                 <button
