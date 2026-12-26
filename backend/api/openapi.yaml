@@ -19,6 +19,7 @@ tags:
   - name: gate
   - name: devices
   - name: messages
+  - name: reports
   - name: audit
 paths:
   /auth/login:
@@ -2125,6 +2126,79 @@ paths:
       responses:
         '204': { description: Done }
         default: { $ref: '#/components/responses/Error' }
+  /admin/reports:
+    get:
+      tags: [reports]
+      operationId: listReports
+      summary: The reports that the caller may read (report.read)
+      responses:
+        '200':
+          description: Reports
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, max_days]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ReportInfo' } }
+                  max_days: { type: integer, description: The longest period of a report }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/reports/{report}:
+    parameters: &reportFilters
+      - { name: report, in: path, required: true, schema: { $ref: '#/components/schemas/ReportKey' } }
+      - name: from
+        in: query
+        description: The first day, as the clocks at each location count. Needed if the report is dated.
+        schema: { type: string, format: date }
+      - { name: to, in: query, description: The last day. It counts too, schema: { type: string, format: date } }
+      - { name: location_id, in: query, schema: { type: string, format: uuid } }
+      - { name: department_id, in: query, schema: { type: string, format: uuid } }
+      - { name: employee_id, in: query, schema: { type: string, format: uuid } }
+      - { name: visitor_id, in: query, schema: { type: string, format: uuid } }
+      - { name: gate_id, in: query, schema: { type: string, format: uuid } }
+    get:
+      tags: [reports]
+      operationId: getReport
+      summary: A part of a report, for the places that the caller's roles cover (report.read)
+      description: |
+        The audit report needs audit.read as well, both for the whole organization. A filter that
+        the report does not support is an error.
+      parameters:
+        - { name: offset, in: query, description: How many rows to skip, schema: { type: integer, minimum: 0, maximum: 10000 } }
+      responses:
+        '200':
+          description: Up to 100 rows
+          content: { application/json: { schema: { $ref: '#/components/schemas/Report' } } }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/reports/{report}/export:
+    parameters: *reportFilters
+    post:
+      tags: [reports]
+      operationId: exportReport
+      summary: A whole report as a file (report.export)
+      description: |
+        The file is made for this answer and not kept. Every export is in the audit log with its
+        filters and number of rows. A file holds up to 10,000 rows, a PDF up to 1,000; beyond
+        that the answer is REPORT_TOO_LARGE. A person can export 20 times an hour.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [format]
+              properties:
+                format: { type: string, enum: [csv, xlsx, pdf] }
+      responses:
+        '200':
+          description: The file
+          content:
+            text/csv: { schema: { type: string, format: binary } }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+            application/pdf: { schema: { type: string, format: binary } }
+        default: { $ref: '#/components/responses/Error' }
   /admin/messages:
     get:
       tags: [messages]
@@ -3125,6 +3199,46 @@ components:
               row: { type: integer, description: Line of the file }
               column: { type: string }
               message: { type: string }
+    ReportKey:
+      type: string
+      enum: [visits, inside, walk_ins, late, missed, documents, by_employee, by_department, by_location, by_gate, gate_events, exceptions, refusals, audit]
+    ReportInfo:
+      type: object
+      additionalProperties: false
+      required: [key, title, description, dated, filters]
+      properties:
+        key: { $ref: '#/components/schemas/ReportKey' }
+        title: { type: string }
+        description: { type: string }
+        dated: { type: boolean, description: Whether it covers a period. The others show the present }
+        filters:
+          type: array
+          items: { type: string, enum: [location_id, department_id, employee_id, visitor_id, gate_id] }
+    Report:
+      type: object
+      additionalProperties: false
+      required: [title, columns, rows, total, generated_at]
+      properties:
+        title: { type: string }
+        columns:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, label, kind]
+            properties:
+              key: { type: string }
+              label: { type: string }
+              kind:
+                type: string
+                enum: [text, moment, number]
+                description: A moment is a date and time as the clocks at the location show them, such as 2027-01-04T10:05
+        rows:
+          type: array
+          description: One text for each column, empty if there is nothing to say
+          items: { type: array, items: { type: string } }
+        total: { type: integer, description: The rows of the whole report }
+        generated_at: { type: string, format: date-time }
     MeetingPerson:
       type: object
       additionalProperties: false

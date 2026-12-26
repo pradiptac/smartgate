@@ -1708,6 +1708,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The reports that the caller may read (report.read) */
+        get: operations["listReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports/{report}": {
+        parameters: {
+            query?: {
+                /** @description The first day, as the clocks at each location count. Needed if the report is dated. */
+                from?: string;
+                /** @description The last day. It counts too */
+                to?: string;
+                location_id?: string;
+                department_id?: string;
+                employee_id?: string;
+                visitor_id?: string;
+                gate_id?: string;
+            };
+            header?: never;
+            path: {
+                report: components["schemas"]["ReportKey"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A part of a report, for the places that the caller's roles cover (report.read)
+         * @description The audit report needs audit.read as well, both for the whole organization. A filter that
+         *     the report does not support is an error.
+         */
+        get: operations["getReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports/{report}/export": {
+        parameters: {
+            query?: {
+                /** @description The first day, as the clocks at each location count. Needed if the report is dated. */
+                from?: string;
+                /** @description The last day. It counts too */
+                to?: string;
+                location_id?: string;
+                department_id?: string;
+                employee_id?: string;
+                visitor_id?: string;
+                gate_id?: string;
+            };
+            header?: never;
+            path: {
+                report: components["schemas"]["ReportKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A whole report as a file (report.export)
+         * @description The file is made for this answer and not kept. Every export is in the audit log with its
+         *     filters and number of rows. A file holds up to 10,000 rows, a PDF up to 1,000; beyond
+         *     that the answer is REPORT_TOO_LARGE. A person can export 20 times an hour.
+         */
+        post: operations["exportReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/messages": {
         parameters: {
             query?: never;
@@ -2497,6 +2581,34 @@ export interface components {
                 column: string;
                 message: string;
             }[];
+        };
+        /** @enum {string} */
+        ReportKey: "visits" | "inside" | "walk_ins" | "late" | "missed" | "documents" | "by_employee" | "by_department" | "by_location" | "by_gate" | "gate_events" | "exceptions" | "refusals" | "audit";
+        ReportInfo: {
+            key: components["schemas"]["ReportKey"];
+            title: string;
+            description: string;
+            /** @description Whether it covers a period. The others show the present */
+            dated: boolean;
+            filters: ("location_id" | "department_id" | "employee_id" | "visitor_id" | "gate_id")[];
+        };
+        Report: {
+            title: string;
+            columns: {
+                key: string;
+                label: string;
+                /**
+                 * @description A moment is a date and time as the clocks at the location show them, such as 2027-01-04T10:05
+                 * @enum {string}
+                 */
+                kind: "text" | "moment" | "number";
+            }[];
+            /** @description One text for each column, empty if there is nothing to say */
+            rows: string[][];
+            /** @description The rows of the whole report */
+            total: number;
+            /** Format: date-time */
+            generated_at: string;
         };
         MeetingPerson: {
             /** Format: uuid */
@@ -6194,6 +6306,108 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reports */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ReportInfo"][];
+                        /** @description The longest period of a report */
+                        max_days: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getReport: {
+        parameters: {
+            query?: {
+                /** @description The first day, as the clocks at each location count. Needed if the report is dated. */
+                from?: string;
+                /** @description The last day. It counts too */
+                to?: string;
+                location_id?: string;
+                department_id?: string;
+                employee_id?: string;
+                visitor_id?: string;
+                gate_id?: string;
+                /** @description How many rows to skip */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                report: components["schemas"]["ReportKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 100 rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    exportReport: {
+        parameters: {
+            query?: {
+                /** @description The first day, as the clocks at each location count. Needed if the report is dated. */
+                from?: string;
+                /** @description The last day. It counts too */
+                to?: string;
+                location_id?: string;
+                department_id?: string;
+                employee_id?: string;
+                visitor_id?: string;
+                gate_id?: string;
+            };
+            header?: never;
+            path: {
+                report: components["schemas"]["ReportKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    format: "csv" | "xlsx" | "pdf";
+                };
+            };
+        };
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "application/pdf": string;
+                };
             };
             default: components["responses"]["Error"];
         };

@@ -68,6 +68,9 @@ var messages = map[Code]string{
 	AlreadyOut:        "This person has already been recorded as leaving.",
 }
 
+// Explain says in words why a gate refused somebody. It is empty for an entry or exit.
+func Explain(code string) string { return messages[Code(code)] }
+
 var ofState = map[pass.State]Code{
 	pass.Ready: Valid, pass.TooEarly: TooEarly, pass.IdentityRequired: IdentityRequired, pass.IdentityRejected: IdentityRejected,
 	pass.Used: AlreadyUsed, pass.Left: AlreadyUsed, pass.Expired: Expired, pass.Revoked: Revoked, pass.Closed: BookingClosed,

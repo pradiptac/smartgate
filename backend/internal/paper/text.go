@@ -124,42 +124,62 @@ func (t *typesetter) lines(text string, size float64, heavy bool, width float64,
 	return out
 }
 
-// outline returns the shape of a line whose baseline starts at x, y.
-func (l Line) outline(x, y float64) []segment {
+// glyph is one shape of a font. Its outline is in the units of the font, which count upwards.
+type glyph struct {
+	face *font.Face
+	id   font.GID
+}
+
+func (g glyph) outline() []segment {
 	var out []segment
+	shape, _ := g.face.GlyphDataOutline(g.id)
+	at := func(p opentype.SegmentPoint) point { return point{float64(p.X), float64(p.Y)} }
+	var last point
+	for i, s := range shape.Segments {
+		a, b, c := at(s.Args[0]), at(s.Args[1]), at(s.Args[2])
+		switch s.Op {
+		case opentype.SegmentOpMoveTo:
+			if i > 0 {
+				out = append(out, segment{op: closePath})
+			}
+			out, last = append(out, segment{op: moveTo, to: a}), a
+		case opentype.SegmentOpLineTo:
+			out, last = append(out, segment{op: lineTo, to: a}), a
+		case opentype.SegmentOpQuadTo:
+			// PDF only knows cubic curves.
+			out = append(out, segment{op: curveTo, c1: last.toward(a, 2.0/3), c2: b.toward(a, 2.0/3), to: b})
+			last = b
+		case opentype.SegmentOpCubeTo:
+			out, last = append(out, segment{op: curveTo, c1: a, c2: b, to: c}), c
+		}
+	}
+	if len(shape.Segments) > 0 {
+		out = append(out, segment{op: closePath})
+	}
+	return out
+}
+
+// place calls put for every glyph of a line whose baseline starts at x, y. The scale leads
+// from the units of the font to millimetres.
+func (l Line) place(x, y float64, put func(g glyph, x, y, scale float64)) {
 	for _, run := range l.runs {
 		scale := l.size / float64(run.Face.Upem())
 		for _, g := range run.Glyphs {
-			shape, _ := run.Face.GlyphDataOutline(g.GlyphID)
-			left, base := x+l.em(g.XOffset), y-l.em(g.YOffset)
-			at := func(p opentype.SegmentPoint) point {
-				return point{left + float64(p.X)*scale, base - float64(p.Y)*scale}
-			}
-			var last point
-			for i, s := range shape.Segments {
-				a, b, c := at(s.Args[0]), at(s.Args[1]), at(s.Args[2])
-				switch s.Op {
-				case opentype.SegmentOpMoveTo:
-					if i > 0 {
-						out = append(out, segment{op: closePath})
-					}
-					out, last = append(out, segment{op: moveTo, to: a}), a
-				case opentype.SegmentOpLineTo:
-					out, last = append(out, segment{op: lineTo, to: a}), a
-				case opentype.SegmentOpQuadTo:
-					// PDF only knows cubic curves.
-					out = append(out, segment{op: curveTo, c1: last.toward(a, 2.0/3), c2: b.toward(a, 2.0/3), to: b})
-					last = b
-				case opentype.SegmentOpCubeTo:
-					out, last = append(out, segment{op: curveTo, c1: a, c2: b, to: c}), c
-				}
-			}
-			if len(shape.Segments) > 0 {
-				out = append(out, segment{op: closePath})
-			}
+			put(glyph{run.Face, g.GlyphID}, x+l.em(g.XOffset), y-l.em(g.YOffset), scale)
 			x += l.em(g.Advance)
 		}
 	}
+}
+
+// outline returns the shape of a whole line.
+func (l Line) outline(x, y float64) []segment {
+	var out []segment
+	l.place(x, y, func(g glyph, x, y, scale float64) {
+		at := func(p point) point { return point{x + p.x*scale, y - p.y*scale} }
+		for _, s := range g.outline() {
+			out = append(out, segment{op: s.op, c1: at(s.c1), c2: at(s.c2), to: at(s.to)})
+		}
+	})
 	return out
 }
 

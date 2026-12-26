@@ -56,8 +56,11 @@ type picture struct {
 }
 
 type drawing struct {
-	color   Color
-	path    []segment
+	color Color
+	path  []segment
+	// line is a line of text whose baseline starts at the point at.
+	line    *Line
+	at      point
 	picture *picture
 }
 
@@ -73,6 +76,9 @@ type Page struct {
 func New(width, height float64) *Page {
 	return &Page{Width: width, Height: height, text: newTypesetter()}
 }
+
+// Next returns another empty page of the same size.
+func (p *Page) Next() *Page { return &Page{Width: p.Width, Height: p.Height, text: p.text} }
 
 // Rect fills a rectangle.
 func (p *Page) Rect(x, y, width, height float64, c Color) {
@@ -93,7 +99,7 @@ func (p *Page) Lines(text string, size float64, bold bool, width float64, limit 
 
 // Text draws a line with its baseline at y.
 func (p *Page) Text(x, y float64, l Line, c Color) {
-	p.drawings = append(p.drawings, drawing{color: c, path: l.outline(x, y)})
+	p.drawings = append(p.drawings, drawing{color: c, line: &l, at: point{x, y}})
 }
 
 // QuietZone is the white space that a QR code needs on each side, in modules.

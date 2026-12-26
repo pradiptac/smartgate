@@ -260,7 +260,7 @@ func (c *Clock) Advance(d time.Duration) {
 
 // registerFiles teaches the contract check the kinds of file that the API sends.
 var registerFiles = sync.OnceFunc(func() {
-	for _, kind := range []string{"application/pdf", "image/svg+xml"} {
+	for _, kind := range []string{"application/pdf", "image/svg+xml", "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"} {
 		openapi3filter.RegisterBodyDecoder(kind, openapi3filter.FileBodyDecoder)
 	}
 })

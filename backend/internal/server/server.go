@@ -29,6 +29,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/organization"
 	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/ratelimit"
+	"github.com/pradiptac/smartgate/backend/internal/report"
 	"github.com/pradiptac/smartgate/backend/internal/role"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
 	"github.com/pradiptac/smartgate/backend/internal/storage"
@@ -129,6 +130,7 @@ func New(d Dependencies) *chi.Mux {
 			(&gate.Service{DB: d.DB, Limiter: limiter, Store: d.Store, Passes: passes, Now: d.Now}).Routes(r)
 			(&emergency.Service{DB: d.DB, Limiter: limiter, Now: d.Now}).Routes(r)
 			(&message.Service{DB: d.DB, Now: d.Now}).Routes(r)
+			(&report.Service{DB: d.DB, Limiter: limiter, Now: d.Now}).Routes(r)
 			(&inbox.Service{DB: d.DB}).Routes(r)
 			(&role.Service{DB: d.DB}).Routes(r)
 			(&user.Service{DB: d.DB, Now: d.Now}).Routes(r)
