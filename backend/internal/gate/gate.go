@@ -380,6 +380,9 @@ func (s *Service) pass(ctx context.Context, q *db.Queries, g station, in passage
 		}); err != nil {
 			return nil, fmt.Errorf("open visit: %w", err)
 		}
+		if err := q.CountVisitor(ctx, db.CountVisitorParams{TenantID: g.who.TenantID, At: now}); err != nil {
+			return nil, fmt.Errorf("count visitor: %w", err)
+		}
 		if err := booking.ExpectDeparture(ctx, q, g.who.TenantID, out.VisitID, b.ScheduledEnd); err != nil {
 			return nil, err
 		}

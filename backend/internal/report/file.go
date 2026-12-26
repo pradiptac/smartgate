@@ -29,8 +29,8 @@ func shown(kind Kind, cell string) string {
 	return cell
 }
 
-// harmless keeps a spreadsheet from running text that a visitor typed as a formula.
-func harmless(cell string) string {
+// Harmless keeps a spreadsheet from running text that a visitor typed as a formula.
+func Harmless(cell string) string {
 	if cell != "" && strings.ContainsRune("=+-@\t\r", rune(cell[0])) {
 		return "'" + cell
 	}
@@ -49,7 +49,7 @@ func (s sheet) csv() ([]byte, error) {
 	_ = w.Write(line) // The error stays in w.
 	for _, row := range s.rows {
 		for i, cell := range row {
-			line[i] = harmless(shown(s.columns[i].Kind, cell))
+			line[i] = Harmless(shown(s.columns[i].Kind, cell))
 		}
 		_ = w.Write(line)
 	}

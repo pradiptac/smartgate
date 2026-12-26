@@ -2,6 +2,7 @@
 package tenant
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/audit"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/entitlement"
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
 	"github.com/pradiptac/smartgate/backend/internal/ratelimit"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
@@ -26,6 +28,16 @@ var publicIP = ratelimit.Rule{Name: "public-ip", Limit: 300, Window: 5 * time.Mi
 type Service struct {
 	DB      *database.DB
 	Limiter *ratelimit.Limiter
+	Now     func() time.Time
+}
+
+// takesBookings is false after a subscription has ended. Visitors learn no more than that.
+func (s *Service) takesBookings(ctx context.Context, q *db.Queries, tenantID uuid.UUID, config db.GetPublicTenantConfigRow) (bool, error) {
+	if !config.PublicBookingEnabled {
+		return false, nil
+	}
+	plan, err := entitlement.Load(ctx, q, tenantID, s.Now())
+	return plan.State != entitlement.Ended, err
 }
 
 // PublicRoutes serves visitors.
@@ -75,7 +87,11 @@ func (s *Service) Bookable(r *http.Request) (database.Tenant, error) {
 		if err != nil {
 			return fmt.Errorf("read config: %w", err)
 		}
-		if !config.PublicBookingEnabled {
+		open, err := s.takesBookings(r.Context(), q, tenant.ID, config)
+		if err != nil {
+			return err
+		}
+		if !open {
 			return apperr.New(http.StatusForbidden, "BOOKING_DISABLED", "This organization does not take bookings online. Ask at reception.")
 		}
 		return nil
@@ -89,15 +105,19 @@ func (s *Service) config(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	var row db.GetPublicTenantConfigRow
+	var open bool
 	if err := s.DB.InTenant(r.Context(), tenant.ID, func(q *db.Queries) (err error) {
-		row, err = q.GetPublicTenantConfig(r.Context(), tenant.ID)
+		if row, err = q.GetPublicTenantConfig(r.Context(), tenant.ID); err != nil {
+			return err
+		}
+		open, err = s.takesBookings(r.Context(), q, tenant.ID, row)
 		return err
 	}); err != nil {
 		return fmt.Errorf("read config: %w", err)
 	}
 	httpx.WriteJSON(w, http.StatusOK, configView{
 		Name: row.Name, Slug: row.Slug, Timezone: row.Timezone, BrandColor: row.BrandColor, PrivacyNotice: row.PrivacyNotice,
-		PrivacyNoticeVersion: row.PrivacyNoticeVersion, BookingEnabled: row.PublicBookingEnabled,
+		PrivacyNoticeVersion: row.PrivacyNoticeVersion, BookingEnabled: open,
 	})
 	return nil
 }

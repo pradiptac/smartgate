@@ -74,7 +74,7 @@ func (s *Service) setPhoto(ctx context.Context, p *rbac.Principal, visitorID uui
 			}
 		}
 		if err := q.InsertVisitorPhoto(ctx, db.InsertVisitorPhotoParams{
-			ID: id, TenantID: p.TenantID, VisitorID: visitorID, ObjectKey: key, ChecksumSha256: sum[:], CapturedBy: &p.UserID,
+			ID: id, TenantID: p.TenantID, VisitorID: visitorID, ObjectKey: key, ChecksumSha256: sum[:], CapturedBy: &p.UserID, FileSizeBytes: int64(len(photo)),
 		}); err != nil {
 			return fmt.Errorf("insert photo: %w", err)
 		}

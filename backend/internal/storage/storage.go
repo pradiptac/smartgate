@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"time"
 
@@ -86,9 +87,18 @@ func (s *Store) PresignUpload(ctx context.Context, key, contentType string, size
 // PresignDownload returns a link that shows a file for a short time. The type is the one
 // we checked, whatever the storage service recorded.
 func (s *Store) PresignDownload(ctx context.Context, key, contentType string, lifetime time.Duration) (string, error) {
+	return s.presignGet(ctx, key, contentType, "inline", lifetime)
+}
+
+// PresignSave returns a link that makes a browser save a file under a name.
+func (s *Store) PresignSave(ctx context.Context, key, contentType, name string, lifetime time.Duration) (string, error) {
+	return s.presignGet(ctx, key, contentType, mime.FormatMediaType("attachment", map[string]string{"filename": name}), lifetime)
+}
+
+func (s *Store) presignGet(ctx context.Context, key, contentType, disposition string, lifetime time.Duration) (string, error) {
 	request, err := s.presign.PresignGetObject(ctx, &s3.GetObjectInput{
 		Bucket: &s.bucket, Key: &key, ResponseContentType: &contentType,
-		ResponseContentDisposition: aws.String("inline"), ResponseCacheControl: aws.String("private, no-store"),
+		ResponseContentDisposition: &disposition, ResponseCacheControl: aws.String("private, no-store"),
 	}, s3.WithPresignExpires(lifetime))
 	if err != nil {
 		return "", fmt.Errorf("presign download: %w", err)
@@ -98,8 +108,13 @@ func (s *Store) PresignDownload(ctx context.Context, key, contentType string, li
 
 // Put stores a file.
 func (s *Store) Put(ctx context.Context, key, contentType string, data []byte) error {
+	return s.PutFile(ctx, key, contentType, bytes.NewReader(data), int64(len(data)))
+}
+
+// PutFile stores a file that need not be in memory.
+func (s *Store) PutFile(ctx context.Context, key, contentType string, data io.ReadSeeker, size int64) error {
 	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
-		Bucket: &s.bucket, Key: &key, ContentType: &contentType, Body: bytes.NewReader(data),
+		Bucket: &s.bucket, Key: &key, ContentType: &contentType, ContentLength: &size, Body: data,
 	})
 	if err != nil {
 		return fmt.Errorf("store file: %w", err)

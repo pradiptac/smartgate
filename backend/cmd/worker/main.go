@@ -1,5 +1,5 @@
-// Command worker does the work in the outbox: it sends messages, and closes visits
-// whose time has passed, and checks and deletes files.
+// Command worker does the work in the outbox: it sends messages, closes visits
+// whose time has passed, checks and deletes files, and prepares copies of all records.
 package main
 
 import (
@@ -16,6 +16,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/booking"
 	"github.com/pradiptac/smartgate/backend/internal/config"
 	"github.com/pradiptac/smartgate/backend/internal/database"
+	"github.com/pradiptac/smartgate/backend/internal/dataexport"
 	"github.com/pradiptac/smartgate/backend/internal/document"
 	"github.com/pradiptac/smartgate/backend/internal/malware"
 	"github.com/pradiptac/smartgate/backend/internal/notification"
@@ -78,6 +79,7 @@ func run(log *slog.Logger) error {
 		files.Scanner = malware.Development{}
 		log.Warn("no malware scanner is configured; only the EICAR test file will be found")
 	}
+	copies := &dataexport.Worker{DB: db, Box: box, Store: files.Store, Log: log, Now: time.Now}
 	handlers := service.Handlers()
 	maps.Copy(handlers, (&booking.Worker{DB: db, Box: box, Passes: &pass.Service{DB: db, Box: box, Now: time.Now}, Now: time.Now}).Handlers())
 	// Separate loops, so that a sign-in code never waits for a scan and an alarm for nothing.
@@ -87,6 +89,7 @@ func run(log *slog.Logger) error {
 	for _, worker := range []*outbox.Worker{
 		{DB: db, Box: box, Handlers: handlers, Log: log, Now: time.Now},
 		{DB: db, Box: box, Handlers: files.Handlers(), Log: log, Now: time.Now, Timeout: document.HandlerTimeout},
+		{DB: db, Box: box, Handlers: copies.Handlers(), Log: log, Now: time.Now, Timeout: dataexport.HandlerTimeout},
 		alarm, alarm, alarm, alarm,
 	} {
 		loops.Go(func() { worker.Run(ctx) })

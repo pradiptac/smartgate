@@ -52,6 +52,7 @@ const (
 	ReportExport           Permission = "report.export"
 	AuditRead              Permission = "audit.read"
 	BillingManage          Permission = "billing.manage"
+	TenantExport           Permission = "tenant.export"
 )
 
 // All lists the catalogue.
@@ -64,7 +65,7 @@ var All = []Permission{
 	BookingRejectOwn, BookingApproveOverride, PassRead, PassIssue, PassRevoke,
 	PassTemplateManage, GateManage, GateScan, GateEntryAuthorize, GateExitAuthorize,
 	GateExceptionAuthorize, GateEventRead, DeviceRegister, DeviceManage, EmergencyRead, EmergencyAlert, ReportRead, ReportExport,
-	AuditRead, BillingManage,
+	AuditRead, BillingManage, TenantExport,
 }
 
 // SystemRole is a role that every tenant starts with and cannot change.

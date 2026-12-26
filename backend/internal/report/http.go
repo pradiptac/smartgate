@@ -16,6 +16,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/audit"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/entitlement"
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
 	"github.com/pradiptac/smartgate/backend/internal/ratelimit"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
@@ -59,13 +60,28 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 		Items   []definition `json:"items"`
 		MaxDays int          `json:"max_days"`
 	}{[]definition{}, maxDays}
+	var plan entitlement.Plan
+	if err := s.DB.InTenant(r.Context(), p.TenantID, func(q *db.Queries) (err error) {
+		plan, err = entitlement.Load(r.Context(), q, p.TenantID, s.Now())
+		return err
+	}); err != nil {
+		return err
+	}
 	for _, d := range definitions {
-		if d.allowed(p) {
+		if d.allowed(p) && (!d.summary || plan.Includes(entitlement.AdvancedReports)) {
 			out.Items = append(out.Items, d)
 		}
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
 	return nil
+}
+
+// included stops a report that the plan of the organization does not have.
+func (s *Service) included(ctx context.Context, q *db.Queries, p *rbac.Principal, d definition) error {
+	if !d.summary {
+		return nil
+	}
+	return entitlement.Need(ctx, q, p.TenantID, s.Now(), entitlement.AdvancedReports)
 }
 
 // find returns the report of a request with its filter.
@@ -135,6 +151,9 @@ func (s *Service) show(w http.ResponseWriter, r *http.Request) error {
 	p := rbac.FromContext(r.Context())
 	out := view{Title: d.Title, Columns: d.columns, Rows: [][]string{}, GeneratedAt: s.Now()}
 	if err := s.DB.InTenant(r.Context(), p.TenantID, func(q *db.Queries) error {
+		if err := s.included(r.Context(), q, p, d); err != nil {
+			return err
+		}
 		rows, total, err := d.rows(r.Context(), q, question{f, p.TenantID, p.Grants.Reach(rbac.ReportRead), out.GeneratedAt, pageSize, int32(skip)}) //nolint:gosec // Checked above.
 		out.Rows, out.Total = append(out.Rows, rows...), total
 		return err
@@ -212,6 +231,9 @@ func (s *Service) collect(ctx context.Context, p *rbac.Principal, d definition, 
 	now := s.Now()
 	out = sheet{title: d.Title, columns: d.columns}
 	err = s.DB.InTenant(ctx, p.TenantID, func(q *db.Queries) error {
+		if err := s.included(ctx, q, p, d); err != nil {
+			return err
+		}
 		// Somebody who can read more than they may take out gets only the latter.
 		rows, total, err := d.rows(ctx, q, question{f, p.TenantID, p.Grants.Reach(rbac.ReportExport), now, limit, 0})
 		if err != nil {

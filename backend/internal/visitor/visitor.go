@@ -181,6 +181,15 @@ func (s *Service) addContact(ctx context.Context, q *db.Queries, tenantID, visit
 
 func contactContext(id uuid.UUID) string { return "visitor_contact:" + id.String() }
 
+// OpenContact decrypts one stored contact.
+func OpenContact(box *secrets.Box, tenantID, id uuid.UUID, encrypted []byte) (string, error) {
+	value, err := box.Open(encrypted, tenantID, contactContext(id))
+	if err != nil {
+		return "", fmt.Errorf("contact %s: %w", id, err)
+	}
+	return string(value), nil
+}
+
 // contactsOf decrypts the contacts of some visitors.
 func (s *Service) contactsOf(ctx context.Context, q *db.Queries, tenantID uuid.UUID, ids ...uuid.UUID) (map[uuid.UUID][]known, error) {
 	rows, err := q.ListVisitorContacts(ctx, db.ListVisitorContactsParams{TenantID: tenantID, VisitorIds: ids})
@@ -189,12 +198,12 @@ func (s *Service) contactsOf(ctx context.Context, q *db.Queries, tenantID uuid.U
 	}
 	all := map[uuid.UUID][]known{}
 	for _, row := range rows {
-		value, err := s.Box.Open(row.EncryptedValue, tenantID, contactContext(row.ID))
+		value, err := OpenContact(s.Box, tenantID, row.ID, row.EncryptedValue)
 		if err != nil {
-			return nil, fmt.Errorf("contact %s: %w", row.ID, err)
+			return nil, err
 		}
 		all[row.VisitorID] = append(all[row.VisitorID], known{
-			id: row.ID, kind: contact.Type(row.ContactType), value: string(value), hash: row.LookupHmac, verified: row.VerifiedAt, primary: row.IsPrimary,
+			id: row.ID, kind: contact.Type(row.ContactType), value: value, hash: row.LookupHmac, verified: row.VerifiedAt, primary: row.IsPrimary,
 		})
 	}
 	return all, nil

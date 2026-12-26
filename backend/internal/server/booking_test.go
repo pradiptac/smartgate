@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/pradiptac/smartgate/backend/internal/booking"
+	"github.com/pradiptac/smartgate/backend/internal/dataexport"
 	"github.com/pradiptac/smartgate/backend/internal/document"
 	"github.com/pradiptac/smartgate/backend/internal/malware"
 	"github.com/pradiptac/smartgate/backend/internal/notification"
@@ -124,6 +125,7 @@ func (l *lobby) tryWork(t *testing.T, service *notification.Service) {
 	maps.Copy(handlers, service.AlarmHandlers())
 	maps.Copy(handlers, (&booking.Worker{DB: l.Worker, Box: l.Box, Passes: &pass.Service{DB: l.Worker, Box: l.Box, Now: l.Clock.Now}, Now: l.Clock.Now}).Handlers())
 	maps.Copy(handlers, (&document.Worker{DB: l.Worker, Box: l.Box, Store: l.Store, Scanner: malware.Development{}, Log: log, Now: l.Clock.Now}).Handlers())
+	maps.Copy(handlers, (&dataexport.Worker{DB: l.Worker, Box: l.Box, Store: l.Store, Log: log, Now: l.Clock.Now}).Handlers())
 	worker := &outbox.Worker{DB: l.Worker, Box: l.Box, Handlers: handlers, Log: log, Now: due, Timeout: document.HandlerTimeout}
 	for {
 		n, err := worker.RunOnce(context.Background())

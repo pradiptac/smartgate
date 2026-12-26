@@ -11,6 +11,7 @@ import (
 
 	"github.com/pradiptac/smartgate/backend/internal/apperr"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/entitlement"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 )
 
@@ -95,7 +96,7 @@ type location struct {
 }
 
 var locations = &kind{
-	name: "location", path: "/admin/locations", manage: rbac.OrganizationManage, parent: companies, parentField: "company_id",
+	name: "location", path: "/admin/locations", limited: entitlement.Locations, manage: rbac.OrganizationManage, parent: companies, parentField: "company_id",
 	empty: func() fields { return &location{} },
 	list: func(ctx context.Context, q *db.Queries, tenantID uuid.UUID, id *uuid.UUID) ([]unit, error) {
 		rows, err := q.ListLocations(ctx, db.ListLocationsParams{TenantID: tenantID, ID: id})
@@ -299,7 +300,7 @@ type gate struct {
 
 // A gate can close while people are inside: they leave through another, or it opens again.
 var gates = &kind{
-	name: "gate", path: "/admin/gates", manage: rbac.GateManage, parent: locations, parentField: "location_id",
+	name: "gate", path: "/admin/gates", limited: entitlement.Gates, manage: rbac.GateManage, parent: locations, parentField: "location_id",
 	empty: func() fields { return &gate{} },
 	list: func(ctx context.Context, q *db.Queries, tenantID uuid.UUID, id *uuid.UUID) ([]unit, error) {
 		rows, err := q.ListGates(ctx, db.ListGatesParams{TenantID: tenantID, ID: id})

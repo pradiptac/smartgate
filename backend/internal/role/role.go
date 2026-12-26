@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
@@ -16,6 +17,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/audit"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/entitlement"
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 )
@@ -27,7 +29,10 @@ var (
 )
 
 // Service manages roles.
-type Service struct{ DB *database.DB }
+type Service struct {
+	DB  *database.DB
+	Now func() time.Time
+}
 
 type input struct {
 	Name        string            `json:"name"`
@@ -105,11 +110,17 @@ func (s *Service) update(ctx context.Context, p *rbac.Principal, id uuid.UUID, i
 		}); err != nil {
 			return fmt.Errorf("update role: %w", err)
 		}
-		if err := q.DeleteRolePermissions(ctx, db.DeleteRolePermissionsParams{TenantID: p.TenantID, RoleID: id}); err != nil {
-			return fmt.Errorf("delete permissions: %w", err)
-		}
-		if err := q.InsertRolePermissions(ctx, db.InsertRolePermissionsParams{TenantID: p.TenantID, RoleID: id, Permissions: in.texts()}); err != nil {
-			return fmt.Errorf("insert permissions: %w", err)
+		// A role that may now scan makes an operator of everybody who has it.
+		if err := entitlement.Within(ctx, q, p.TenantID, s.Now(), func() error {
+			if err := q.DeleteRolePermissions(ctx, db.DeleteRolePermissionsParams{TenantID: p.TenantID, RoleID: id}); err != nil {
+				return fmt.Errorf("delete permissions: %w", err)
+			}
+			if err := q.InsertRolePermissions(ctx, db.InsertRolePermissionsParams{TenantID: p.TenantID, RoleID: id, Permissions: in.texts()}); err != nil {
+				return fmt.Errorf("insert permissions: %w", err)
+			}
+			return nil
+		}, entitlement.Operators); err != nil {
+			return err
 		}
 		return s.record(ctx, q, p, "role.updated", id, before, in)
 	})

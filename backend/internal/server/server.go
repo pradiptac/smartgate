@@ -18,10 +18,12 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/booking"
 	"github.com/pradiptac/smartgate/backend/internal/contact"
 	"github.com/pradiptac/smartgate/backend/internal/database"
+	"github.com/pradiptac/smartgate/backend/internal/dataexport"
 	"github.com/pradiptac/smartgate/backend/internal/device"
 	"github.com/pradiptac/smartgate/backend/internal/document"
 	"github.com/pradiptac/smartgate/backend/internal/emergency"
 	"github.com/pradiptac/smartgate/backend/internal/employee"
+	"github.com/pradiptac/smartgate/backend/internal/entitlement"
 	"github.com/pradiptac/smartgate/backend/internal/gate"
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
 	"github.com/pradiptac/smartgate/backend/internal/inbox"
@@ -61,8 +63,8 @@ func New(d Dependencies) *chi.Mux {
 	authService := &auth.Service{DB: d.DB, Box: d.Box, Tokens: d.Tokens, Limiter: limiter, Region: d.PhoneRegion, Now: d.Now}
 	authHTTP := &auth.HTTP{Service: authService, SecureCookies: d.SecureCookies}
 	contacts := &contact.Service{DB: d.DB, Box: d.Box, Limiter: limiter, Region: d.PhoneRegion, Now: d.Now}
-	tenants := &tenant.Service{DB: d.DB, Limiter: limiter}
-	units := &organization.Service{DB: d.DB, Tenants: tenants}
+	tenants := &tenant.Service{DB: d.DB, Limiter: limiter, Now: d.Now}
+	units := &organization.Service{DB: d.DB, Tenants: tenants, Now: d.Now}
 	employees := &employee.Service{DB: d.DB, Box: d.Box, Limiter: limiter, Tenants: tenants, Region: d.PhoneRegion, Now: d.Now}
 
 	passes := &pass.Service{DB: d.DB, Box: d.Box, Limiter: limiter, Store: d.Store, VisitorWebURL: d.VisitorWebURL, Now: d.Now}
@@ -131,8 +133,10 @@ func New(d Dependencies) *chi.Mux {
 			(&emergency.Service{DB: d.DB, Limiter: limiter, Now: d.Now}).Routes(r)
 			(&message.Service{DB: d.DB, Now: d.Now}).Routes(r)
 			(&report.Service{DB: d.DB, Limiter: limiter, Now: d.Now}).Routes(r)
+			(&entitlement.Service{DB: d.DB, Now: d.Now}).Routes(r)
+			(&dataexport.Service{DB: d.DB, Box: d.Box, Store: d.Store, Limiter: limiter, Now: d.Now}).Routes(r)
 			(&inbox.Service{DB: d.DB}).Routes(r)
-			(&role.Service{DB: d.DB}).Routes(r)
+			(&role.Service{DB: d.DB, Now: d.Now}).Routes(r)
 			(&user.Service{DB: d.DB, Now: d.Now}).Routes(r)
 			(&device.Service{DB: d.DB, SecureCookies: d.SecureCookies, Now: d.Now}).Routes(r)
 		})

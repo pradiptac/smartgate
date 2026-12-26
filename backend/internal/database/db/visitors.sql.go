@@ -101,8 +101,8 @@ func (q *Queries) InsertVisitorContact(ctx context.Context, arg InsertVisitorCon
 }
 
 const insertVisitorPhoto = `-- name: InsertVisitorPhoto :exec
-INSERT INTO visitor_photos (id, tenant_id, visitor_id, object_key, mime_type, checksum_sha256, captured_by)
-VALUES ($1, $2, $3, $4, 'image/jpeg', $5, $6)
+INSERT INTO visitor_photos (id, tenant_id, visitor_id, object_key, mime_type, checksum_sha256, captured_by, file_size_bytes)
+VALUES ($1, $2, $3, $4, 'image/jpeg', $5, $6, $7)
 `
 
 type InsertVisitorPhotoParams struct {
@@ -112,6 +112,7 @@ type InsertVisitorPhotoParams struct {
 	ObjectKey      string
 	ChecksumSha256 []byte
 	CapturedBy     *uuid.UUID
+	FileSizeBytes  int64
 }
 
 func (q *Queries) InsertVisitorPhoto(ctx context.Context, arg InsertVisitorPhotoParams) error {
@@ -122,6 +123,7 @@ func (q *Queries) InsertVisitorPhoto(ctx context.Context, arg InsertVisitorPhoto
 		arg.ObjectKey,
 		arg.ChecksumSha256,
 		arg.CapturedBy,
+		arg.FileSizeBytes,
 	)
 	return err
 }

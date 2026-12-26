@@ -16,6 +16,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/audit"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/entitlement"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 )
 
@@ -55,6 +56,9 @@ func (s *Service) saveTemplate(ctx context.Context, p *rbac.Principal, id uuid.U
 	}
 	action := "updated"
 	err = s.DB.InTenant(ctx, p.TenantID, func(q *db.Queries) error {
+		if err := entitlement.Need(ctx, q, p.TenantID, s.Now(), entitlement.CustomBranding); err != nil {
+			return err
+		}
 		all, err := q.LockPassTemplates(ctx, p.TenantID)
 		if err != nil {
 			return fmt.Errorf("lock templates: %w", err)

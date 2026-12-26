@@ -72,7 +72,9 @@ type definition struct {
 	columns     []Column
 	// alsoNeeds is a permission for the whole organization, on top of the one for reports.
 	alsoNeeds rbac.Permission
-	rows      func(context.Context, *db.Queries, question) (rows [][]string, total int64, err error)
+	// summary reports are part of larger plans. The records themselves are for everybody.
+	summary bool
+	rows    func(context.Context, *db.Queries, question) (rows [][]string, total int64, err error)
 }
 
 // table collects rows. Every row of a query carries the number of all rows.
@@ -274,13 +276,13 @@ var definitions = []definition{
 	{Key: "documents", Title: "Documents to check", Description: "People on approved visits whose identity is not verified.",
 		Filters: []string{byLocation, byDepartment, byEmployee}, rows: documents,
 		columns: columns(person, Column{"location", "Location", Text, 3}, Column{"planned", "Planned", Moment, 3}, Column{"status", "Identity", Text, 3})},
-	{Key: "by_employee", Title: "Visits by person to meet", Description: "How many people each employee expected, and how many came.",
+	{Key: "by_employee", summary: true, Title: "Visits by person to meet", Description: "How many people each employee expected, and how many came.",
 		Dated: true, Filters: []string{byLocation, byDepartment}, columns: counted("Employee", "Department"), rows: totals("employee")},
-	{Key: "by_department", Title: "Visits by department", Description: "How many people each department expected, and how many came.",
+	{Key: "by_department", summary: true, Title: "Visits by department", Description: "How many people each department expected, and how many came.",
 		Dated: true, Filters: []string{byLocation}, columns: counted("Department", "Company"), rows: totals("department")},
-	{Key: "by_location", Title: "Visits by location", Description: "How many people each location expected, and how many came.",
+	{Key: "by_location", summary: true, Title: "Visits by location", Description: "How many people each location expected, and how many came.",
 		Dated: true, Filters: []string{byDepartment}, columns: counted("Location", "Company"), rows: totals("location")},
-	{Key: "by_gate", Title: "Traffic by gate", Description: "Entries, exits, exceptions and refusals at each gate.",
+	{Key: "by_gate", summary: true, Title: "Traffic by gate", Description: "Entries, exits, exceptions and refusals at each gate.",
 		Dated: true, Filters: []string{byLocation}, rows: gateTotals, columns: []Column{
 			{"gate", "Gate", Text, 5}, {"location", "Location", Text, 5}, {"entries", "Came in", Number, 2}, {"exits", "Went out", Number, 2},
 			{"exceptions", "Without a scan", Number, 3}, {"refusals", "Refused", Number, 2},

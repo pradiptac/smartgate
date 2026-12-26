@@ -16,6 +16,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/contact"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/entitlement"
 	"github.com/pradiptac/smartgate/backend/internal/ratelimit"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 	"github.com/pradiptac/smartgate/backend/internal/secrets"
@@ -202,7 +203,10 @@ func (s *Service) create(ctx context.Context, p *rbac.Principal, d details, invi
 		if err := problems.Err(); err != nil {
 			return err
 		}
-		if id, err = s.insert(ctx, q, p, d); err != nil {
+		if err := entitlement.Within(ctx, q, p.TenantID, s.Now(), func() error {
+			id, err = s.insert(ctx, q, p, d)
+			return err
+		}, entitlement.Employees); err != nil {
 			return err
 		}
 		if !invite {
@@ -343,8 +347,13 @@ func (s *Service) setStatus(ctx context.Context, p *rbac.Principal, id uuid.UUID
 				return err
 			}
 		}
-		if err := q.SetEmployeeStatus(ctx, db.SetEmployeeStatusParams{TenantID: p.TenantID, ID: id, Status: status}); err != nil {
-			return fmt.Errorf("set status: %w", err)
+		if err := entitlement.Within(ctx, q, p.TenantID, s.Now(), func() error {
+			if err := q.SetEmployeeStatus(ctx, db.SetEmployeeStatusParams{TenantID: p.TenantID, ID: id, Status: status}); err != nil {
+				return fmt.Errorf("set status: %w", err)
+			}
+			return nil
+		}, entitlement.Employees, entitlement.Operators); err != nil {
+			return err
 		}
 		if status != active && row.UserID != nil {
 			if err := s.endAccess(ctx, q, p.TenantID, *row.UserID, "employee_"+status); err != nil {

@@ -192,6 +192,18 @@ type ContactChallenge struct {
 	CreatedAt             time.Time
 }
 
+type DataExport struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	RequestedBy   uuid.UUID
+	Status        string
+	ObjectKey     string
+	FileSizeBytes *int64
+	ExpiresAt     *time.Time
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
 type DataRetentionJob struct {
 	ID           uuid.UUID
 	TenantID     uuid.UUID
@@ -646,6 +658,11 @@ type TenantSetting struct {
 	UpdatedAt                time.Time
 }
 
+type TenantUsage struct {
+	Key  string
+	Used int64
+}
+
 type UsageCounter struct {
 	TenantID    uuid.UUID
 	Metric      string
@@ -860,6 +877,7 @@ type VisitorPhoto struct {
 	IsCurrent      bool
 	CapturedBy     *uuid.UUID
 	CreatedAt      time.Time
+	FileSizeBytes  int64
 }
 
 type VisitorRestriction struct {

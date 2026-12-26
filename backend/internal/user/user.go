@@ -15,6 +15,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/booking"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/entitlement"
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 )
@@ -92,13 +93,18 @@ func (s *Service) SetRoles(ctx context.Context, p *rbac.Principal, id uuid.UUID,
 		if !p.Grants.Covers(after) {
 			return errBeyond
 		}
-		if err := q.DeleteUserRoles(ctx, db.DeleteUserRolesParams{TenantID: p.TenantID, UserID: id}); err != nil {
-			return fmt.Errorf("delete roles: %w", err)
-		}
-		for _, grant := range after {
-			if err := insertGrant(ctx, q, p, id, grant); err != nil {
-				return err
+		if err := entitlement.Within(ctx, q, p.TenantID, s.Now(), func() error {
+			if err := q.DeleteUserRoles(ctx, db.DeleteUserRolesParams{TenantID: p.TenantID, UserID: id}); err != nil {
+				return fmt.Errorf("delete roles: %w", err)
 			}
+			for _, grant := range after {
+				if err := insertGrant(ctx, q, p, id, grant); err != nil {
+					return err
+				}
+			}
+			return nil
+		}, entitlement.Operators); err != nil {
+			return err
 		}
 		if err := s.signOut(ctx, q, p.TenantID, id, "roles_changed"); err != nil {
 			return err
@@ -209,7 +215,9 @@ func (s *Service) Reactivate(ctx context.Context, p *rbac.Principal, id uuid.UUI
 		if target.Status != "suspended" {
 			return errState
 		}
-		return s.setStatus(ctx, q, p, target, "active", "user.reactivated")
+		return entitlement.Within(ctx, q, p.TenantID, s.Now(), func() error {
+			return s.setStatus(ctx, q, p, target, "active", "user.reactivated")
+		}, entitlement.Operators)
 	})
 }
 

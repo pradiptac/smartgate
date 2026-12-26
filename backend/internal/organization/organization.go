@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -16,6 +17,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/audit"
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/entitlement"
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 	"github.com/pradiptac/smartgate/backend/internal/tenant"
@@ -31,6 +33,7 @@ const (
 type Service struct {
 	DB      *database.DB
 	Tenants *tenant.Service
+	Now     func() time.Time
 }
 
 // fields is what a client can set on one kind of unit.
@@ -76,6 +79,16 @@ type kind struct {
 	// inUse reports whether something active depends on the unit. inUseMessage says what to do then.
 	inUse        func(ctx context.Context, q *db.Queries, tenantID, id uuid.UUID) (bool, error)
 	inUseMessage string
+	// limited is what a plan limits, if it limits this kind.
+	limited entitlement.Key
+}
+
+// within makes a change if the plan of the tenant has room for it.
+func (s *Service) within(ctx context.Context, q *db.Queries, tenantID uuid.UUID, k *kind, change func() error) error {
+	if k.limited == "" {
+		return change()
+	}
+	return entitlement.Within(ctx, q, tenantID, s.Now(), change, k.limited)
 }
 
 // words is the name as people read it.
@@ -128,8 +141,13 @@ func (s *Service) create(ctx context.Context, p *rbac.Principal, k *kind, in fie
 		if parentErr != nil {
 			return parentErr
 		}
-		if id, err = in.insert(ctx, q, p.TenantID); err != nil {
-			return taken(err, k)
+		if err := s.within(ctx, q, p.TenantID, k, func() error {
+			if id, err = in.insert(ctx, q, p.TenantID); err != nil {
+				return taken(err, k)
+			}
+			return nil
+		}); err != nil {
+			return err
 		}
 		return s.record(ctx, q, p, k, k.name+".created", id, nil, in)
 	})
@@ -174,8 +192,13 @@ func (s *Service) update(ctx context.Context, p *rbac.Principal, k *kind, id uui
 				return err
 			}
 		}
-		if err := in.update(ctx, q, p.TenantID, id); err != nil {
-			return taken(err, k)
+		if err := s.within(ctx, q, p.TenantID, k, func() error {
+			if err := in.update(ctx, q, p.TenantID, id); err != nil {
+				return taken(err, k)
+			}
+			return nil
+		}); err != nil {
+			return err
 		}
 		return s.record(ctx, q, p, k, action, id, before.fields, in)
 	})

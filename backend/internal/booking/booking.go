@@ -17,6 +17,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/database"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
 	"github.com/pradiptac/smartgate/backend/internal/document"
+	"github.com/pradiptac/smartgate/backend/internal/entitlement"
 	"github.com/pradiptac/smartgate/backend/internal/outbox"
 	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/ratelimit"
@@ -202,6 +203,9 @@ func host(ctx context.Context, q *db.Queries, tenantID uuid.UUID, v visit, id uu
 // submit writes a booking and asks the meeting person. It returns the open approval.
 func (s *Service) submit(ctx context.Context, q *db.Queries, tenantID uuid.UUID, r request, needsDocument bool) (uuid.UUID, error) {
 	now := s.Now()
+	if err := entitlement.Open(ctx, q, tenantID, now); err != nil {
+		return uuid.Nil, err
+	}
 	_, hash := LinkToken(s.Box, tenantID, r.id)
 	if err := q.InsertBooking(ctx, db.InsertBookingParams{
 		ID: r.id, TenantID: tenantID, VisitorID: r.visitorID, EmployeeID: r.hostID, LocationID: r.LocationID, CategoryID: r.CategoryID,

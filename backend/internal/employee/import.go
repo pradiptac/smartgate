@@ -18,6 +18,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/audit"
 	"github.com/pradiptac/smartgate/backend/internal/contact"
 	"github.com/pradiptac/smartgate/backend/internal/database/db"
+	"github.com/pradiptac/smartgate/backend/internal/entitlement"
 	"github.com/pradiptac/smartgate/backend/internal/rbac"
 )
 
@@ -80,22 +81,30 @@ func (s *Service) load(ctx context.Context, p *rbac.Principal, file []byte, chec
 			return err
 		}
 		slices.SortStableFunc(report.Problems, func(a, b importProblem) int { return a.Row - b.Row })
-		if check || len(report.Problems) > 0 {
+		if len(report.Problems) > 0 {
 			return nil
 		}
-		for _, row := range rows {
-			id, err := s.insert(ctx, q, p, row.details)
-			if err != nil {
-				return err
+		if check {
+			return entitlement.Room(ctx, q, p.TenantID, s.Now(), entitlement.Employees, len(rows))
+		}
+		if err := entitlement.Within(ctx, q, p.TenantID, s.Now(), func() error {
+			for _, row := range rows {
+				id, err := s.insert(ctx, q, p, row.details)
+				if err != nil {
+					return err
+				}
+				if !invite {
+					continue
+				}
+				if err := s.invite(ctx, q, p, db.ListEmployeesRow{
+					ID: id, FullName: row.details.FullName, Status: active, WorkEmail: row.details.WorkEmail, WorkMobile: row.details.WorkMobile,
+				}); err != nil {
+					return err
+				}
 			}
-			if !invite {
-				continue
-			}
-			if err := s.invite(ctx, q, p, db.ListEmployeesRow{
-				ID: id, FullName: row.details.FullName, Status: active, WorkEmail: row.details.WorkEmail, WorkMobile: row.details.WorkMobile,
-			}); err != nil {
-				return err
-			}
+			return nil
+		}, entitlement.Employees); err != nil {
+			return err
 		}
 		report.Saved = true
 		return audit.Record(ctx, q, audit.Event{

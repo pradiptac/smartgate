@@ -95,6 +95,7 @@ BEGIN
     INSERT INTO consent_records (tenant_id, visitor_id, purpose, notice_version) VALUES (t, vis, 'visit', 1);
     INSERT INTO privacy_requests (tenant_id, visitor_id, request_type) VALUES (t, vis, 'access');
     INSERT INTO data_retention_jobs (tenant_id, data_class, cutoff) VALUES (t, 'documents', now());
+    INSERT INTO data_exports (tenant_id, requested_by, object_key, created_at) VALUES (t, usr, 'tenant/' || t || '/data-exports/1.zip', now());
     RETURN t;
 END
 $$;

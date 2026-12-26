@@ -87,8 +87,8 @@ LIMIT @page_size;
 DELETE FROM visitor_photos WHERE tenant_id = @tenant_id AND visitor_id = @visitor_id RETURNING object_key;
 
 -- name: InsertVisitorPhoto :exec
-INSERT INTO visitor_photos (id, tenant_id, visitor_id, object_key, mime_type, checksum_sha256, captured_by)
-VALUES (@id, @tenant_id, @visitor_id, @object_key, 'image/jpeg', @checksum_sha256, @captured_by);
+INSERT INTO visitor_photos (id, tenant_id, visitor_id, object_key, mime_type, checksum_sha256, captured_by, file_size_bytes)
+VALUES (@id, @tenant_id, @visitor_id, @object_key, 'image/jpeg', @checksum_sha256, @captured_by, @file_size_bytes);
 
 -- name: GetVisitorPolicy :one
 SELECT reception_contact_required, document_retention_days, visitor_retention_days
