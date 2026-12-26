@@ -14,6 +14,8 @@ RUN GATEPASS_CONTAINER=1 NEXT_TELEMETRY_DISABLED=1 pnpm --filter "$APP" build \
     && ln -s "apps/$APP/server.js" /out/server.js
 
 FROM node:24-alpine
+# Nothing here installs packages, so the tools for that would only be something to attack.
+RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn*
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build /out/ ./

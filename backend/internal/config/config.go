@@ -20,6 +20,9 @@ const (
 	Production  = "production"
 )
 
+// publishedKey is how the keys in .env.example start: "gatepass development key" in base64.
+const publishedKey = "Z2F0ZXBhc3MgZGV2ZWxvcG1lbnQga2V5"
+
 // Config holds every setting the binaries share. Fields that a binary does not use may
 // be empty; Load reports only what the named binary needs.
 type Config struct {
@@ -128,6 +131,11 @@ func Load(binary Binary) (*Config, error) {
 	if binary != Storage {
 		c.EncryptionKeys = require("GATEPASS_ENCRYPTION_KEYS")
 		c.LookupKey = require("GATEPASS_LOOKUP_KEY")
+	}
+	for name, value := range map[string]string{"GATEPASS_JWT_KEYS": c.JWTKeys, "GATEPASS_ENCRYPTION_KEYS": c.EncryptionKeys, "GATEPASS_LOOKUP_KEY": c.LookupKey} {
+		if c.Environment != Development && strings.Contains(value, publishedKey) {
+			problems = append(problems, fmt.Errorf("%s has a key from .env.example, which everybody can read", name))
+		}
 	}
 	if binary != Provision {
 		c.Storage = storage.Config{

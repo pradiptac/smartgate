@@ -1,0 +1,7 @@
+# gitleaks git . finds keys and passwords in all commits.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Keys for development, which the programs refuse everywhere else"
+regexes = ['''Z2F0ZXBhc3MgZGV2ZWxvcG1lbnQga2V5''']

@@ -1,6 +1,8 @@
 package config
 
 import (
+	"os"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -57,5 +59,22 @@ func TestDevelopmentMailboxIsRefusedInProduction(t *testing.T) {
 	t.Setenv("GATEPASS_SMS_PROVIDER", "mailbox")
 	if _, err := Load(Worker); err == nil || !strings.Contains(err.Error(), "GATEPASS_SMS_PROVIDER") {
 		t.Errorf("got %v", err)
+	}
+}
+
+func TestPublishedKeysAreRefusedOutsideDevelopment(t *testing.T) {
+	example, err := os.ReadFile("../../../.env.example")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"GATEPASS_JWT_KEYS", "GATEPASS_ENCRYPTION_KEYS", "GATEPASS_LOOKUP_KEY"} {
+		t.Setenv(name, string(regexp.MustCompile(`(?m)^` + name + `=(.+)$`).FindSubmatch(example)[1]))
+		for environment, want := range map[string]bool{"development": false, "staging": true, "production": true} {
+			t.Setenv("GATEPASS_ENV", environment)
+			_, err := Load(API)
+			if got := err != nil && strings.Contains(err.Error(), name+" has a key from .env.example"); got != want {
+				t.Errorf("%s, %s: %v", environment, name, err)
+			}
+		}
 	}
 }
