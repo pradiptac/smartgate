@@ -22,7 +22,7 @@ test:
 | Confirm an exit, without a pause | 40 | 496 | 76 ms | 114 ms | None |
 | List today's bookings at reception | 10 | 128 | 74 ms | 91 ms | 500 ms |
 | See a report of 90 days | 4 | 6 | 660 ms | 677 ms | 3 s |
-| Download 30 days as Excel | 2 | 4 | 426 ms | 515 ms | 10 s |
+| Download 25 days as Excel | 2 | 5 | 356 ms | 413 ms | 10 s |
 
 A real gate needs about one scan every five seconds, a tenth of the pace that has a target. "Without a pause" shows how
 much a machine can do. It has no target, because it differs a lot between machines.

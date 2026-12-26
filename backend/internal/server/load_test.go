@@ -254,8 +254,9 @@ func TestLoad(t *testing.T) {
 	measure("See a report of 90 days", 4, 20, 3*time.Second, func(_, n int) error {
 		return call(n, http.MethodGet, "/admin/reports/visits"+c.days(90, 0), nil, boss, 200, nil)
 	})
-	measure("Download 30 days as Excel", 2, 6, 10*time.Second, func(_, n int) error {
-		return call(n, http.MethodPost, "/admin/reports/visits/export"+c.days(30, 0), object{"format": "xlsx"}, boss, 200, nil)
+	// Up to 8,700 rows, whatever the time of day. A file holds 10,000.
+	measure("Download 25 days as Excel", 2, 6, 10*time.Second, func(_, n int) error {
+		return call(n, http.MethodPost, "/admin/reports/visits/export"+c.days(25, 0), object{"format": "xlsx"}, boss, 200, nil)
 	})
 
 	fmt.Println(results.String())
