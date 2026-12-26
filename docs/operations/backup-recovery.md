@@ -33,6 +33,8 @@ An attacker on the server could delete the backups with the server's login. To p
 refuses to delete, such as a bucket with object lock or `rest-server --append-only`, set
 `GATEPASS_BACKUP_CLEAN_UP=no`, and delete old backups from another machine.
 
+One backup or check runs at a time. One that you start by hand waits for the one that is running.
+
 ```sh
 docker compose -p gatepass-dedicated exec backup sh /backup.sh list    # what there is
 docker compose -p gatepass-dedicated exec backup sh /backup.sh once    # one more now
@@ -51,6 +53,10 @@ deploy/dedicated/restore.sh /etc/gatepass 20270104T060000Z     # one from the li
 
 It checks the backup before it deletes anything, then replaces the database and all files and starts
 GatePass. Everything entered after the backup is lost.
+
+If the old server was lost during a backup, its lock is still in the place. Restoring ignores it. New backups fail until
+the lock is half an hour old, and then go on by themselves. If no other machine uses the place, remove it at once:
+`docker compose -p gatepass-dedicated exec backup restic unlock --remove-all`.
 
 Afterwards:
 
