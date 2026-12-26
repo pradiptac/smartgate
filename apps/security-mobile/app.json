@@ -7,7 +7,7 @@
     "icon": "./assets/icon.png",
     "scheme": "gatepass-security",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#e8eceb",
+    "backgroundColor": "#f1f5f4",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.gatepass360.security"

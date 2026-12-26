@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
 const tones = StyleSheet.create({
   good: { borderColor: colors.green, backgroundColor: colors.greenSoft },
   bad: { borderColor: colors.danger, backgroundColor: colors.dangerSoft },
-  waiting: { borderColor: colors.strap, backgroundColor: "#fdf0cc" },
+  waiting: { borderColor: colors.strap, backgroundColor: colors.strapSoft },
   quiet: { borderColor: colors.line, backgroundColor: colors.concrete },
 });
 
