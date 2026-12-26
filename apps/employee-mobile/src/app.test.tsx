@@ -4,7 +4,7 @@ import { renderRouter } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
 
 import { Session, type Schemas } from "@gatepass/api-client";
-import { secureTokenStore } from "@gatepass/mobile-ui";
+import { describeFailure, secureTokenStore, watchForFailures } from "@gatepass/mobile-ui";
 
 import { visitInLink } from "./links";
 
@@ -13,6 +13,7 @@ jest.mock("expo-secure-store", () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 6,
   getItemAsync: jest.fn(async (key: string) => mockStored.get(key) ?? null),
   setItemAsync: jest.fn(async (key: string, value: string) => void mockStored.set(key, value)),
+  setItem: jest.fn((key: string, value: string) => void mockStored.set(key, value)),
   deleteItemAsync: jest.fn(async (key: string) => void mockStored.delete(key)),
 }));
 let mockResponse: unknown = null;
@@ -42,7 +43,6 @@ jest.mock("expo-notifications", () => ({
 
 let mockSession: Session;
 jest.mock("./session", () => ({
-  baseUrl: "http://localhost:8080/api/v1",
   // The app reads its session once, so this stands for the one of the test that runs.
   session: new Proxy(
     {},
@@ -303,4 +303,61 @@ test("registers the phone only after its owner agrees, and says so to the server
   ]);
   await fireEvent.press(button("Turn off alerts"));
   await waitFor(() => expect(sent("DELETE", "/auth/push-token")).toHaveLength(1));
+});
+
+test("an outdated app asks for the update and keeps the session", async () => {
+  answers["POST /auth/refresh"] = () =>
+    Response.json({ error: { code: "APP_OUTDATED", message: "Too old." } }, { status: 426 });
+  await open();
+  expect(await screen.findByText("Update the app")).toBeOnTheScreen();
+  expect(mockStored.get("gatepass.refresh-token")).toBe("refresh");
+  delete answers["POST /auth/refresh"];
+  await fireEvent.press(button("Try again"));
+  await screen.findByText("Needs your answer");
+  expect(mockSession.status).toBe("signed_in");
+});
+
+describe("reports of failures", () => {
+  const release = `TypeError: Meera Nair, 98400 12345 (seen at 4:5)
+    at openVisit (address at index.android.bundle:1:18922)
+    at anonymous (address at index.android.bundle:1:7)
+    at http://localhost:8080/visits/private-id:3:4`;
+
+  test("say where the code failed, and nothing about anybody", () => {
+    const error = new TypeError("Meera Nair, 98400 12345 (seen at 4:5)");
+    error.stack = release;
+    const report = describeFailure(error, true);
+    expect(report).toEqual({
+      error: "TypeError",
+      fatal: true,
+      frames: ["openVisit@1:18922", "anonymous@1:7", expect.stringMatching(/^\w*@3:4$/)],
+    });
+    expect(JSON.stringify(report)).not.toMatch(/Meera|98400|private/);
+    expect(describeFailure("Meera Nair", false)).toEqual({
+      error: "Unknown",
+      fatal: false,
+      frames: [],
+    });
+  });
+
+  test("are kept when the app closes, and sent once at the next start", async () => {
+    const before = jest.fn();
+    ErrorUtils.setGlobalHandler(before);
+    const app = { baseUrl: "http://localhost:8080/api/v1", clientType: "employee_mobile" as const };
+    watchForFailures({ ...app, version: "1.4.0" });
+    ErrorUtils.getGlobalHandler()(new RangeError("Meera Nair"), true);
+    expect(before).toHaveBeenCalledWith(expect.any(RangeError), true);
+    expect(mockStored.get("gatepass.failure")).toMatch(/RangeError/);
+    expect(sent("POST", "/app-failures")).toHaveLength(0);
+
+    watchForFailures({ ...app, version: "1.4.0" });
+    await waitFor(() => expect(sent("POST", "/app-failures")).toHaveLength(1));
+    expect(sent("POST", "/app-failures")[0]!.body).toMatchObject({
+      app: "employee_mobile",
+      version: "1.4.0",
+      error: "RangeError",
+      fatal: true,
+    });
+    expect(mockStored.has("gatepass.failure")).toBe(false);
+  });
 });

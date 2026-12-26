@@ -9,10 +9,11 @@ export type ClientType = "web" | "employee_mobile" | "security_mobile";
 /**
  * - `restoring`: finding out whether an earlier session is still good
  * - `offline`: the server could not be reached to find out
+ * - `outdated`: the server turned this version of the app away; the session is kept
  * - `mfa_verify`, `mfa_enroll`: the password was right; a code is still needed
  */
 export type SessionStatus =
-  "restoring" | "offline" | "signed_out" | "mfa_verify" | "mfa_enroll" | "signed_in";
+  "restoring" | "offline" | "outdated" | "signed_out" | "mfa_verify" | "mfa_enroll" | "signed_in";
 
 /** Where a mobile app keeps a credential. Browsers keep theirs in HttpOnly cookies. */
 export interface TokenStore {
@@ -25,6 +26,8 @@ export interface SessionOptions {
   /** Including /api/v1. */
   baseUrl: string;
   clientType: ClientType;
+  /** Of a mobile app, such as 1.4.0. */
+  version?: string;
   /** For the refresh token. */
   store?: TokenStore;
   /** For the credential of a registered device. It outlives the people who sign in. */
@@ -50,7 +53,7 @@ export class Session {
   readonly api: Client<paths>;
   readonly #open: Client<paths>;
   readonly #options: SessionOptions;
-  readonly #fetch: typeof fetch;
+  readonly #fetch: (request: Request) => Promise<Response>;
   readonly #listeners = new Set<() => void>();
   #status: SessionStatus = "restoring";
   #tokens: Tokens | undefined;
@@ -61,9 +64,15 @@ export class Session {
 
   constructor(options: SessionOptions) {
     this.#options = options;
-    this.#fetch = options.fetch ?? ((...args) => globalThis.fetch(...args));
-    const { baseUrl } = options;
-    this.#open = createClient<paths>({ baseUrl, fetch: (request) => this.#fetch(request) });
+    const send = options.fetch ?? ((...args) => globalThis.fetch(...args));
+    const { baseUrl, clientType, version } = options;
+    this.#fetch = async (request) => {
+      if (version) request.headers.set("X-GatePass-App", `${clientType}/${version}`);
+      const response = await send(request);
+      if (response.status === 426) this.#setStatus("outdated");
+      return response;
+    };
+    this.#open = createClient<paths>({ baseUrl, fetch: this.#fetch });
     this.api = createClient<paths>({ baseUrl, fetch: (request) => this.#authorized(request) });
   }
 

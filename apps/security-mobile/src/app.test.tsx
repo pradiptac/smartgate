@@ -12,6 +12,7 @@ jest.mock("expo-secure-store", () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 6,
   getItemAsync: jest.fn(async (key: string) => mockStored.get(key) ?? null),
   setItemAsync: jest.fn(async (key: string, value: string) => void mockStored.set(key, value)),
+  setItem: jest.fn((key: string, value: string) => void mockStored.set(key, value)),
   deleteItemAsync: jest.fn(async (key: string) => void mockStored.delete(key)),
 }));
 jest.mock("expo-crypto", () => ({ randomUUID: jest.requireActual("node:crypto").randomUUID }));

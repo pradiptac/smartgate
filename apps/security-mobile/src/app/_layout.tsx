@@ -1,16 +1,24 @@
-import { Stack } from "expo-router";
+import { Stack, type ErrorBoundaryProps } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { SessionProvider, useSession } from "@gatepass/api-client/react";
-import { headers, SignedIn } from "@gatepass/mobile-ui";
+import { Failed, headers, SignedIn, watchForFailures } from "@gatepass/mobile-ui";
 
+import { about } from "@/about";
 import { Desk } from "@/desk";
 import { AppLock, useLock } from "@/lock";
 import { session } from "@/session";
 
 void SplashScreen.preventAutoHideAsync();
+watchForFailures(about);
+
+/** The router shows this in place of a screen that fails. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => SplashScreen.hide(), []);
+  return <Failed app="GatePass Security" error={error} retry={retry} />;
+}
 
 export default function RootLayout() {
   return (

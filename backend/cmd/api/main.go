@@ -69,7 +69,7 @@ func run(log *slog.Logger) error {
 		Handler: server.New(server.Dependencies{
 			DB: db, Redis: redisClient, Box: box, Tokens: tokens, Store: storage.Open(cfg.Storage), Log: log, Now: time.Now,
 			PhoneRegion: cfg.PhoneRegion, VisitorWebURL: cfg.VisitorWebURL, SecureCookies: cfg.SecureCookies,
-			TrustedProxies: cfg.TrustedProxies, AllowedOrigins: cfg.AllowedOrigins,
+			TrustedProxies: cfg.TrustedProxies, AllowedOrigins: cfg.AllowedOrigins, MinimumApps: cfg.MinimumApps,
 		}),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
 		WriteTimeout: 30 * time.Second, IdleTimeout: 2 * time.Minute,

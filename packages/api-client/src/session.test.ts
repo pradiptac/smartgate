@@ -156,6 +156,23 @@ test.each([
   expect(session.status).toBe("signed_in");
 });
 
+test("says which app it is, and stops when the server finds it too old", async () => {
+  const session = new Session({
+    baseUrl: "https://api.example/api/v1",
+    clientType: "security_mobile",
+    version: "1.4.0",
+    store,
+    fetch: server.fetch,
+  });
+  await session.signIn(credentials);
+  expect(server.requests.at(-1)!.headers.get("X-GatePass-App")).toBe("security_mobile/1.4.0");
+  const token = store.value;
+  server.refreshStatus = 426;
+  await session.restore();
+  expect(session.status).toBe("outdated");
+  expect(store.value).toBe(token);
+});
+
 test("signs out on this device even when the server cannot be told", async () => {
   const session = open();
   await session.signIn(credentials);

@@ -2,6 +2,8 @@ export { AccountDetails, useCan, useMe } from "./account";
 export { apiAddress } from "./api-address";
 export { Choice } from "./choice";
 export { Button, Field, Problem, reason, styles, useAction } from "./controls";
+export { Failed } from "./failed";
+export { describeFailure, watchForFailures } from "./failures";
 export { headers, tabHeaders } from "./headers";
 export { Fact, Note, Notice, Row, Rows, Section, StateLabel, type Tone } from "./list";
 export { PassScreen } from "./pass-screen";

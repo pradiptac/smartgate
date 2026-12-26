@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/pradiptac/smartgate/backend/internal/mobileapp"
 	"github.com/pradiptac/smartgate/backend/internal/storage"
 )
 
@@ -49,6 +50,8 @@ type Config struct {
 	ClamAVAddress string
 	// MetricsAddress is where Prometheus reads measurements. Empty turns them off.
 	MetricsAddress string
+	// MinimumApps are the oldest versions of the mobile apps that may be used.
+	MinimumApps mobileapp.Minimum
 }
 
 // Binary selects which settings are mandatory.
@@ -158,6 +161,10 @@ func Load(binary Binary) (*Config, error) {
 			}
 			*into = append(*into, origin)
 		}
+	}
+	var err error
+	if c.MinimumApps, err = mobileapp.ParseMinimum(list("GATEPASS_MINIMUM_APPS")); err != nil {
+		problems = append(problems, fmt.Errorf("GATEPASS_MINIMUM_APPS: %w", err))
 	}
 	if value := os.Getenv("GATEPASS_SECURE_COOKIES"); value != "" {
 		secure, err := strconv.ParseBool(value)

@@ -17,6 +17,17 @@ export function SignInScreen({ app }: { app: string }) {
       </PassScreen>
     );
   }
+  if (status === "outdated") {
+    return (
+      <PassScreen issuer={app} title="Update the app">
+        <Text style={styles.body}>
+          This version is too old to be used safely. Get the new one where you got the app: in the
+          App Store, in the Play Store, or from your organization. You stay signed in.
+        </Text>
+        <Button label="Try again" onPress={() => void session.restore()} />
+      </PassScreen>
+    );
+  }
   if (status === "mfa_verify") {
     return (
       <PassScreen issuer={app} title="Enter your code">

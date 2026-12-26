@@ -22,7 +22,27 @@ tags:
   - name: reports
   - name: subscription
   - name: audit
+  - name: apps
 paths:
+  /app-failures:
+    post:
+      tags: [apps]
+      operationId: reportAppFailure
+      summary: Tell what made a mobile app fail
+      description: |
+        A report has no message, because messages can quote what somebody has typed or seen.
+        Outdated apps can report as well. All other operations answer 426 `APP_OUTDATED` to a
+        version in the header `X-GatePass-App`, such as `security_mobile/1.4.0`, that must not
+        be used any more.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AppFailure' }
+      responses:
+        '204': { description: Written down }
+        default: { $ref: '#/components/responses/Error' }
   /auth/login:
     post:
       tags: [auth]
@@ -3087,6 +3107,22 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    AppFailure:
+      type: object
+      additionalProperties: false
+      required: [app, version, os, os_version, error, fatal, frames]
+      properties:
+        app: { type: string, enum: [employee_mobile, security_mobile] }
+        version: { type: string, example: 1.4.0 }
+        os: { type: string, enum: [ios, android, web] }
+        os_version: { type: string, example: '17.5' }
+        error: { type: string, description: The name of the error, example: TypeError }
+        fatal: { type: boolean, description: The app closed }
+        frames:
+          type: array
+          maxItems: 30
+          description: Functions and their places in the code, the innermost first
+          items: { type: string, example: 'openVisit@1:18922' }
     NextCursor: { type: string, nullable: true }
     UnitStatus: { type: string, enum: [active, inactive] }
     Address:

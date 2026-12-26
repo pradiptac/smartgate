@@ -20,10 +20,10 @@ import {
 } from "@gatepass/mobile-ui";
 import { readTimes } from "@gatepass/visits";
 
-import { baseUrl } from "@/session";
+import { about } from "@/about";
 import { useVisitsChanged } from "@/visits";
 
-const visitorApi = createPublicClient(baseUrl);
+const visitorApi = createPublicClient(about.baseUrl);
 const empty = { full_name: "", mobile: "", email: "", organization: "", purpose: "" };
 
 /** Invites somebody. The host's own invitation needs no further approval. */

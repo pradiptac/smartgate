@@ -56,6 +56,9 @@ var (
 	messages = register.NewCounterVec(prometheus.CounterOpts{
 		Name: "gatepass_messages_total", Help: "Attempts to send a message, by channel, provider and result (sent, failed).",
 	}, []string{"channel", "provider", "result"})
+	appFailures = register.NewCounterVec(prometheus.CounterOpts{
+		Name: "gatepass_app_failures_total", Help: "Failures that the mobile apps reported, by app and whether the app closed.",
+	}, []string{"app", "fatal"})
 )
 
 var methods = []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodHead, http.MethodOptions}
@@ -103,6 +106,11 @@ func MalwareScan(found string, err error) {
 // OutboxEvent records a piece of background work.
 func OutboxEvent(eventType, result string, took time.Duration) {
 	events.WithLabelValues(eventType, result).Observe(took.Seconds())
+}
+
+// AppFailure records a failure that a mobile app reported.
+func AppFailure(app string, fatal bool) {
+	appFailures.WithLabelValues(app, strconv.FormatBool(fatal)).Inc()
 }
 
 // Message records an attempt to send a message.

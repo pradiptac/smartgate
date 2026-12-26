@@ -1,10 +1,9 @@
 import { Session } from "@gatepass/api-client";
-import { apiAddress, secureTokenStore } from "@gatepass/mobile-ui";
+import { secureTokenStore } from "@gatepass/mobile-ui";
 
-export const baseUrl = apiAddress(process.env.EXPO_PUBLIC_API_ORIGIN);
+import { about } from "./about";
 
 export const session = new Session({
-  baseUrl,
-  clientType: "employee_mobile",
+  ...about,
   store: secureTokenStore,
 });

@@ -14,3 +14,11 @@ const secureStore = (key: string): TokenStore => ({
 export const secureTokenStore = secureStore("gatepass.refresh-token");
 /** Proves that this is a registered device, whoever signs in on it. */
 export const secureDeviceStore = secureStore("gatepass.device-token");
+
+const failureKey = "gatepass.failure";
+/** The last failure, until it is reported. Written at once, because the app is about to close. */
+export const failureStore = {
+  get: () => SecureStore.getItemAsync(failureKey),
+  clear: () => SecureStore.deleteItemAsync(failureKey),
+  keep: (failure: string) => SecureStore.setItem(failureKey, failure),
+};

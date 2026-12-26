@@ -4,6 +4,29 @@
  */
 
 export interface paths {
+    "/app-failures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell what made a mobile app fail
+         * @description A report has no message, because messages can quote what somebody has typed or seen.
+         *     Outdated apps can report as well. All other operations answer 426 `APP_OUTDATED` to a
+         *     version in the header `X-GatePass-App`, such as `security_mobile/1.4.0`, that must not
+         *     be used any more.
+         */
+        post: operations["reportAppFailure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -2486,6 +2509,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AppFailure: {
+            /** @enum {string} */
+            app: "employee_mobile" | "security_mobile";
+            /** @example 1.4.0 */
+            version: string;
+            /** @enum {string} */
+            os: "ios" | "android" | "web";
+            /** @example 17.5 */
+            os_version: string;
+            /**
+             * @description The name of the error
+             * @example TypeError
+             */
+            error: string;
+            /** @description The app closed */
+            fatal: boolean;
+            /** @description Functions and their places in the code, the innermost first */
+            frames: string[];
+        };
         NextCursor: string | null;
         /** @enum {string} */
         UnitStatus: "active" | "inactive";
@@ -3682,6 +3724,29 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    reportAppFailure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppFailure"];
+            };
+        };
+        responses: {
+            /** @description Written down */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     login: {
         parameters: {
             query?: never;

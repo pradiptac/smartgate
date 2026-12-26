@@ -12,3 +12,10 @@ function memory(): TokenStore {
 
 export const secureTokenStore = memory();
 export const secureDeviceStore = memory();
+
+/** Nothing closes the page, so there is nothing to keep. */
+export const failureStore = {
+  get: async (): Promise<string | null> => null,
+  clear: async () => undefined,
+  keep: (_failure: string) => undefined,
+};

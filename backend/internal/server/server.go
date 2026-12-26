@@ -28,6 +28,7 @@ import (
 	"github.com/pradiptac/smartgate/backend/internal/httpx"
 	"github.com/pradiptac/smartgate/backend/internal/inbox"
 	"github.com/pradiptac/smartgate/backend/internal/message"
+	"github.com/pradiptac/smartgate/backend/internal/mobileapp"
 	"github.com/pradiptac/smartgate/backend/internal/organization"
 	"github.com/pradiptac/smartgate/backend/internal/pass"
 	"github.com/pradiptac/smartgate/backend/internal/privacy"
@@ -56,6 +57,8 @@ type Dependencies struct {
 	SecureCookies  bool
 	TrustedProxies []netip.Prefix
 	AllowedOrigins []string
+	// MinimumApps are the oldest versions of the mobile apps that may be used.
+	MinimumApps mobileapp.Minimum
 }
 
 // New returns the API's router.
@@ -82,7 +85,7 @@ func New(d Dependencies) *chi.Mux {
 		r.Use(cors.Handler(cors.Options{
 			AllowedOrigins: d.AllowedOrigins, AllowCredentials: true, MaxAge: 600,
 			AllowedMethods: []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete},
-			AllowedHeaders: []string{"Authorization", "Content-Type", "Idempotency-Key", "X-GatePass-Client"},
+			AllowedHeaders: []string{"Authorization", "Content-Type", "Idempotency-Key", "X-GatePass-Client", mobileapp.Header},
 			ExposedHeaders: []string{"X-Request-Id"},
 		}))
 	}
@@ -106,6 +109,9 @@ func New(d Dependencies) *chi.Mux {
 	}))
 
 	r.Route("/api/v1", func(r chi.Router) {
+		// Outdated apps can still say why they fail.
+		(&mobileapp.Failures{Limiter: limiter, Log: d.Log}).PublicRoutes(r)
+		r = r.With(d.MinimumApps.Require)
 		r.Group(func(r chi.Router) {
 			authHTTP.PublicRoutes(r)
 			contacts.PublicRoutes(r)

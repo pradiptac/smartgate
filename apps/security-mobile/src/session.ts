@@ -1,9 +1,10 @@
 import { Session } from "@gatepass/api-client";
-import { apiAddress, secureDeviceStore, secureTokenStore } from "@gatepass/mobile-ui";
+import { secureDeviceStore, secureTokenStore } from "@gatepass/mobile-ui";
+
+import { about } from "./about";
 
 export const session = new Session({
-  baseUrl: apiAddress(process.env.EXPO_PUBLIC_API_ORIGIN),
-  clientType: "security_mobile",
+  ...about,
   store: secureTokenStore,
   deviceStore: secureDeviceStore,
 });
