@@ -3,7 +3,7 @@
 One customer on one server, with everything on it. The reasons are in
 [ADR-0015](../decisions/ADR-0015-subscriptions-and-dedicated.md).
 
-**CI installs, updates, deletes and restores this on every push. No customer runs it yet.**
+**CI installs, updates, deletes and restores this for every pull request. No customer runs it yet.**
 
 ## What it needs
 
