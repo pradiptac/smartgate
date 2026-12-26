@@ -153,6 +153,8 @@ test("a click right after typing in the search still opens the person", async ({
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await page.getByRole("link", { name: "All visitors" }).click();
   const person = page.getByRole("main").getByRole("link", { name });
+  await page.getByRole("searchbox").fill(name.slice(0, -1));
+  await expect(page).toHaveURL(/search=Leela/);
   await expect(person).toBeVisible();
 
   // Pages take longer to open than the search waits for the next key.
