@@ -100,9 +100,10 @@ func TestLoad(t *testing.T) {
 
 	var results strings.Builder
 	fmt.Fprintf(&results, "| What | At once | Times | Per second | Half within | 95%% within | 99%% within |\n| --- | --- | --- | --- | --- | --- | --- |\n")
-	// measure does something many times with a number of people at once, and fails if one time in
-	// twenty takes longer than the target.
-	measure := func(what string, people, times int, target time.Duration, do func(person, n int) error) {
+	// paced does something many times with a number of people at once, and fails if one time in
+	// twenty takes longer than the target. Everybody begins once in every pace, or goes on without a
+	// pause if there is none. Who is late because the last one took too long has waited, too.
+	paced := func(what string, people, times int, pace, target time.Duration, do func(person, n int) error) {
 		t.Helper()
 		took := make([]time.Duration, times)
 		var next atomic.Int64
@@ -111,12 +112,17 @@ func TestLoad(t *testing.T) {
 		started := time.Now()
 		for person := range people {
 			group.Go(func() {
+				turn := started.Add(pace * time.Duration(person) / time.Duration(people))
 				for {
 					n := int(next.Add(1)) - 1
 					if n >= times {
 						return
 					}
 					begin := time.Now()
+					if pace > 0 {
+						time.Sleep(time.Until(turn))
+						begin, turn = turn, turn.Add(pace)
+					}
 					if err := do(person, n); err != nil {
 						failure.CompareAndSwap(nil, err.Error())
 					}
@@ -132,9 +138,23 @@ func TestLoad(t *testing.T) {
 		slices.Sort(took)
 		at := func(share float64) time.Duration { return took[int(share*float64(times-1))].Round(time.Millisecond) }
 		fmt.Fprintf(&results, "| %s | %d | %d | %.0f | %s | %s | %s |\n", what, people, times, float64(times)/total.Seconds(), at(.5), at(.95), at(.99))
-		if at(.95) > target {
+		if target > 0 && at(.95) > target {
 			t.Errorf("%s: 95%% within %s, the target is %s", what, at(.95), target)
 		}
+	}
+
+	measure := func(what string, people, times int, target time.Duration, do func(person, n int) error) {
+		t.Helper()
+		paced(what, people, times, 0, target, do)
+	}
+	// Gates are measured twice: at a pace far above that of real gates, where waiting counts, and without a
+	// pause, which says how much this machine can do. The second has no target: it differs from machine
+	// to machine, and so does how long everybody then waits.
+	gates := func(what string, do func(guard, n int) error) {
+		t.Helper()
+		const calm = 500
+		paced(what+", twice a second at each gate", guards, calm, time.Second/2, 300*time.Millisecond, do)
+		measure(what+", without a pause", guards, expected-calm, 0, func(guard, n int) error { return do(guard, calm+n) })
 	}
 
 	challenges := make([]string, visitors)
@@ -169,7 +189,7 @@ func TestLoad(t *testing.T) {
 	at := func(token, direction string) object {
 		return object{"gate_id": c.acme.GateID, "direction": direction, "qr_token": token}
 	}
-	measure("Scan a code at a gate", guards, expected, 300*time.Millisecond, func(guard, n int) error {
+	gates("Scan a code", func(guard, n int) error {
 		return call(n, http.MethodPost, "/gate/scan/validate", at(tokens[n], "entry"), teams[guard], 200, nil)
 	})
 	pass := func(direction string) func(int, int) error {
@@ -179,14 +199,14 @@ func TestLoad(t *testing.T) {
 			return call(n, http.MethodPost, "/gate/"+direction+"/authorize", body, teams[guard], 200, nil)
 		}
 	}
-	measure("Confirm an entry", guards, expected, 300*time.Millisecond, pass("entry"))
+	gates("Confirm an entry", pass("entry"))
 	measure("See who is inside, with 1,500 people", 10, 100, 500*time.Millisecond, func(_, n int) error {
 		return call(n, http.MethodGet, "/gate/current-inside", nil, c.lead, 200, nil)
 	})
 	measure("Open the emergency register", 10, 50, time.Second, func(_, n int) error {
 		return call(n, http.MethodGet, "/gate/emergency-register?location_id="+c.acme.LocationID.String(), nil, c.lead, 200, nil)
 	})
-	measure("Confirm an exit", guards, expected, 300*time.Millisecond, pass("exit"))
+	gates("Confirm an exit", pass("exit"))
 	measure("List today's bookings at reception", 10, 100, 500*time.Millisecond, func(_, n int) error {
 		return call(n, http.MethodGet, "/reception/bookings", nil, c.front, 200, nil)
 	})
