@@ -18,6 +18,7 @@ What GatePass does not do, or does not do yet. For whoever sells, installs or ac
 
 - **Nothing works without a connection to the server.** That is on purpose: a gate cannot know offline whether a pass
   was used or withdrawn. The paper procedure is in [emergency.md](../operations/emergency.md).
+- Reports open on today by the clock of the computer. Who reads them far from the location may have to change the day.
 - A pass is good for one entry. Who goes out for lunch needs a new one.
 - GatePass opens no doors or barriers. The guard does.
 - The guard compares the face with the photograph. GatePass recognizes no faces.
