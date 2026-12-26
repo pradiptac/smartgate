@@ -9,6 +9,7 @@
 # A backup is two snapshots with the same tag: the database first, then the files, so that
 # every file that the database knows is there.
 set -eu
+# shellcheck disable=SC3040 # The shell of Alpine has it.
 set -o pipefail
 state=/state
 export RESTIC_CACHE_DIR=$state/cache

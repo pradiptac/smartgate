@@ -1,10 +1,10 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import * as Notifications from "expo-notifications";
 import { renderRouter } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
 
 import { Session, type Schemas } from "@gatepass/api-client";
-import { describeFailure, secureTokenStore, watchForFailures } from "@gatepass/mobile-ui";
+import { describeFailure, Failed, secureTokenStore, watchForFailures } from "@gatepass/mobile-ui";
 
 import { visitInLink } from "./links";
 
@@ -318,6 +318,25 @@ test("an outdated app asks for the update and keeps the session", async () => {
 });
 
 describe("reports of failures", () => {
+  test("come from a screen that could not be shown, which offers to try again", async () => {
+    watchForFailures({
+      baseUrl: "http://localhost:8080/api/v1",
+      clientType: "employee_mobile",
+      version: "1.4.0",
+    });
+    const retry = jest.fn();
+    await render(<Failed app="GatePass" error={new TypeError("Meera Nair")} retry={retry} />);
+    expect(screen.getByText("This screen has a fault")).toBeOnTheScreen();
+    expect(screen.queryByText(/Meera/)).toBeNull();
+    await waitFor(() => expect(sent("POST", "/app-failures")).toHaveLength(1));
+    expect(sent("POST", "/app-failures")[0]!.body).toMatchObject({
+      error: "TypeError",
+      fatal: false,
+    });
+    await fireEvent.press(button("Try again"));
+    expect(retry).toHaveBeenCalled();
+  });
+
   const release = `TypeError: Meera Nair, 98400 12345 (seen at 4:5)
     at openVisit (address at index.android.bundle:1:18922)
     at anonymous (address at index.android.bundle:1:7)
