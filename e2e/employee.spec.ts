@@ -77,7 +77,7 @@ test("an employee answers requests on their phone", async ({ page, request }) =>
   await page.getByLabel("Message to the visitor (optional)").fill("Ask for me at the desk.");
   await expectAccessible(page);
   await page.getByRole("button", { name: "Approve visit" }).click();
-  await expect(page.getByText("Ask for me at the desk.")).toBeVisible();
+  await expect(page.getByText("Ask for me at the desk.").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve" })).toBeHidden();
   await page.goBack();
 
