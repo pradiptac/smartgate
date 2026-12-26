@@ -52,6 +52,8 @@ export async function newestMessage(request: APIRequestContext, to: string, afte
 }
 
 export async function expectAccessible(page: Page) {
+  // The title of a page follows a moment after the page itself.
+  await expect(page).toHaveTitle(/./);
   // These rules are about web pages. Mobile apps have no landmarks, and the phone itself
   // scrolls their lists, so a list needs no keyboard focus. In a screen reader for Android it
   // would add a stop that does nothing.
