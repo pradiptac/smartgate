@@ -1,0 +1,204 @@
+# promtool test rules alerts_test.yaml
+rule_files: [alerts.yaml]
+evaluation_interval: 1m
+tests:
+  - name: a quiet day raises nothing
+    interval: 1m
+    input_series:
+      - { series: 'up{job="api"}', values: "1x240" }
+      - {
+          series: 'gatepass_http_request_duration_seconds_count{route="/api/v1/auth/login",status="200"}',
+          values: "0+20x240",
+        }
+      - {
+          series: 'gatepass_http_request_duration_seconds_count{route="/api/v1/auth/login",status="401"}',
+          values: "0+1x240",
+        }
+      - {
+          series: 'gatepass_http_request_duration_seconds_bucket{route="/api/v1/gate/scan/validate",le="0.1"}',
+          values: "0+20x240",
+        }
+      - {
+          series: 'gatepass_http_request_duration_seconds_bucket{route="/api/v1/gate/scan/validate",le="+Inf"}',
+          values: "0+20x240",
+        }
+      - {
+          series: 'gatepass_gate_decisions_total{step="scan",code="PASS_VALID"}',
+          values: "0+5x240",
+        }
+      - {
+          series: 'gatepass_gate_decisions_total{step="scan",code="PASS_EXPIRED"}',
+          values: "0+1x240",
+        }
+      - {
+          series: 'gatepass_outbox_oldest_due_seconds{event_type="booking.tell_host"}',
+          values: "2x240",
+        }
+      - { series: 'gatepass_messages_total{channel="email",result="sent"}', values: "0+5x240" }
+      - { series: "gatepass_retention_overdue_tenants", values: "0x240" }
+      - { series: "gatepass_backup_last_success_timestamp_seconds", values: "0x240" }
+    promql_expr_test:
+      - {
+          expr: 'count(ALERTS{alertstate="firing"}) or vector(0)',
+          eval_time: 4h,
+          exp_samples: [{ labels: "{}", value: 0 }],
+        }
+
+  - name: a program that stops
+    interval: 1m
+    input_series: [{ series: 'up{job="worker"}', values: "1x5 0x10" }]
+    alert_rule_test:
+      - { eval_time: 7m, alertname: ProgramDown }
+      - eval_time: 12m
+        alertname: ProgramDown
+        exp_alerts:
+          [
+            {
+              exp_labels: { severity: page, job: worker },
+              exp_annotations: { summary: "worker does not answer" },
+            },
+          ]
+
+  - name: slow gates
+    interval: 1m
+    input_series:
+      - {
+          series: 'gatepass_http_request_duration_seconds_bucket{route="/api/v1/gate/entry/authorize",le="0.5"}',
+          values: "0+10x40",
+        }
+      - {
+          series: 'gatepass_http_request_duration_seconds_bucket{route="/api/v1/gate/entry/authorize",le="1"}',
+          values: "0+20x40",
+        }
+      - {
+          series: 'gatepass_http_request_duration_seconds_bucket{route="/api/v1/gate/entry/authorize",le="+Inf"}',
+          values: "0+20x40",
+        }
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: GateSlow
+        exp_alerts:
+          [
+            {
+              exp_labels: { severity: page },
+              exp_annotations:
+                { summary: "Queues at gates: one scan in twenty takes longer than 950ms" },
+            },
+          ]
+
+  - name: somebody tries codes and passwords
+    interval: 1m
+    input_series:
+      - {
+          series: 'gatepass_gate_decisions_total{step="scan",code="PASS_UNKNOWN"}',
+          values: "0+3x40",
+        }
+      - {
+          series: 'gatepass_http_request_duration_seconds_count{route="/api/v1/auth/login",status="401"}',
+          values: "0+15x40",
+        }
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: UnknownCodesAtGates
+        exp_alerts:
+          [
+            {
+              exp_labels: { severity: ticket },
+              exp_annotations:
+                {
+                  summary: "45 codes in 15 minutes that are no pass of ours. Somebody may be trying codes",
+                },
+            },
+          ]
+      - eval_time: 30m
+        alertname: PasswordGuessing
+        exp_alerts:
+          [
+            {
+              exp_labels: { severity: page },
+              exp_annotations: { summary: "150 failed sign-ins in 10 minutes" },
+            },
+          ]
+
+  - name: the scanner and the mail server are down
+    interval: 1m
+    input_series:
+      - { series: 'gatepass_malware_scans_total{result="error"}', values: "0+1x40" }
+      - { series: 'gatepass_messages_total{channel="email",result="failed"}', values: "0+3x40" }
+      - { series: 'gatepass_messages_total{channel="email",result="sent"}', values: "0+3x40" }
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ScannerDown
+        exp_alerts:
+          - exp_labels: { severity: page, result: error }
+            exp_annotations:
+              { summary: "Files are not checked for malware, so reception cannot review documents" }
+      - eval_time: 30m
+        alertname: MessagesFail
+        exp_alerts:
+          [
+            {
+              exp_labels: { severity: page, channel: email },
+              exp_annotations: { summary: "50% of messages by email fail" },
+            },
+          ]
+
+  - name: backups stop, or never started
+    interval: 1h
+    input_series: [{ series: "gatepass_backup_last_success_timestamp_seconds", values: "0x20" }]
+    alert_rule_test:
+      - { eval_time: 12h, alertname: BackupOld }
+      - eval_time: 14h
+        alertname: BackupOld
+        exp_alerts:
+          [
+            {
+              exp_labels: { severity: page },
+              exp_annotations: { summary: "The last backup is 14h 0m 0s old" },
+            },
+          ]
+      - eval_time: 30h
+        alertname: BackupMissing
+        exp_alerts:
+          [
+            {
+              exp_labels: { severity: page },
+              exp_annotations: { summary: "There is no backup, or nobody can tell" },
+            },
+          ]
+
+  - name: work that waits, and records that stay
+    interval: 1m
+    input_series:
+      - {
+          series: 'gatepass_outbox_oldest_due_seconds{event_type="emergency.tell"}',
+          values: "0+60x300",
+        }
+      - { series: "gatepass_retention_overdue_tenants", values: "2x300" }
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: AlertsToPeopleWait
+        exp_alerts:
+          - exp_labels: { severity: page, event_type: emergency.tell }
+            exp_annotations: { summary: "Emergency messages are not going out" }
+      - eval_time: 4h
+        alertname: OldRecordsKept
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations:
+              {
+                summary: "Old visitor records of 2 organizations were not deleted for more than a day",
+              }
+
+  - name: a full disk
+    interval: 1m
+    input_series:
+      - { series: 'node_filesystem_avail_bytes{mountpoint="/",fstype="ext4"}', values: "10x30" }
+      - { series: 'node_filesystem_size_bytes{mountpoint="/",fstype="ext4"}', values: "100x30" }
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DiskNearlyFull
+        exp_alerts:
+          - exp_labels: { severity: page, mountpoint: /, fstype: ext4 }
+            exp_annotations:
+              { summary: "Only 10% of the disk is free. The database stops when it is full" }

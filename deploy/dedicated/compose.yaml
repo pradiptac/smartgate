@@ -38,6 +38,8 @@ x-backend-settings: &backend-settings
   GATEPASS_VISITOR_WEB_URL: https://${GATEPASS_VISITOR_HOST}
   GATEPASS_PHONE_REGION: ${GATEPASS_PHONE_REGION:-IN}
   GATEPASS_TRUSTED_PROXIES: ${GATEPASS_SUBNET:-10.77.0.0/24}
+  GATEPASS_METRICS_LISTEN: ":9101"
+  GATEPASS_MINIMUM_APPS: ${GATEPASS_MINIMUM_APPS:-}
 
 x-backend: &backend
   <<: *ours
@@ -118,6 +120,7 @@ services:
       GATEPASS_API_DATABASE_PASSWORD:
       GATEPASS_WORKER_DATABASE_PASSWORD:
       GATEPASS_PLATFORM_DATABASE_PASSWORD:
+      GATEPASS_BACKUP_DATABASE_PASSWORD: ${GATEPASS_BACKUP_DATABASE_PASSWORD:?}
     command: psql -h postgres -U postgres -d gatepass -q -v ON_ERROR_STOP=1 -f /logins.sql
     volumes: ["./logins.sql:/logins.sql:ro"]
     networks: [data]
@@ -189,6 +192,105 @@ services:
       - certificates:/data
     networks: [edge]
 
+  # Runs if GATEPASS_BACKUP_TO is set.
+  backup:
+    <<: *ours
+    profiles: [backup]
+    image: gatepass-backup:${GATEPASS_VERSION:-local}
+    build: { context: ., dockerfile: backup.Dockerfile }
+    environment:
+      PGHOST: postgres
+      PGDATABASE: gatepass
+      PGUSER: gatepass_backup
+      PGPASSWORD: ${GATEPASS_BACKUP_DATABASE_PASSWORD}
+      RESTIC_REPOSITORY: ${GATEPASS_BACKUP_TO:-}
+      RESTIC_PASSWORD: ${GATEPASS_BACKUP_PASSWORD:?}
+      AWS_ACCESS_KEY_ID: ${GATEPASS_BACKUP_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${GATEPASS_BACKUP_SECRET_KEY:-}
+      GATEPASS_BACKUP_HOURS: ${GATEPASS_BACKUP_HOURS:-6}
+      GATEPASS_BACKUP_CLEAN_UP: ${GATEPASS_BACKUP_CLEAN_UP:-yes}
+    volumes:
+      - files:/files:ro
+      - backup-state:/state
+      - ${GATEPASS_BACKUP_FOLDER:-backup-unused}:/repository
+    networks: [data, edge]
+    healthcheck:
+      test: sh /backup.sh healthy
+      interval: 1m
+      start_period: 1h
+    depends_on:
+      logins: { condition: service_completed_successfully }
+
+  # These run if GATEPASS_ALERTS_TO is set. Only this server can open them.
+  prometheus:
+    <<: *ours
+    profiles: [monitoring]
+    image: prom/prometheus:v3.9.1
+    command:
+      [
+        --config.file=/etc/prometheus/prometheus.yaml,
+        --storage.tsdb.path=/prometheus,
+        --storage.tsdb.retention.time=60d,
+        --storage.tsdb.retention.size=5GB,
+      ]
+    volumes:
+      - ../monitoring/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
+      - ../monitoring/alerts.yaml:/etc/prometheus/alerts.yaml:ro
+      - measurements:/prometheus
+    networks: [data, edge]
+
+  alertmanager:
+    <<: *ours
+    profiles: [monitoring]
+    image: prom/alertmanager:v0.31.1
+    entrypoint: [/bin/sh, /alertmanager.sh]
+    environment:
+      GATEPASS_SMTP_ADDRESS:
+      GATEPASS_SMTP_USERNAME: ${GATEPASS_SMTP_USERNAME:-}
+      GATEPASS_SMTP_PASSWORD: ${GATEPASS_SMTP_PASSWORD:-}
+      GATEPASS_SMTP_FROM:
+      GATEPASS_ALERTS_TO: ${GATEPASS_ALERTS_TO:-}
+    volumes: ["../monitoring/alertmanager.sh:/alertmanager.sh:ro"]
+    networks: [data, edge]
+
+  # Disk, memory and processor of the server itself.
+  server:
+    <<: *ours
+    profiles: [monitoring]
+    image: prom/node-exporter:v1.10.2
+    command:
+      [
+        --path.rootfs=/host,
+        --collector.disable-defaults,
+        --collector.cpu,
+        --collector.filesystem,
+        --collector.loadavg,
+        --collector.meminfo,
+        --collector.timex,
+      ]
+    pid: host
+    volumes: ["/:/host:ro"]
+    networks: [data]
+
+  grafana:
+    <<: *ours
+    profiles: [monitoring]
+    image: grafana/grafana:12.3.3
+    ports: ["127.0.0.1:3030:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GATEPASS_GRAFANA_PASSWORD:?}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/gatepass.json
+    volumes:
+      - ../monitoring/grafana/datasource.yaml:/etc/grafana/provisioning/datasources/gatepass.yaml:ro
+      - ../monitoring/grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/gatepass.yaml:ro
+      - ../monitoring/grafana/gatepass.json:/etc/grafana/dashboards/gatepass.json:ro
+      - dashboards:/var/lib/grafana
+    networks: [data, edge]
+
 networks:
   # Without a way out.
   data:
@@ -202,3 +304,7 @@ volumes:
   files:
   signatures:
   certificates:
+  backup-state:
+  backup-unused:
+  measurements:
+  dashboards:

@@ -10,3 +10,10 @@ WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = login)
 ALTER ROLE gatepass_api PASSWORD :'api';
 ALTER ROLE gatepass_jobs PASSWORD :'jobs';
 ALTER ROLE gatepass_ops PASSWORD :'ops';
+
+-- Reads everything for backups, and can change nothing.
+\getenv backup GATEPASS_BACKUP_DATABASE_PASSWORD
+SELECT 'CREATE ROLE gatepass_backup LOGIN BYPASSRLS IN ROLE pg_read_all_data'
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gatepass_backup')
+\gexec
+ALTER ROLE gatepass_backup PASSWORD :'backup';

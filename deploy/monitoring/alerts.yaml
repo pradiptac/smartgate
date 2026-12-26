@@ -1,0 +1,189 @@
+# What somebody should hear about. docs/operations/monitoring.md says what to do for each.
+# "page": look now, day or night. "ticket": look on the next working day.
+groups:
+  - name: programs
+    rules:
+      - alert: ProgramDown
+        expr: up == 0
+        for: 3m
+        labels: { severity: page }
+        annotations: { summary: "{{ $labels.job }} does not answer" }
+      - alert: RequestsFail
+        expr: |
+          sum(rate(gatepass_http_request_duration_seconds_count{status=~"5.."}[5m]))
+            / sum(rate(gatepass_http_request_duration_seconds_count[5m])) > 0.02
+          and sum(increase(gatepass_http_request_duration_seconds_count{status=~"5.."}[5m])) > 5
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          { summary: "{{ $value | humanizePercentage }} of requests fail with an error of ours" }
+      - alert: RequestsSlow
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(gatepass_http_request_duration_seconds_bucket{route!~".*(export|import|document|print|badge).*"}[10m]))) > 1
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          { summary: "One request in twenty takes longer than {{ $value | humanizeDuration }}" }
+      - alert: DatabaseConnectionsUsedUp
+        expr: gatepass_db_connections_in_use / gatepass_db_connections_max > 0.9
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: "{{ $labels.job }} has hardly any free database connections" }
+      - alert: RateLimiterAlone
+        expr: increase(gatepass_rate_limiter_failures_total[10m]) > 3
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          { summary: "Redis does not answer, so every API process counts attempts for itself" }
+
+      - alert: AppsFail
+        expr: sum by (app) (increase(gatepass_app_failures_total[1h])) > 20
+        labels: { severity: ticket }
+        annotations:
+          {
+            summary: "The app {{ $labels.app }} reported {{ $value | humanize }} failures in one hour",
+          }
+
+  - name: gates
+    rules:
+      - alert: GateSlow
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(gatepass_http_request_duration_seconds_bucket{route=~"/api/v1/gate/(scan/validate|entry/authorize|exit/authorize)"}[10m]))) > 0.5
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          {
+            summary: "Queues at gates: one scan in twenty takes longer than {{ $value | humanizeDuration }}",
+          }
+      - alert: UnknownCodesAtGates
+        expr: sum(increase(gatepass_gate_decisions_total{code="PASS_UNKNOWN"}[15m])) > 15
+        labels: { severity: ticket }
+        annotations:
+          {
+            summary: "{{ $value | humanize }} codes in 15 minutes that are no pass of ours. Somebody may be trying codes",
+          }
+      - alert: ManyRefusedAtGates
+        expr: |
+          sum(increase(gatepass_gate_decisions_total{code!~"PASS_VALID|ALREADY_RECORDED"}[30m]))
+            / sum(increase(gatepass_gate_decisions_total[30m])) > 0.4
+          and sum(increase(gatepass_gate_decisions_total[30m])) > 30
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          {
+            summary: "{{ $value | humanizePercentage }} of scans are refused. A setting may be wrong, or somebody uses old passes",
+          }
+      - alert: ManyExceptionsAtGates
+        expr: sum(increase(gatepass_gate_decisions_total{step="exception",code="PASS_VALID"}[1h])) > 20
+        labels: { severity: ticket }
+        annotations:
+          { summary: "{{ $value | humanize }} people went through without a scan in one hour" }
+
+  - name: attacks
+    rules:
+      - alert: PasswordGuessing
+        expr: |
+          sum(increase(gatepass_http_request_duration_seconds_count{route=~"/api/v1/auth/(login|mfa/verify)",status=~"401|422|429"}[10m])) > 100
+        labels: { severity: page }
+        annotations: { summary: "{{ $value | humanize }} failed sign-ins in 10 minutes" }
+      - alert: ManyLimitedRequests
+        expr: sum by (rule) (increase(gatepass_rate_limited_total[10m])) > 200
+        labels: { severity: ticket }
+        annotations:
+          {
+            summary: "The limit {{ $labels.rule }} refused {{ $value | humanize }} requests in 10 minutes",
+          }
+
+  - name: background
+    rules:
+      - alert: AlertsToPeopleWait
+        expr: gatepass_outbox_oldest_due_seconds{event_type=~"emergency.*"} > 30
+        for: 30s
+        labels: { severity: page }
+        annotations: { summary: "Emergency messages are not going out" }
+      - alert: WorkWaits
+        expr: max(gatepass_outbox_oldest_due_seconds{event_type!~"data_export.*"}) > 300
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          {
+            summary: "Background work waits for {{ $value | humanizeDuration }}: messages are late",
+          }
+      - alert: WorkGivenUp
+        expr: sum by (event_type) (increase(gatepass_outbox_event_duration_seconds_count{result="dead"}[1h])) > 0
+        labels: { severity: ticket }
+        annotations: { summary: "The worker gave up on {{ $labels.event_type }}. The log says why" }
+      - alert: MessagesFail
+        expr: |
+          sum by (channel) (rate(gatepass_messages_total{result="failed"}[15m]))
+            / sum by (channel) (rate(gatepass_messages_total[15m])) > 0.25
+          and sum by (channel) (increase(gatepass_messages_total{result="failed"}[15m])) > 5
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          { summary: "{{ $value | humanizePercentage }} of messages by {{ $labels.channel }} fail" }
+      - alert: ScannerDown
+        expr: increase(gatepass_malware_scans_total{result="error"}[15m]) > 2
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          { summary: "Files are not checked for malware, so reception cannot review documents" }
+      - alert: MalwareFound
+        expr: increase(gatepass_malware_scans_total{result="infected"}[1h]) > 0
+        labels: { severity: ticket }
+        annotations: { summary: "Somebody uploaded an infected file. It was refused" }
+      - alert: StorageFails
+        expr: sum(increase(gatepass_storage_operations_total{result="error"}[10m])) > 3
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          { summary: "The file storage does not work: documents and photographs are affected" }
+      - alert: OldRecordsKept
+        expr: gatepass_retention_overdue_tenants > 0
+        for: 3h
+        labels: { severity: ticket }
+        annotations:
+          {
+            summary: "Old visitor records of {{ $value }} organizations were not deleted for more than a day",
+          }
+
+  - name: backups
+    rules:
+      - alert: BackupOld
+        expr: time() - gatepass_backup_last_success_timestamp_seconds > 13 * 3600
+        labels: { severity: page }
+        annotations: { summary: "The last backup is {{ $value | humanizeDuration }} old" }
+      - alert: BackupMissing
+        expr: absent(gatepass_backup_last_success_timestamp_seconds)
+        for: 2h
+        labels: { severity: page }
+        annotations: { summary: "There is no backup, or nobody can tell" }
+      - alert: BackupUnchecked
+        expr: time() - gatepass_backup_last_check_timestamp_seconds > 9 * 86400
+        labels: { severity: ticket }
+        annotations:
+          { summary: "Nobody has read a backup back for {{ $value | humanizeDuration }}" }
+
+  - name: server
+    rules:
+      - alert: DiskNearlyFull
+        expr: node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} < 0.15
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          {
+            summary: "Only {{ $value | humanizePercentage }} of the disk is free. The database stops when it is full",
+          }
+      - alert: MemoryNearlyFull
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.07
+        for: 10m
+        labels: { severity: ticket }
+        annotations: { summary: "Only {{ $value | humanizePercentage }} of the memory is free" }
+      - alert: ClockWrong
+        expr: abs(node_timex_offset_seconds) > 0.5 or node_timex_sync_status == 0
+        for: 1h
+        labels: { severity: ticket }
+        annotations:
+          {
+            summary: "The clock of the server is not in step. Passes and sign-in codes depend on it",
+          }

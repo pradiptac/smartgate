@@ -11,7 +11,10 @@ folder=$(mktemp -d)
 port=8443
 sed -e 's/visits\.example\.com/visits.localhost/' -e 's/^GATEPASS_TLS=.*/GATEPASS_TLS=internal/' \
   -e 's/^GATEPASS_ADMIN_NAME=/&Meera Rao/' -e 's/^GATEPASS_ADMIN_EMAIL=/&meera@example.com/' \
+  -e 's/^GATEPASS_BACKUP_TO=/&\/repository/' -e "s|^GATEPASS_BACKUP_FOLDER=|&$folder/elsewhere|" \
+  -e 's/^GATEPASS_ALERTS_TO=/&oncall@example.com/' \
   "$here/settings.env.example" > "$folder/settings.env"
+mkdir "$folder/elsewhere"
 printf 'GATEPASS_HTTP_PORT=8880\nGATEPASS_HTTPS_PORT=%s\n' $port >> "$folder/settings.env"
 
 "$here/install.sh" "$folder"
@@ -21,7 +24,8 @@ before=$(sha256sum "$folder/secrets.env")
 [ -s "$(ls "$folder"/before-update/*.dump)" ] || { echo "The update saved no database." >&2; exit 1; }
 [ "$(stat -c %a "$folder/secrets.env")" = 600 ] || { echo "Others can read the secrets." >&2; exit 1; }
 
-docker cp gatepass-dedicated-proxy-1:/data/caddy/pki/authorities/local/root.crt "$folder/ca.crt"
+authority() { docker cp -q gatepass-dedicated-proxy-1:/data/caddy/pki/authorities/local/root.crt "$folder/ca.crt"; }
+authority
 get() {
   host=$1.visits.localhost
   [ "$1" = visitor ] && host=visits.localhost
@@ -29,6 +33,10 @@ get() {
   path=$1
   shift
   curl -sS --max-time 20 --cacert "$folder/ca.crt" --resolve "$host:$port:127.0.0.1" "$@" "https://$host:$port$path"
+}
+# Speaks to the storage with the key that the programs use.
+signed() {
+  get files "$@" --aws-sigv4 aws:amz:us-east-1:s3 --user "gatepass:$(sed -n 's/^GATEPASS_STORAGE_SECRET_KEY=//p' "$folder/secrets.env")"
 }
 sql() { docker exec gatepass-dedicated-postgres-1 psql -U postgres -d gatepass -Atc "$1"; }
 expect() { [ "$2" = "$3" ] || { echo "$1: got \"$2\", expected \"$3\"" >&2; exit 1; }; }
@@ -67,4 +75,39 @@ until [ "$(docker inspect -f '{{.State.Health.Status}}' gatepass-dedicated-scann
   [ $tries -lt 100 ] || { echo "The scanner does not start." >&2; exit 1; }
   sleep 3
 done
+
+# Everything is watched, and nothing raises an alarm.
+prometheus() { docker exec gatepass-dedicated-prometheus-1 wget -qO - "http://127.0.0.1:9090/api/v1/$1"; }
+tries=0
+until [ "$(prometheus 'query?query=sum(up)' | grep -o '"[0-9]*"\]' | tr -dc 0-9)" = 4 ]; do
+  tries=$((tries + 1))
+  [ $tries -lt 40 ] || { echo "Not all programs are measured:" >&2; prometheus targets >&2; exit 1; }
+  sleep 3
+done
+expect "alarms" "$(prometheus alerts | grep -o '"state":"firing"' | wc -l | tr -d ' ')" 0
+prometheus alertmanagers | grep -q '"activeAlertmanagers":\[{"url"' || { echo "Nobody would hear of an alarm." >&2; exit 1; }
+docker exec gatepass-dedicated-alertmanager-1 wget -qO - http://127.0.0.1:9093/-/ready
+curl -sSf --retry 20 --retry-all-errors --retry-delay 2 -u "admin:$(sed -n 's/^GATEPASS_GRAFANA_PASSWORD=//p' "$folder/secrets.env")" http://127.0.0.1:3030/api/dashboards/uid/gatepass \
+  | grep -q '"title":"GatePass"' || { echo "There is no dashboard." >&2; exit 1; }
+
+echo "Losing the server, and putting the backup back on a new one"
+backup() { docker exec gatepass-dedicated-backup-1 sh /backup.sh "$@"; }
+echo "a passport" > "$folder/file"
+signed /gatepass/tenant/probe.pdf -T "$folder/file" -H 'Content-Type: application/pdf'
+backup once
+backup check
+if grep -rq "a passport" "$folder/elsewhere"; then echo "The backup can be read by anybody." >&2; exit 1; fi
+sql "UPDATE tenants SET name = 'After the backup'"
+docker exec gatepass-dedicated-backup-1 wget -qO - http://127.0.0.1:9101/metrics | grep -q '^gatepass_backup_last_check_timestamp_seconds [0-9]' \
+  || { echo "The backup says nothing about itself." >&2; exit 1; }
+people=$(sql "SELECT string_agg(id::text, ' ') FROM users")
+docker compose -p gatepass-dedicated --profile backup --profile monitoring down -v 2> /dev/null
+"$here/restore.sh" --yes "$folder"
+authority
+expect "organization after the restore" "$(sql "SELECT name FROM tenants")" "Example Industries"
+expect "people after the restore" "$(sql "SELECT string_agg(id::text, ' ') FROM users")" "$people"
+expect "file after the restore" "$(signed /gatepass/tenant/probe.pdf -w ' %{content_type}')" "a passport
+ application/pdf"
+get visitor /api/v1/public/example/config | grep -q '"Example Industries"' || { echo "The booking page does not work after the restore." >&2; exit 1; }
+backup once
 echo "The installation works."

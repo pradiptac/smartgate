@@ -7,25 +7,19 @@ umask 077
 
 folder=${1:?Usage: install.sh FOLDER}
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-settings=$folder/settings.env
-secrets=$folder/secrets.env
+# shellcheck source=deploy/dedicated/lib.sh
+. "$here/lib.sh"
 [ -f "$settings" ] || { echo "$settings is missing. Copy settings.env.example and fill it in." >&2; exit 1; }
 chmod 600 "$settings" # It has the password of the mail server.
 
-compose() {
-  docker compose -f "$here/compose.yaml" ${GATEPASS_COMPOSE_EXTRA:+-f "$GATEPASS_COMPOSE_EXTRA"} \
-    --env-file "$settings" --env-file "$secrets" "$@"
-}
-has() { [ -n "$(docker volume ls -q -f "name=^gatepass-dedicated_$1\$")" ]; }
-
+password() { openssl rand -hex 24; }
+key() { openssl rand -base64 32; }
 if [ ! -f "$secrets" ]; then
   # New keys could not open what the old ones closed.
   if has postgres; then
     echo "This server has data, but $secrets is missing. Put back the copy that you kept." >&2
     exit 1
   fi
-  password() { openssl rand -hex 24; }
-  key() { openssl rand -base64 32; }
   # Written as a whole or not at all.
   cat > "$secrets.new" <<END
 # Made by install.sh. Keep a copy apart from the backups: without it they cannot be read.
@@ -41,6 +35,14 @@ END
   mv "$secrets.new" "$secrets"
   echo "Made new secrets in $secrets. Keep a copy somewhere else."
 fi
+# Later versions need more than the first one made.
+for name in GATEPASS_BACKUP_DATABASE_PASSWORD GATEPASS_BACKUP_PASSWORD GATEPASS_GRAFANA_PASSWORD; do
+  [ -z "$(secret $name)" ] || continue
+  echo "$name=$(password)" >> "$secrets"
+  echo "Added $name to $secrets. Renew the copy that you keep."
+done
+[ -n "$(setting GATEPASS_BACKUP_TO)" ] || echo "WARNING: GATEPASS_BACKUP_TO is empty, so there are no backups. If this server breaks, everything is lost." >&2
+[ -n "$(setting GATEPASS_ALERTS_TO)" ] || echo "WARNING: GATEPASS_ALERTS_TO is empty, so nobody hears when something breaks." >&2
 
 compose --profile setup config -q # Says which setting is missing.
 echo "Building the programs"
