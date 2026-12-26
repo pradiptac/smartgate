@@ -20,6 +20,7 @@ export const subjects: Record<string, string> = {
   department: "Departments",
   visitor_category: "Types of visit",
   message: "Messages",
+  report: "Reports",
   tenant: "Settings and the organization",
 };
 
@@ -35,6 +36,7 @@ const sentences: Record<string, string> = {
   "emergency.alert_sent": "sent an emergency alert",
   "emergency.register_opened": "opened the emergency register",
   "gate.pass_shown": "scanned a pass",
+  "report.exported": "took out a report as a file",
   "settings.booking_policy_updated": "changed the booking rules",
   "message.retried": "had a message sent again",
   "settings.message_wording_updated": "changed what a message says",

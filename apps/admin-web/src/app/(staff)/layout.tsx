@@ -21,6 +21,7 @@ const pages: Destination[] = [
     group: "Visits",
   },
   { href: "/passes", label: "Passes", permission: "pass.template.manage", group: "Visits" },
+  { href: "/reports", label: "Reports", permission: "report.read", group: "Visits" },
   {
     href: "/restrictions",
     label: "Restrictions",

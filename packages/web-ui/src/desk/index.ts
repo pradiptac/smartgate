@@ -7,6 +7,7 @@ export { GateDevices } from "./gate-devices";
 export { day } from "./labels";
 export { Notifications } from "./notifications";
 export { Passes } from "./passes";
+export { Reports } from "./reports";
 export { StartVisit } from "./start-visit";
 export { useStations } from "./stations";
 export { Today } from "./today";

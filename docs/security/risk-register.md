@@ -29,3 +29,4 @@ belongs to a later phase and the risk is not yet mitigated.
 | R22 | An old app version with a known fault stays in use | M | High | None yet. The server checks everything again, so an old app gains no access | Open, Phase 9 |
 | R23 | Somebody relies on emergency alerts alone, and a network or provider fails | H | Medium | Separate loops for alerts, several channels, failures visible in the log. The form says what an alert does not do | Phase 8. Residual: sirens, drills and the printed register stay necessary |
 | R24 | A false or mistaken emergency alert | M | Low | Own permission, audit entry with name, and an all-clear message | Phase 8 |
+| R25 | Somebody takes out the visitor register in bulk | H | Medium | Own permission, limits on days, rows and files, no contacts in reports, audit entry | Phase 8. Residual: a person with the permission can combine files |

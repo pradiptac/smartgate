@@ -42,6 +42,7 @@ the [risk register](risk-register.md).
 | Guard | Try codes until one works | 300 scans in 5 minutes for each person, 256-bit tokens, every refusal recorded | `gate_test.go` |
 | Finder of a pass | Learn about the visitor | No contacts, photograph or document. After the visit, no name either | `pass_test.go` |
 | Visitor without an identity check | Get a visitor card | Printing is refused until reception has checked the document | `pass_test.go` |
+| Visitor | Enter a name that a spreadsheet runs as a formula | An apostrophe in CSV, text cells in Excel | `report/file_test.go` |
 | Administrator | Turn a message with a code into a trap | Texts with codes and password links cannot be changed | `message_test.go` |
 | Holder of a database copy | Use tokens or codes from it | Hashes only; pending messages are encrypted | `auth_test.go`, `visitor_test.go` |
 

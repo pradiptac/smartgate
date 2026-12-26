@@ -28,6 +28,9 @@ import { VisitsOf } from "./visits";
 
 type Window = "details" | "photo" | Schemas["ContactType"];
 
+const dayAgo = (days: number) =>
+  new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+
 /** Everything reception knows about one visitor. */
 export function Visitor({ id }: { id: string }) {
   const { session } = useSession();
@@ -103,6 +106,14 @@ export function Visitor({ id }: { id: string }) {
                   <Button look="quiet" onClick={() => setOpen("details")}>
                     Edit details
                   </Button>
+                )}
+                {can("report.read") && (
+                  <Link
+                    href={`/reports?report=visits&visitor_id=${id}&from=${dayAgo(91)}`}
+                    className={buttonLook("quiet")}
+                  >
+                    Last three months
+                  </Link>
                 )}
               </div>
             </div>

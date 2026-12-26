@@ -203,6 +203,18 @@ Notifications (Prompt 13):
 - [x] Emergency alerts and the all-clear, from the browser and the security app
 - [x] Notifications in the browser for employees, reception and administrators
 
+Reports and emergency register (Prompt 14):
+
+- [x] Visitor register for a day or a period, for one visitor, employee, department, location or gate
+- [x] Inside now, late departures, visitors without a booking, documents to check
+- [x] Declined, cancelled and expired visits, and people who did not come
+- [x] Counts by employee, department, location and gate
+- [x] Everything at the gates, exceptions, refusals, and the audit log
+- [x] CSV, Excel and PDF with an own permission, limits and an audit entry
+- [x] Reports show only the places that a role covers
+- [x] Emergency register with photo, host, entry time, gate, purpose, late departures and its age
+- [x] What to do when GatePass is down: [emergency.md](../operations/emergency.md)
+
 ## Later phases
 
 - [ ] Phase 9: hardening and deployment. Write `docs/operations/backup-recovery.md` and

@@ -52,6 +52,8 @@ The exact lists are in `backend/internal/rbac/permissions.go`. Tenants can add r
   shows its text.
 - Sending an emergency alert needs a permission of its own, at that location. Administrators and
   security supervisors have it.
+- Reading reports and taking them out as a file are two permissions. By default only administrators
+  have the second. Every file is in the audit log ([ADR-0014](../decisions/ADR-0014-reports.md)).
 - The log of messages shows neither recipients nor texts.
 - An employee sees which of their own visitors are inside.
 - Every change is in the audit log with who, what, before and after.

@@ -115,6 +115,9 @@ export function EmergencyRegister() {
                           <td className="px-4 py-3 tabular-nums">
                             {cameAt(person)}
                             <p className="text-sm text-muted">{person.gate_name}</p>
+                            {person.overdue && (
+                              <p className="text-sm font-semibold">Should have left</p>
+                            )}
                           </td>
                           <td className="px-4 py-3">{person.purpose}</td>
                           <td className="hidden px-4 py-3 print:table-cell">

@@ -67,6 +67,8 @@ export default function Emergency() {
                         person.organization,
                         `Visits ${[person.meeting_person, person.department].filter(Boolean).join(", ")}`,
                         `In since ${cameAt(person)}, ${person.gate_name}`,
+                        person.purpose,
+                        person.overdue && "Should have left",
                       ]
                         .filter(Boolean)
                         .join("\n")}
