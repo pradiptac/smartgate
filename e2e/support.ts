@@ -310,15 +310,19 @@ export async function giveCamera(
       canvas.width = 1280;
       canvas.height = 720;
       const paint = canvas.getContext("2d")!;
+      const code = document.createElement("canvas");
+      if (seen) {
+        [code.width, code.height] = [seen.width, seen.height];
+        const picture = new ImageData(Uint8ClampedArray.from(seen.data), seen.width, seen.height);
+        code.getContext("2d")!.putImageData(picture, 0, 0);
+      }
       let shade = 200;
       setInterval(() => {
         // A camera sends new pictures only when something moves.
         paint.fillStyle = `rgb(200 200 ${(shade = shade === 200 ? 204 : 200)})`;
         paint.fillRect(0, 0, 1280, 720);
-        if (!seen) return;
-        const { width, height, data } = seen;
-        const picture = new ImageData(Uint8ClampedArray.from(data), width, height);
-        paint.putImageData(picture, (1280 - width) / 2, (720 - height) / 2);
+        // As small as on a phone at arm's length.
+        if (seen) paint.drawImage(code, 540, 260, 200, 200);
       }, 100);
       return Promise.resolve(canvas.captureStream(10));
     };
