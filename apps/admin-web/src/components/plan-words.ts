@@ -50,8 +50,9 @@ export function usage({ key, used, included, firm }: Limit) {
   };
 }
 
+/** The last day before a moment, which is often midnight. */
 const day = (at: string) =>
-  new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(new Date(at));
+  new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(Date.parse(at) - 1);
 
 /** How the subscription stands, and what that means. */
 export function standing({ state, plan, ends_at: ends, grace_until: grace }: Subscription) {

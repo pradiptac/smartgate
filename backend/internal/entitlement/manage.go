@@ -230,7 +230,7 @@ func WriteUsage(ctx context.Context, d *database.DB, out io.Writer, now time.Tim
 	}); err != nil {
 		return fmt.Errorf("list tenants: %w", err)
 	}
-	header := []string{"organization", "plan", "state", "ends"}
+	header := []string{"organization", "plan", "state", "last_day"}
 	for _, key := range limits {
 		header = append(header, string(key))
 	}
@@ -247,7 +247,7 @@ func WriteUsage(ctx context.Context, d *database.DB, out io.Writer, now time.Tim
 		}
 		line := []string{t.Slug, "-", string(o.State), "-"}
 		if o.Plan != nil {
-			line[1], line[3] = *o.Plan, o.EndsAt.Format(time.DateOnly)
+			line[1], line[3] = *o.Plan, o.EndsAt.Add(-time.Second).Format(time.DateOnly)
 		}
 		for _, l := range o.Limits {
 			used, included := strconv.FormatInt(l.Used, 10), ""

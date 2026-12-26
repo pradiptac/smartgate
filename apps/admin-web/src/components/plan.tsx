@@ -65,8 +65,12 @@ function Overview({ plan }: { plan: Schemas["Subscription"] }) {
                       <span className="mt-2 block text-sm text-muted">{line.note}</span>
                     )}
                   </th>
-                  <td className="py-3 pr-4 text-right tabular-nums">{line.used}</td>
-                  <td className="py-3 text-right tabular-nums">{line.included}</td>
+                  <td className="py-3 pr-4 text-right whitespace-nowrap tabular-nums">
+                    {line.used}
+                  </td>
+                  <td className="py-3 text-right whitespace-nowrap tabular-nums">
+                    {line.included}
+                  </td>
                 </tr>
               );
             })}
