@@ -647,6 +647,45 @@ func TestToday(t *testing.T) {
 	c.Do(t, http.MethodGet, "/reception/dashboard?location_id=x", nil, c.front).Want(422, "INVALID_REQUEST")
 }
 
+// The numbers of a moment say nothing about how busy a place is, so 4 weeks are compared.
+func TestComparison(t *testing.T) {
+	t.Parallel()
+	c := newCheckpoint(t)
+	read := func(where string) string {
+		t.Helper()
+		type number struct{ Recent, Before *int }
+		var n struct{ Expected, Requests, Entries number }
+		c.Do(t, http.MethodGet, "/reception/dashboard/comparison"+where, nil, c.front).Want(200, "").Decode(&n)
+		show := func(n number) string {
+			if n.Before == nil {
+				return fmt.Sprintf("%d", *n.Recent)
+			}
+			return fmt.Sprintf("%d after %d", *n.Recent, *n.Before)
+		}
+		return "expected " + show(n.Expected) + ", requests " + show(n.Requests) + ", entries " + show(n.Entries)
+	}
+	const week = 7 * 24 * time.Hour
+	_, token := c.expected(t)
+	c.through(t, "entry", token).Want(200, "")
+	c.through(t, "exit", token).Want(200, "")
+	_, err := c.Owner.Exec(t.Context(), `UPDATE locations SET created_at = $1`, c.Clock.Now().Add(-week))
+	testkit.Must(t, err)
+	expect(t, "a new place", read(""), "expected 1, requests 1, entries 1")
+	c.Clock.Advance(5 * week)
+	c.expected(t) // Approved, but nobody comes.
+	expect(t, "still new", read(""), "expected 1, requests 1, entries 0")
+	c.Clock.Advance(2 * week)
+	expect(t, "eight weeks", read("?location_id="+c.acme.LocationID.String()), "expected 1 after 1, requests 1 after 1, entries 0 after 1")
+	expect(t, "another place", read("?location_id="+uuid.NewString()), "expected 0, requests 0, entries 0")
+	c.Clock.Advance(2 * week)
+	expect(t, "later", read(""), "expected 0 after 1, requests 0 after 1, entries 0 after 0")
+	_, err = c.Owner.Exec(t.Context(), `UPDATE visitor_bookings SET source = 'invitation'`)
+	testkit.Must(t, err)
+	expect(t, "nobody has to answer an invitation", read(""), "expected 0 after 1, requests 0 after 0, entries 0 after 0")
+	c.Do(t, http.MethodGet, "/reception/dashboard/comparison", nil, c.asHost).Want(403, "FORBIDDEN")
+	c.Do(t, http.MethodGet, "/reception/dashboard/comparison?location_id=x", nil, c.front).Want(422, "INVALID_REQUEST")
+}
+
 func TestGatesOfAnotherTenant(t *testing.T) {
 	t.Parallel()
 	c := newCheckpoint(t)

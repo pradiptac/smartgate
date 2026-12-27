@@ -94,6 +94,7 @@ func TestEndpointsRequireTheirPermission(t *testing.T) {
 		{http.MethodGet, "/gate/emergency-register", nil},
 		{http.MethodGet, "/gate/events", nil},
 		{http.MethodGet, "/reception/dashboard", nil},
+		{http.MethodGet, "/reception/dashboard/comparison", nil},
 		{http.MethodGet, "/admin/restrictions", nil},
 		{http.MethodPost, "/admin/restrictions", object{"visitor_id": id, "type": "blocked", "reason": "x"}},
 		{http.MethodPost, "/admin/restrictions/" + id + "/lift", nil},

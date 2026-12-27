@@ -21,6 +21,7 @@ test:
 | Confirm an exit, twice a second at each gate | 40 | 80 | 9 ms | 14 ms | 300 ms |
 | Confirm an exit, without a pause | 40 | 496 | 76 ms | 114 ms | None |
 | List today's bookings at reception | 10 | 128 | 74 ms | 91 ms | 500 ms |
+| Compare the last weeks on the first page | 10 | 77 | 129 ms | 167 ms | 500 ms |
 | See a report of 90 days | 4 | 6 | 660 ms | 677 ms | 3 s |
 | Download 25 days as Excel | 2 | 5 | 356 ms | 413 ms | 10 s |
 

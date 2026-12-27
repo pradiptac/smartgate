@@ -252,6 +252,7 @@ Left out on purpose:
   ([ADR-0018](../decisions/ADR-0018-look-of-the-web-apps.md))
 - [x] The theme that the product owner chose: warm page, pastel tiles, tabs along the top
   ([ADR-0020](../decisions/ADR-0020-pastel-look.md))
+- [x] The first page compares the last 4 weeks with the 4 weeks before
 - [x] Sign-in with a company account from Microsoft or Google
   ([ADR-0019](../decisions/ADR-0019-company-accounts.md))
 - [ ] The same tried with a real directory. Needs a registration at Microsoft or Google (product owner)

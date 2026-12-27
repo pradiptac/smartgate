@@ -44,7 +44,8 @@ real phone.
 
 ## Reception
 
-- **Today**: who is expected, who waits for an answer and who is inside.
+- **Today**: who is expected, who waits for an answer and who is inside. Each number also shows the last 4 weeks and how much
+  that is more or less than in the 4 weeks before.
 - **Register visitor**: with a photo, and a hint when the person may be registered already.
 - **Visitors**: search, change, confirm contacts, and see documents and earlier visits.
 - **Visits**: search by name, contact or pass number, book for somebody at the desk, move and cancel.
@@ -68,7 +69,7 @@ real phone.
 
 ## Administrators
 
-**Dashboard** leads to what needs an answer. The other pages:
+**Dashboard** shows the same numbers as **Today** at reception, and leads to what needs an answer. The other pages:
 
 | Page                                                              | What it is for                                                                                                                                                |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

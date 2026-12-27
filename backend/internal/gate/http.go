@@ -34,6 +34,7 @@ func (s *Service) Routes(r chi.Router) {
 	r.Method(http.MethodGet, "/gate/events", httpx.Handler(s.events))
 	r.Method(http.MethodGet, "/employee/visitors/inside", httpx.Handler(s.ownInside))
 	r.Method(http.MethodGet, "/reception/dashboard", httpx.Handler(s.dashboard))
+	r.Method(http.MethodGet, "/reception/dashboard/comparison", httpx.Handler(s.comparison))
 }
 
 type stationView struct {
@@ -444,6 +445,46 @@ func (s *Service) events(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	httpx.WriteJSON(w, http.StatusOK, page)
+	return nil
+}
+
+// compared is a number of the last 4 weeks, and that of the 4 weeks before if GatePass was in use then.
+type compared struct {
+	Recent int64  `json:"recent"`
+	Before *int64 `json:"before"`
+}
+
+func (s *Service) comparison(w http.ResponseWriter, r *http.Request) error {
+	const period = 4 * 7 * 24 * time.Hour
+	p := rbac.FromContext(r.Context())
+	if !p.Grants.CanSomewhere(rbac.BookingRead) {
+		return apperr.Forbidden
+	}
+	location, err := idFilter(r, "location_id")
+	if err != nil {
+		return err
+	}
+	where, now := p.Grants.Reach(rbac.BookingRead), s.Now()
+	var row db.CompareWeeksRow
+	err = s.DB.InTenant(r.Context(), p.TenantID, func(q *db.Queries) (err error) {
+		row, err = q.CompareWeeks(r.Context(), db.CompareWeeksParams{
+			TenantID: p.TenantID, Everywhere: where.Everywhere, InLocations: where.Locations, InCompanies: where.Companies, LocationID: location,
+			Since: now.Add(-2 * period), Middle: now.Add(-period), Now: now,
+		})
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("compare weeks: %w", err)
+	}
+	with := func(recent, before int64) compared {
+		if !row.Comparable {
+			return compared{Recent: recent}
+		}
+		return compared{Recent: recent, Before: &before}
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]compared{
+		"expected": with(row.Expected, row.ExpectedBefore), "requests": with(row.Requests, row.RequestsBefore), "entries": with(row.Entries, row.EntriesBefore),
+	})
 	return nil
 }
 

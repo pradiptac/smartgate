@@ -1878,6 +1878,22 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Today' }
         default: { $ref: '#/components/responses/Error' }
+  /reception/dashboard/comparison:
+    get:
+      tags: [reception]
+      operationId: compareWeeks
+      summary: The last 4 weeks and the 4 weeks before, at the caller's locations (booking.read)
+      description: |
+        Both periods end at the present time of day and have the same days of the week.
+      parameters:
+        - { name: location_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Numbers
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Comparison' }
+        default: { $ref: '#/components/responses/Error' }
   /reception/bookings:
     get:
       tags: [reception]
@@ -4345,6 +4361,21 @@ components:
         unanswered: { type: integer, format: int64, description: Requests that wait for the meeting person }
         inside: { type: integer, format: int64 }
         overdue: { type: integer, format: int64, description: People inside after the time of their pass }
+    Comparison:
+      type: object
+      additionalProperties: false
+      required: [expected, requests, entries]
+      properties:
+        expected: { allOf: [{ $ref: '#/components/schemas/Compared' }], description: 'People on approved visits, whether they came or not' }
+        requests: { allOf: [{ $ref: '#/components/schemas/Compared' }], description: Visits that the meeting person had to answer }
+        entries: { allOf: [{ $ref: '#/components/schemas/Compared' }], description: People who came in }
+    Compared:
+      type: object
+      additionalProperties: false
+      required: [recent, before]
+      properties:
+        recent: { type: integer, format: int64, description: In the last 4 weeks }
+        before: { type: integer, format: int64, nullable: true, description: In the 4 weeks before. Null if none of the places is that old }
     RestrictionType: { type: string, enum: [blocked, watch], description: 'blocked keeps somebody out, watch asks the gate to call a supervisor' }
     Restriction:
       type: object
