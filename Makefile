@@ -41,9 +41,9 @@ tools: ## Install the Go tools that lint and generate need
 	go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.32.0
 	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
 
-generate: ## Regenerate code from the SQL and the API contract
+generate: ## Regenerate code and API.md from the SQL and the API contract
 	cd backend && sqlc generate
 	pnpm generate
 
 check-generated: generate ## Fail if generated code is out of date
-	git diff --exit-code -- backend/internal/database/db packages/api-client/src/schema.ts
+	git diff --exit-code -- backend/internal/database/db packages/api-client/src/schema.ts API.md
