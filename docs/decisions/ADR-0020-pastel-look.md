@@ -24,8 +24,12 @@ arrangement into our own parts. Nothing of the picture itself is in the product.
   from a distance, and pastels do not say it.
 - **Outlines of fields are darker** than in the picture, and small grey text is too. Tests check the contrast of every pair of
   colours, also on the golden end of the page.
-- The numbers on tiles have no comparison with last month. GatePass does not count that, and an invented number would
-  mislead.
+- **The comparison on tiles is of 4 weeks with the 4 weeks before**, and not of the big number with last month. Who is inside
+  at this minute says nothing about a month, and calendar months differ in their weekends. A percentage appears only from 20
+  people or requests on, and nothing is compared with a time when the place was not in GatePass. It has no green or red,
+  since more visitors are neither good nor bad.
 
-Below 1024 pixels the tabs become the menu behind a button. The phone apps take over the colours. Their icons for the home
-screen are still the green ones, and the default colour of printed passes did not change, since customers choose it.
+Below 1024 pixels the tabs become the menu behind a button. The phone apps take over the colours. Their icons are
+the pass on its strap: black with a person on lilac for employees, cream with the frame of the scanner on black for guards, so
+that nobody opens the wrong one. `packages/design-tokens/scripts/app-icons.mjs` draws them. The default colour of printed passes
+did not change, since customers choose it.

@@ -114,6 +114,7 @@ test("visitors come in and go out", async ({ request, browser }, info) => {
   const now = desk.getByRole("region", { name: "Inside now" });
   await expect(now.getByText(first.name)).toBeVisible();
   await expect(now.getByText(second.name)).toBeVisible();
+  await expect(desk.getByText(/arrived in the last 4 weeks/)).toBeVisible();
   await expect(now.getByRole("button", { name: /Record exit/ })).toHaveCount(0);
   await expectAccessible(desk);
   await desk.getByRole("link", { name: "Emergency register" }).click();

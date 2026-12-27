@@ -2,7 +2,7 @@
 
 <!-- Written by `pnpm generate`. Do not change it by hand: change backend/api/openapi.yaml. -->
 
-159 operations, version 0.4.0. This page is made from the contract in
+160 operations, version 0.4.0. This page is made from the contract in
 [backend/api/openapi.yaml](backend/api/openapi.yaml), and the tests of the backend compare every answer with that contract.
 What the product does is in [FEATURES.md](FEATURES.md).
 
@@ -34,7 +34,7 @@ curl http://localhost:8080/api/v1/reception/dashboard -H 'Authorization: Bearer 
 
 - [Signing in and sessions](#signing-in-and-sessions) (14)
 - [Visitors, without an account](#visitors-without-an-account) (17)
-- [Reception, visitors and visits](#reception-visitors-and-visits) (33)
+- [Reception, visitors and visits](#reception-visitors-and-visits) (34)
 - [Organization and settings](#organization-and-settings) (31)
 - [Employees and their visits](#employees-and-their-visits) (20)
 - [Roles, accounts and company sign-in](#roles-accounts-and-company-sign-in) (16)
@@ -597,6 +597,7 @@ Answer `200`, Where the file is now: [DocumentStatus](#documentstatus)
 - [`POST /admin/restrictions/{id}/lift`](#post-adminrestrictionsidlift) Take an entry off the restriction list (visitor.restrict)
 - [`DELETE /admin/visitors/{id}`](#delete-adminvisitorsid) Delete the details of a visitor (visitor.delete)
 - [`GET /reception/dashboard`](#get-receptiondashboard) Numbers for today at the caller's locations (booking.read)
+- [`GET /reception/dashboard/comparison`](#get-receptiondashboardcomparison) The last 4 weeks and the 4 weeks before, at the caller's locations (booking.read)
 - [`GET /reception/bookings`](#get-receptionbookings) Visits at the caller's locations (booking.read)
 - [`GET /reception/bookings/{id}`](#get-receptionbookingsid) One visit (booking.read)
 - [`POST /reception/bookings/{id}/approve`](#post-receptionbookingsidapprove) Approve a visit (booking.approve.override)
@@ -914,6 +915,18 @@ People, not bookings. Today is the day at each location.
 | `location_id` | query | string (uuid) |  |  |
 
 Answer `200`, Numbers: [Today](#today)
+
+### `GET /reception/dashboard/comparison`
+
+The last 4 weeks and the 4 weeks before, at the caller's locations (booking.read).
+
+Both periods end at the present time of day and have the same days of the week.
+
+| Parameter | In | Value | Required | Meaning |
+| --- | --- | --- | --- | --- |
+| `location_id` | query | string (uuid) |  |  |
+
+Answer `200`, Numbers: [Comparison](#comparison)
 
 ### `GET /reception/bookings`
 
@@ -3699,6 +3712,21 @@ Empty for an unknown code and for a pass of another location
 | `unanswered` | integer (int64) | yes | Requests that wait for the meeting person |
 | `inside` | integer (int64) | yes |  |
 | `overdue` | integer (int64) | yes | People inside after the time of their pass |
+
+### Comparison
+
+| Field | Value | Always there | Meaning |
+| --- | --- | --- | --- |
+| `expected` | [Compared](#compared) | yes | People on approved visits, whether they came or not |
+| `requests` | [Compared](#compared) | yes | Visits that the meeting person had to answer |
+| `entries` | [Compared](#compared) | yes | People who came in |
+
+### Compared
+
+| Field | Value | Always there | Meaning |
+| --- | --- | --- | --- |
+| `recent` | integer (int64) | yes | In the last 4 weeks |
+| `before` | integer (int64) or null | yes | In the 4 weeks before. Null if none of the places is that old |
 
 ### RestrictionType
 

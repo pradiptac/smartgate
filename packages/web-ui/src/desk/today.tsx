@@ -20,6 +20,7 @@ import {
   SectionTitle,
 } from "../index";
 
+import { change } from "./compare";
 import { InsideRow, LetOut } from "./inside";
 
 /** What the desk has to know first: who comes, who waits, who is inside. `scan` says that
@@ -41,6 +42,14 @@ export function Today({ scan = false, children }: { scan?: boolean; children?: R
     queryFn: () => unwrap(session.api.GET("/reception/dashboard", { params: { query } })),
     refetchInterval: 20_000,
   });
+  // It changes slowly. Without it the numbers of today are still worth showing.
+  const weeks = useQuery({
+    queryKey: ["weeks", location],
+    enabled: can("booking.read"),
+    queryFn: () =>
+      unwrap(session.api.GET("/reception/dashboard/comparison", { params: { query } })),
+    refetchInterval: 15 * 60_000,
+  }).data;
   const inside = useQuery({
     queryKey: ["inside", location],
     enabled: can("gate.event.read"),
@@ -97,6 +106,8 @@ export function Today({ scan = false, children }: { scan?: boolean; children?: R
             value={n.expected}
             text={n.expected === 1 ? "person can still come" : "people can still come"}
             href="/visits?status=approved"
+            weeks={weeks?.expected}
+            unit={["expected", "expected"]}
             note={n.identity_open > 0 ? `${n.identity_open} without an accepted document` : ""}
           />
           <Count
@@ -108,6 +119,8 @@ export function Today({ scan = false, children }: { scan?: boolean; children?: R
               n.unanswered === 1 ? "request waits for an answer" : "requests wait for an answer"
             }
             href="/visits?status=pending_approval"
+            weeks={weeks?.requests}
+            unit={["request", "requests"]}
           />
           <Count
             icon={DoorOpen}
@@ -116,6 +129,8 @@ export function Today({ scan = false, children }: { scan?: boolean; children?: R
             value={n.inside}
             text={n.inside === 1 ? "visitor is inside" : "visitors are inside"}
             href="#inside"
+            weeks={weeks?.entries}
+            unit={["visitor arrived", "visitors arrived"]}
             note={n.overdue > 0 ? `${n.overdue} should have left` : ""}
           />
         </ul>
@@ -159,6 +174,8 @@ function Count({
   text,
   href,
   note,
+  weeks,
+  unit,
 }: {
   icon: LucideIcon;
   tile: keyof typeof tiles;
@@ -167,7 +184,11 @@ function Count({
   text: string;
   href: string;
   note?: string;
+  weeks?: { recent: number; before: number | null };
+  /** What was counted in the weeks: one, and several. */
+  unit: [one: string, several: string];
 }) {
+  const difference = weeks && change(weeks.recent, weeks.before);
   return (
     <li
       className={`group relative flex flex-col rounded-3xl p-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent sm:min-h-44 ${tiles[tile]}`}
@@ -181,7 +202,7 @@ function Count({
           <ArrowUpRight className="size-5" />
         </span>
       </div>
-      <Link href={href} className="mt-auto px-1 pt-5 outline-none after:absolute after:inset-0">
+      <Link href={href} className="px-1 pt-5 outline-none after:absolute after:inset-0">
         <span className="block text-4xl font-medium">
           <CountUp value={value} />
         </span>{" "}
@@ -189,6 +210,21 @@ function Count({
       </Link>
       {note && (
         <p className="mt-2 w-fit rounded-full bg-card px-3 py-0.5 text-sm font-medium">{note}</p>
+      )}
+      {weeks && (weeks.recent > 0 || Boolean(weeks.before)) && (
+        <div className="mt-auto pt-3">
+          <p className="border-t border-ink/15 px-1 pt-3 text-sm">
+            {difference && (
+              <span className="mr-2 inline-block rounded-full bg-card/50 px-2 font-medium tabular-nums">
+                {difference}
+              </span>
+            )}
+            {weeks.recent} {unit[weeks.recent === 1 ? 0 : 1]} in the last 4 weeks
+            {weeks.before !== null && (
+              <span className="mt-1 block">{weeks.before} in the 4 weeks before</span>
+            )}
+          </p>
+        </div>
       )}
     </li>
   );

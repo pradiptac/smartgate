@@ -130,6 +130,36 @@ SELECT (SELECT count(*) FROM today) AS expected,
         WHERE v.tenant_id = @tenant_id AND v.status = 'inside'
           AND b.scheduled_end + make_interval(mins => s.delayed_checkout_minutes) <= @now::timestamptz) AS overdue;
 
+-- name: CompareWeeks :one
+-- People and requests of the last 4 weeks, and of the 4 weeks before. Both have the same days of the week.
+WITH here AS (
+    SELECT l.id, l.created_at FROM locations l
+    WHERE l.tenant_id = @tenant_id AND (@everywhere::boolean OR l.id = ANY (@in_locations::uuid[]) OR l.company_id = ANY (@in_companies::uuid[]))
+      AND (sqlc.narg(location_id)::uuid IS NULL OR l.id = sqlc.narg(location_id)::uuid)
+), expected AS (
+    SELECT count(*) FILTER (WHERE b.scheduled_start > @middle::timestamptz) AS recent, count(*) FILTER (WHERE b.scheduled_start <= @middle::timestamptz) AS before
+    FROM visitor_bookings b JOIN here ON here.id = b.location_id
+    JOIN booking_visitors bv ON bv.tenant_id = b.tenant_id AND bv.booking_id = b.id
+    WHERE b.tenant_id = @tenant_id AND b.status IN ('approved', 'completed', 'no_show')
+      AND b.scheduled_start > @since::timestamptz AND b.scheduled_start <= @now::timestamptz
+), requests AS (
+    SELECT count(*) FILTER (WHERE b.submitted_at > @middle::timestamptz) AS recent, count(*) FILTER (WHERE b.submitted_at <= @middle::timestamptz) AS before
+    FROM visitor_bookings b JOIN here ON here.id = b.location_id
+    WHERE b.tenant_id = @tenant_id AND b.source <> 'invitation'
+      AND b.submitted_at > @since::timestamptz AND b.submitted_at <= @now::timestamptz
+      -- Nobody asks for a time that is over, and there is an index on the time of the visit.
+      AND b.scheduled_start > @since::timestamptz - interval '1 day'
+), entries AS (
+    SELECT count(*) FILTER (WHERE v.checked_in_at > @middle::timestamptz) AS recent, count(*) FILTER (WHERE v.checked_in_at <= @middle::timestamptz) AS before
+    FROM visit_sessions v JOIN here ON here.id = v.location_id
+    WHERE v.tenant_id = @tenant_id AND v.checked_in_at > @since::timestamptz AND v.checked_in_at <= @now::timestamptz
+)
+SELECT expected.recent AS expected, expected.before AS expected_before, requests.recent AS requests, requests.before AS requests_before,
+       entries.recent AS entries, entries.before AS entries_before,
+       -- A place that was added in between has no full 4 weeks to compare with.
+       coalesce((SELECT min(created_at) <= @since::timestamptz FROM here), false)::boolean AS comparable
+FROM expected, requests, entries;
+
 -- name: InsertRestriction :one
 INSERT INTO visitor_restrictions (tenant_id, visitor_id, contact_hmac, contact_hint, restriction_type, reason, created_by, starts_at, ends_at, created_at)
 VALUES (@tenant_id, @visitor_id, @contact_hmac, @contact_hint, @restriction_type, @reason, @created_by, @now::timestamptz, @ends_at, @now::timestamptz)

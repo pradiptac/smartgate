@@ -18,7 +18,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "monochromeImage": "./assets/monochrome-icon.png",
-        "backgroundColor": "#00473a"
+        "backgroundColor": "#171412"
       }
     },
     "locales": {
@@ -31,7 +31,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#00473a",
+          "backgroundColor": "#171412",
           "image": "./assets/splash-icon.png",
           "imageWidth": 160
         }

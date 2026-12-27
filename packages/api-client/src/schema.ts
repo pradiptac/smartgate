@@ -1515,6 +1515,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reception/dashboard/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The last 4 weeks and the 4 weeks before, at the caller's locations (booking.read)
+         * @description Both periods end at the present time of day and have the same days of the week.
+         */
+        get: operations["compareWeeks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reception/bookings": {
         parameters: {
             query?: never;
@@ -3685,6 +3705,26 @@ export interface components {
              * @description People inside after the time of their pass
              */
             overdue: number;
+        };
+        Comparison: {
+            /** @description People on approved visits, whether they came or not */
+            expected: components["schemas"]["Compared"];
+            /** @description Visits that the meeting person had to answer */
+            requests: components["schemas"]["Compared"];
+            /** @description People who came in */
+            entries: components["schemas"]["Compared"];
+        };
+        Compared: {
+            /**
+             * Format: int64
+             * @description In the last 4 weeks
+             */
+            recent: number;
+            /**
+             * Format: int64
+             * @description In the 4 weeks before. Null if none of the places is that old
+             */
+            before: number | null;
         };
         /**
          * @description blocked keeps somebody out, watch asks the gate to call a supervisor
@@ -6238,6 +6278,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Today"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    compareWeeks: {
+        parameters: {
+            query?: {
+                location_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Numbers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comparison"];
                 };
             };
             default: components["responses"]["Error"];

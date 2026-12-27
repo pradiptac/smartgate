@@ -37,6 +37,82 @@ func (q *Queries) BookingProgress(ctx context.Context, arg BookingProgressParams
 	return i, err
 }
 
+const compareWeeks = `-- name: CompareWeeks :one
+WITH here AS (
+    SELECT l.id, l.created_at FROM locations l
+    WHERE l.tenant_id = $1 AND ($2::boolean OR l.id = ANY ($3::uuid[]) OR l.company_id = ANY ($4::uuid[]))
+      AND ($5::uuid IS NULL OR l.id = $5::uuid)
+), expected AS (
+    SELECT count(*) FILTER (WHERE b.scheduled_start > $6::timestamptz) AS recent, count(*) FILTER (WHERE b.scheduled_start <= $6::timestamptz) AS before
+    FROM visitor_bookings b JOIN here ON here.id = b.location_id
+    JOIN booking_visitors bv ON bv.tenant_id = b.tenant_id AND bv.booking_id = b.id
+    WHERE b.tenant_id = $1 AND b.status IN ('approved', 'completed', 'no_show')
+      AND b.scheduled_start > $7::timestamptz AND b.scheduled_start <= $8::timestamptz
+), requests AS (
+    SELECT count(*) FILTER (WHERE b.submitted_at > $6::timestamptz) AS recent, count(*) FILTER (WHERE b.submitted_at <= $6::timestamptz) AS before
+    FROM visitor_bookings b JOIN here ON here.id = b.location_id
+    WHERE b.tenant_id = $1 AND b.source <> 'invitation'
+      AND b.submitted_at > $7::timestamptz AND b.submitted_at <= $8::timestamptz
+      -- Nobody asks for a time that is over, and there is an index on the time of the visit.
+      AND b.scheduled_start > $7::timestamptz - interval '1 day'
+), entries AS (
+    SELECT count(*) FILTER (WHERE v.checked_in_at > $6::timestamptz) AS recent, count(*) FILTER (WHERE v.checked_in_at <= $6::timestamptz) AS before
+    FROM visit_sessions v JOIN here ON here.id = v.location_id
+    WHERE v.tenant_id = $1 AND v.checked_in_at > $7::timestamptz AND v.checked_in_at <= $8::timestamptz
+)
+SELECT expected.recent AS expected, expected.before AS expected_before, requests.recent AS requests, requests.before AS requests_before,
+       entries.recent AS entries, entries.before AS entries_before,
+       -- A place that was added in between has no full 4 weeks to compare with.
+       coalesce((SELECT min(created_at) <= $7::timestamptz FROM here), false)::boolean AS comparable
+FROM expected, requests, entries
+`
+
+type CompareWeeksParams struct {
+	TenantID    uuid.UUID
+	Everywhere  bool
+	InLocations []uuid.UUID
+	InCompanies []uuid.UUID
+	LocationID  *uuid.UUID
+	Middle      time.Time
+	Since       time.Time
+	Now         time.Time
+}
+
+type CompareWeeksRow struct {
+	Expected       int64
+	ExpectedBefore int64
+	Requests       int64
+	RequestsBefore int64
+	Entries        int64
+	EntriesBefore  int64
+	Comparable     bool
+}
+
+// People and requests of the last 4 weeks, and of the 4 weeks before. Both have the same days of the week.
+func (q *Queries) CompareWeeks(ctx context.Context, arg CompareWeeksParams) (CompareWeeksRow, error) {
+	row := q.db.QueryRow(ctx, compareWeeks,
+		arg.TenantID,
+		arg.Everywhere,
+		arg.InLocations,
+		arg.InCompanies,
+		arg.LocationID,
+		arg.Middle,
+		arg.Since,
+		arg.Now,
+	)
+	var i CompareWeeksRow
+	err := row.Scan(
+		&i.Expected,
+		&i.ExpectedBefore,
+		&i.Requests,
+		&i.RequestsBefore,
+		&i.Entries,
+		&i.EntriesBefore,
+		&i.Comparable,
+	)
+	return i, err
+}
+
 const countToday = `-- name: CountToday :one
 WITH here AS (
     SELECT l.id, l.timezone FROM locations l

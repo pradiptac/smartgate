@@ -251,6 +251,9 @@ func TestLoad(t *testing.T) {
 	measure("List today's bookings at reception", 10, 100, 500*time.Millisecond, func(_, n int) error {
 		return call(n, http.MethodGet, "/reception/bookings", nil, front, 200, nil)
 	})
+	measure("Compare the last weeks on the first page", 10, 50, 500*time.Millisecond, func(_, n int) error {
+		return call(n, http.MethodGet, "/reception/dashboard/comparison", nil, front, 200, nil)
+	})
 	measure("See a report of 90 days", 4, 20, 3*time.Second, func(_, n int) error {
 		return call(n, http.MethodGet, "/admin/reports/visits"+c.days(90, 0), nil, boss, 200, nil)
 	})
