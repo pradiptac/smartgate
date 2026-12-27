@@ -90,7 +90,8 @@ export function Reports() {
 /** What the report in view is about, as the API wants it. */
 function useQuestion(info: Info) {
   const filters = useFilters();
-  const today = todayAt(zone);
+  // The log belongs to no location, so its days are those of UTC.
+  const today = todayAt(info.key === "audit" ? "UTC" : zone);
   const query: Record<string, string> = {};
   if (info.dated) {
     query.from = filters.get("from") || today;

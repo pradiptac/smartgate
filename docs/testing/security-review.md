@@ -18,11 +18,11 @@ any standard; the topics follow OWASP ASVS and the OWASP API Security Top 10.
 | Malware upload | Test virus, disguised files, swapped after the check, scanner off | Never shown to staff unchecked without a warning | `document_test.go`, end-to-end test with ClamAV |
 | Rate limits | Each limit, with and without Redis, invented addresses | In force | `ratelimit_test.go`, `middleware_test.go` |
 | Audit log | Change and delete, also as owner of the table | Refused by the database | `rules_test.go` |
-| Backup and restore | Everything deleted, then restored on every push | Complete, and unreadable without the password | `deploy/dedicated/test.sh` |
+| Backup and restore | Everything deleted, then restored for every pull request | Complete, and unreadable without the password | `deploy/dedicated/test.sh` |
 | Notification retries | Failing provider, crashed worker, expired codes | Tried 8 times, never sent after its time | `outbox_test.go`, `message_test.go` |
 | Mobile storage | What stays on a phone after sign-in, scan and sign-out | Only the session, in the keychain | `app.test.tsx` of both apps |
 | PWA cache | What stays in a browser after a visit was opened | One page without data | `visitor.spec.ts` |
-| Dependencies | `govulncheck`, `pnpm audit`, Trivy for three images | None known in what we ship | CI, every push and week |
+| Dependencies | `govulncheck`, `pnpm audit`, Trivy for three images | None known in what we ship | CI, every pull request and week |
 | Secrets in the source | Gitleaks over all commits | Only the development keys | CI |
 
 ## Found and repaired

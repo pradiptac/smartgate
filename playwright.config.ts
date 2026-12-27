@@ -34,7 +34,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: "list",
-  use: { trace: "retain-on-failure", actionTimeout: 10_000 },
+  // The clock of the computer is that of the demo location, as at a real desk.
+  use: { trace: "retain-on-failure", actionTimeout: 10_000, timezoneId: "Asia/Kolkata" },
   // `pnpm e2e` runs the first two. Each other browser has a command, and a job in CI, of its own.
   projects: [
     {
