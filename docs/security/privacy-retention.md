@@ -6,10 +6,10 @@ counsel before launch.
 
 | Data | Kept | Then |
 | --- | --- | --- |
-| Identity documents | 90 days after upload, or until the visit has ended if that is later. Administrators can change it under Organization | The file is deleted. The record of its type, versions and decisions stays |
+| Identity documents | 90 days after upload, or until the visit has ended if that is later. Administrators can change it under Settings | The file is deleted. The record of its type, versions and decisions stays |
 | Uploads that were never finished, or not used for a booking | 1 day | Deleted |
 | Infected, damaged or wrong files | Not at all | Deleted right after the check |
-| Visitor details: name, contacts, organization, vehicles and photograph | 365 days after the last visit. Administrators can change it under Organization | Deleted by a daily job. Past visits stay and say "Deleted visitor" |
+| Visitor details: name, contacts, organization, vehicles and photograph | 365 days after the last visit. Administrators can change it under Settings | Deleted by a daily job. Past visits stay and say "Deleted visitor" |
 | Messages in the inbox of an employee, which name visitors | 90 days, or until a visitor in them is deleted | Deleted |
 | Hash of a number or address that received a code | 30 days | Deleted |
 | A replaced photograph | Not at all | Deleted within seconds |

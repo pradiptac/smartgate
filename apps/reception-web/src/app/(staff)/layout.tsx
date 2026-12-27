@@ -41,8 +41,14 @@ const pages = [
     label: "Reports",
     permission: "report.read",
   },
-  { href: "/notifications", icon: <Bell aria-hidden />, label: "Notifications", counts: true },
-  { href: "/account", icon: <CircleUser aria-hidden />, label: "Your account" },
+  {
+    href: "/notifications",
+    icon: <Bell aria-hidden />,
+    label: "Notifications",
+    corner: true,
+    counts: true,
+  },
+  { href: "/account", icon: <CircleUser aria-hidden />, label: "Your account", corner: true },
   {
     href: "/gate/activity",
     label: "Gate activity",

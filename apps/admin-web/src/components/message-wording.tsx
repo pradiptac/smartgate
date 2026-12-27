@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { MessageSquare } from "lucide-react";
 import { useState } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
@@ -15,6 +16,7 @@ import {
   useForm,
   PageLoading,
   BackLink,
+  SectionTitle,
 } from "@gatepass/web-ui";
 
 import { filled, messageNames } from "./message-words";
@@ -49,9 +51,9 @@ export function MessageWording() {
         if (wordings.length === 0) return null;
         return (
           <section key={audience} aria-labelledby={audience} className="mt-10">
-            <h2 id={audience} className="text-xl">
+            <SectionTitle id={audience} icon={MessageSquare}>
               {audience === "visitor" ? "To visitors" : "To employees"}
-            </h2>
+            </SectionTitle>
             <ul className="rows mt-3">
               {wordings.map((wording) => (
                 <li
@@ -74,7 +76,7 @@ export function MessageWording() {
                       >
                         {channelNames[channel]}
                         {wording[channel] && (
-                          <span className="font-normal text-green"> (changed)</span>
+                          <span className="font-normal text-accent"> (changed)</span>
                         )}
                       </Button>
                     ))}
@@ -145,7 +147,7 @@ function Editor({
           onChange={(event) => setText(event.target.value)}
           problem={problems.text}
         />
-        <div className="rounded-xl border border-line bg-concrete px-4 py-3">
+        <div className="rounded-xl border border-line bg-page px-4 py-3">
           <p className="text-sm text-muted">For example</p>
           {channel === "email" && <p className="font-semibold break-words">{filled(subject)}</p>}
           <p className="break-words">{filled(text)}</p>

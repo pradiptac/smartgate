@@ -1,12 +1,21 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { IdCard } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Dialog, IssuedPasses, passWorks, RemarkForm, useCan } from "@gatepass/web-ui";
+import {
+  Button,
+  Dialog,
+  IssuedPasses,
+  passWorks,
+  RemarkForm,
+  useCan,
+  SectionTitle,
+} from "@gatepass/web-ui";
 
 import { PassDesigns } from "./pass-designs";
 import { PassRules } from "./pass-rules";
@@ -36,9 +45,9 @@ function Issued() {
   const close = () => setAsked(undefined);
   return (
     <section aria-labelledby="issued" className="mt-10">
-      <h2 id="issued" className="mb-4 text-xl">
+      <SectionTitle id="issued" icon={IdCard} className="mb-4">
         Issued passes
-      </h2>
+      </SectionTitle>
       <IssuedPasses
         name={(pass) =>
           can("booking.read") ? (

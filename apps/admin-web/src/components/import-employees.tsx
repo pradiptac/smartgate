@@ -41,7 +41,7 @@ export function ImportEmployees() {
             ? "Their invitations are on the way. Each link works for 7 days."
             : "They can be found by visitors now. Invite them when they should use GatePass."}
         </p>
-        <Link href="/employees" className="mt-4 inline-block text-green underline">
+        <Link href="/employees" className="mt-4 inline-block text-accent underline">
           See the employees
         </Link>
       </Page>
@@ -62,7 +62,7 @@ export function ImportEmployees() {
           <a
             href="/employees-example.csv"
             download
-            className="mt-2 inline-flex min-h-11 items-center text-green underline"
+            className="mt-2 inline-flex min-h-11 items-center text-accent underline"
           >
             Download an example
           </a>

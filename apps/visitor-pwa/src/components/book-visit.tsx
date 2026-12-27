@@ -328,7 +328,7 @@ function PeopleStep({
   const unverified = form.error instanceof ApiError && form.error.code === "CONTACT_NOT_VERIFIED";
   return (
     <form ref={element} noValidate onSubmit={form.onSubmit} className="grid gap-5">
-      <div className="rounded-xl border border-line bg-concrete px-4 py-3">
+      <div className="rounded-xl border border-line bg-page px-4 py-3">
         <p className="font-semibold">{visit.host.full_name}</p>
         <p>
           {visitTime(visit.scheduled_start, visit.scheduled_end, visit.location.timezone, words)}
@@ -337,7 +337,7 @@ function PeopleStep({
         <button
           type="button"
           onClick={onChange}
-          className="mt-1 min-h-11 font-semibold text-green underline"
+          className="mt-1 min-h-11 font-semibold text-accent underline"
         >
           {t("Change the visit")}
         </button>
@@ -376,7 +376,7 @@ function PeopleStep({
           <button
             type="button"
             onClick={() => setCompanions(companions.filter((other) => other !== n))}
-            className="min-h-11 justify-self-start text-green underline"
+            className="min-h-11 justify-self-start text-accent underline"
           >
             {t("Remove person {number}", { number: i + 2 })}
           </button>

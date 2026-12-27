@@ -134,7 +134,7 @@ importers:
         version: 10.17.0(jiti@2.7.0)
       eslint-config-next:
         specifier: 'catalog:'
-        version: 16.5.3(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
+        version: 16.5.3(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.3
@@ -456,7 +456,7 @@ importers:
         version: 10.17.0(jiti@2.7.0)
       eslint-config-next:
         specifier: 'catalog:'
-        version: 16.5.3(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
+        version: 16.5.3(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.3
@@ -473,6 +473,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.4
+      js-yaml:
+        specifier: ^4.3.3
+        version: 4.3.3
       openapi-typescript:
         specifier: ^7.13.0
         version: 7.13.0(typescript@6.0.3)
@@ -574,9 +577,9 @@ importers:
 
   packages/web-ui:
     dependencies:
-      '@fontsource-variable/archivo':
-        specifier: ^5.3.1
-        version: 5.3.1
+      '@fontsource-variable/outfit':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@gatepass/api-client':
         specifier: workspace:*
         version: link:../api-client
@@ -1454,8 +1457,8 @@ packages:
     resolution: {integrity: sha512-EbxYllZ7/ozONVZd425cm4XnolfW+AmSFT5aP7Jdno6oc3WrYQcHz2CO20z/2rwWwYgztmV2PXvYH+BQ8YFjqg==}
     hasBin: true
 
-  '@fontsource-variable/archivo@5.3.1':
-    resolution: {integrity: sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg==}
+  '@fontsource-variable/outfit@6.0.0':
+    resolution: {integrity: sha512-hwzsy4fgMO65Rmb3brRQT2LE3EhrgPX7iK+gHWy/hoqcOCPSWXjHmKgtbR0Of690AaCdJ8p0WN6NxHqRHr1T9A==}
 
   '@hookform/resolvers@7.0.29':
     resolution: {integrity: sha512-KEN4TeWiDHMLP/cQpMFgzV5RtR2zbzanbhQJufNsB9Dmp/RlgfEt4Jr6y/T+TpZniV3ovsScsEBzOzhI0VIH7w==}
@@ -7932,7 +7935,7 @@ snapshots:
       chalk: 4.1.2
       js-yaml: 4.3.3
 
-  '@fontsource-variable/archivo@5.3.1': {}
+  '@fontsource-variable/outfit@6.0.0': {}
 
   '@hookform/resolvers@7.0.29(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.0))(zod@4.6.7)':
     dependencies:

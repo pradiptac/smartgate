@@ -95,7 +95,7 @@ export function Visitors() {
 /** One visitor, with a link that covers the row so that all of it can be clicked. */
 export function VisitorRow({ visitor, note }: { visitor: Visitor; note?: ReactNode }) {
   return (
-    <li className="relative flex items-center gap-4 px-4 py-3 hover:bg-green-soft/60">
+    <li className="relative flex items-center gap-4 px-4 py-3 hover:bg-accent-soft/60">
       <Portrait visitor={visitor} className="size-12 text-base" />
       <div className="min-w-0 flex-1">
         <Link

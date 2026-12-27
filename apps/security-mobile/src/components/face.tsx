@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.greenSoft,
+    backgroundColor: colors.lilac,
   },
-  initials: { fontWeight: "700", color: colors.greenDark },
+  initials: { fontWeight: "700", color: colors.ink },
 });

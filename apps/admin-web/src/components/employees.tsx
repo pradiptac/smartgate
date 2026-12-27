@@ -147,7 +147,7 @@ export function standing(person: Schemas["Employee"]) {
 function Person({ person }: { person: Schemas["Employee"] }) {
   const place = [person.designation, person.department_name ?? person.company_name];
   return (
-    <li className="relative grid gap-x-6 gap-y-1 px-4 py-3 hover:bg-green-soft/60 sm:grid-cols-[3fr_3fr_2fr] sm:items-center">
+    <li className="relative grid gap-x-6 gap-y-1 px-4 py-3 hover:bg-accent-soft/60 sm:grid-cols-[3fr_3fr_2fr] sm:items-center">
       <div className="flex items-center gap-4">
         <Portrait visitor={person} round className="size-10 text-sm" />
         <div className="min-w-0">

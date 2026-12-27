@@ -29,7 +29,7 @@ export function PlanNotice() {
   return (
     <Note tone="wait" className="mb-8 print:hidden">
       <strong>{standing(data).title}.</strong>{" "}
-      <Link href="/plan" className="text-green underline underline-offset-4">
+      <Link href="/plan" className="text-accent underline underline-offset-4">
         See what this means
       </Link>
     </Note>

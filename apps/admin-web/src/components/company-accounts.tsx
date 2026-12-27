@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { KeyRound } from "lucide-react";
 import { useState } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
@@ -14,6 +15,7 @@ import {
   Select,
   useAction,
   useForm,
+  SectionTitle,
 } from "@gatepass/web-ui";
 
 type Provider = Schemas["CompanyProvider"];
@@ -38,9 +40,9 @@ export function CompanyAccounts() {
   };
   return (
     <section aria-labelledby="company-accounts" className="mt-10">
-      <h2 id="company-accounts" className="text-xl">
+      <SectionTitle id="company-accounts" icon={KeyRound}>
         Company accounts
-      </h2>
+      </SectionTitle>
       <p className="mt-2 max-w-prose text-muted">
         People can sign in here and at reception with their Microsoft or Google account from work.
         They still need an account in GatePass, with the same email address. Passwords keep working,

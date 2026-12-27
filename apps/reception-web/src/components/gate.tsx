@@ -209,7 +209,7 @@ function Scanner({ gate, chooser }: { gate: Station; chooser: ReactNode }) {
               .map((way) => (
                 <label
                   key={way}
-                  className="flex min-h-11 cursor-pointer items-center rounded-md px-5 text-lg font-semibold has-checked:bg-green has-checked:text-card has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-green"
+                  className="flex min-h-11 cursor-pointer items-center rounded-md px-5 text-lg font-semibold has-checked:bg-ink has-checked:text-card has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
                 >
                   <input
                     type="radio"

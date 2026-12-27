@@ -58,7 +58,7 @@ export function PersonPicker({
     return (
       <div>
         <p className="font-semibold">{label}</p>
-        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-green bg-green-soft py-2 pr-2 pl-3">
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent bg-accent-soft py-2 pr-2 pl-3">
           <p className="min-w-0">
             {value.full_name}
             {value.detail && <span className="block text-sm text-muted">{value.detail}</span>}
@@ -104,7 +104,7 @@ export function PersonPicker({
               <button
                 type="button"
                 onClick={() => onChange(person)}
-                className="block min-h-11 w-full px-3 py-2 text-left -outline-offset-3 hover:bg-green-soft/60"
+                className="block min-h-11 w-full px-3 py-2 text-left -outline-offset-3 hover:bg-accent-soft/60"
               >
                 {person.full_name}
                 {person.detail && <span className="block text-sm text-muted">{person.detail}</span>}

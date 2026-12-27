@@ -139,7 +139,7 @@ export function TakePhoto({
               Take photo
             </Button>
           )}
-          <label className="flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-card px-5 font-semibold hover:border-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-green">
+          <label className="flex min-h-11 cursor-pointer items-center rounded-full border border-line bg-card px-5 font-medium hover:border-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
             Choose a picture
             <input
               type="file"

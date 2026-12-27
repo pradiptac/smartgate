@@ -20,7 +20,7 @@ export function Fact({
   return (
     <div className="relative min-h-10 pl-14">
       <dt className="text-sm text-muted">
-        <span className="absolute top-0.5 left-0 flex size-10 items-center justify-center rounded-lg bg-green-soft text-green">
+        <span className="absolute top-0.5 left-0 flex size-10 items-center justify-center rounded-full bg-ink text-card">
           <Icon aria-hidden className="size-5" />
         </span>
         {name}

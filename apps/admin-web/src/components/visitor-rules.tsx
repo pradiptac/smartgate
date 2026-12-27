@@ -1,11 +1,12 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Contact } from "lucide-react";
 import { useState } from "react";
 
 import { ApiError, unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Checkbox, Field, Problem, useForm, Saved } from "@gatepass/web-ui";
+import { Button, Checkbox, Field, Problem, useForm, Saved, SectionTitle } from "@gatepass/web-ui";
 
 /** What reception must ask for, and how long visitors' data is kept. */
 export function VisitorRules() {
@@ -30,9 +31,9 @@ export function VisitorRules() {
   const problems = form.error instanceof ApiError ? form.error.fields : {};
   return (
     <section aria-labelledby="visitor-rules" className="mt-10">
-      <h2 id="visitor-rules" className="text-xl">
+      <SectionTitle id="visitor-rules" icon={Contact}>
         Visitors
-      </h2>
+      </SectionTitle>
       <Problem error={rules.error} />
       {rules.data && (
         <form noValidate onSubmit={form.onSubmit} className="panel mt-4 grid max-w-2xl gap-5">

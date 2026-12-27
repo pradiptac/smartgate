@@ -29,7 +29,13 @@ import { PlanNotice } from "@/components/plan-notice";
 
 const pages: Destination[] = [
   { href: "/", icon: <LayoutDashboard aria-hidden />, label: "Dashboard" },
-  { href: "/notifications", icon: <Bell aria-hidden />, label: "Notifications", counts: true },
+  {
+    href: "/notifications",
+    icon: <Bell aria-hidden />,
+    label: "Notifications",
+    corner: true,
+    counts: true,
+  },
   {
     href: "/hosting",
     icon: <Handshake aria-hidden />,
@@ -87,7 +93,7 @@ const pages: Destination[] = [
   {
     href: "/gates",
     icon: <DoorOpen aria-hidden />,
-    label: "Gates",
+    label: "All gates",
     permission: "organization.read",
     group: "Gates",
   },
@@ -161,7 +167,7 @@ const pages: Destination[] = [
     permission: "audit.read",
     group: "Setup",
   },
-  { href: "/account", icon: <CircleUser aria-hidden />, label: "Your account", group: "You" },
+  { href: "/account", icon: <CircleUser aria-hidden />, label: "Your account", corner: true },
 ];
 
 /** Everything behind the sign-in. Moving between these pages keeps the session. */

@@ -7,6 +7,7 @@ import {
   joinAsAdministrator,
   operate,
   watchConsole,
+  openPage,
 } from "./support";
 
 test("an administrator sees the plan, takes out all records, and hears that it ended", async ({
@@ -16,10 +17,7 @@ test("an administrator sees the plan, takes out all records, and hears that it e
   test.setTimeout(90_000);
   const slug = await joinAsAdministrator(page, request, { plan: "starter" });
   const checkConsole = watchConsole(page, /status of (401|403)/);
-  await page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("link", { name: "Plan and data" })
-    .click();
+  await openPage(page, "Setup", "Plan and data");
   await expect(page.getByRole("heading", { name: "Starter, trial" })).toBeVisible();
   const table = page.getByRole("group", { name: "What you use" });
   await expect(table.getByRole("row", { name: "Active employees 0 50" })).toBeVisible();

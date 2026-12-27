@@ -8,6 +8,7 @@ import {
   password,
   signIn,
   watchConsole,
+  openPage,
 } from "./support";
 
 test("an administrator sets up the organization and its people", async ({
@@ -20,7 +21,7 @@ test("an administrator sets up the organization and its people", async ({
   const slug = await joinAsAdministrator(page, request);
 
   // Places, from a department down to a floor.
-  await page.getByRole("link", { name: "Organization" }).click();
+  await openPage(page, "Setup", "Organization");
   const dialog = page.getByRole("dialog");
   await page.getByRole("button", { name: "Add department" }).click();
   await expectAccessible(page);
@@ -46,7 +47,7 @@ test("an administrator sets up the organization and its people", async ({
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
-  await page.getByRole("link", { name: "Settings" }).click();
+  await openPage(page, "Setup", "Settings");
   await page.getByLabel("Days to keep identity documents").fill("0");
   await page.getByRole("button", { name: "Save rules" }).click();
   await expect(page.getByText(/^Enter a number of days/)).toBeVisible();
@@ -57,7 +58,7 @@ test("an administrator sets up the organization and its people", async ({
   await expectAccessible(page);
 
   // A person, from the invitation to their first sign-in.
-  await page.getByRole("link", { name: "Employees" }).click();
+  await openPage(page, "People", "Employees");
   await page.getByRole("link", { name: "Add employee" }).click();
   await page.getByLabel("Full name").fill("Nila Bose");
   await page.getByLabel("Work email").fill("nila");

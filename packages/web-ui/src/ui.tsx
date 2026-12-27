@@ -13,20 +13,20 @@ import { useWords } from "@gatepass/language/react";
 
 export type Tone = "good" | "wait" | "bad" | "off";
 
-const tones: Record<Tone, { badge: string; dot: string }> = {
-  good: { badge: "border-green/25 bg-green-soft text-green-dark", dot: "bg-green" },
-  wait: { badge: "border-strap/60 bg-strap-soft text-ink", dot: "bg-strap" },
-  bad: { badge: "border-danger/25 bg-danger-soft text-danger", dot: "bg-danger" },
-  off: { badge: "border-line bg-concrete text-muted", dot: "bg-edge" },
+const tones: Record<Tone, string> = {
+  good: "bg-sky",
+  wait: "bg-sand",
+  bad: "bg-rose",
+  off: "bg-line",
 };
 
 /** A state in a word or two. */
 export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
     <span
-      className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-semibold ${tones[tone].badge}`}
+      className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium text-ink ${tones[tone]}`}
     >
-      <span aria-hidden className={`size-2 shrink-0 rounded-full ${tones[tone].dot}`} />
+      <span aria-hidden className="size-2 shrink-0 rounded-full bg-ink" />
       <span>{children}</span>
     </span>
   );
@@ -53,7 +53,7 @@ export function Note({
 }) {
   const { look, icon: Icon, color } = notes[tone];
   return (
-    <div role={role} className={`flex gap-3 rounded-xl border px-4 py-3 ${look} ${className}`}>
+    <div role={role} className={`flex gap-3 rounded-2xl border px-5 py-3 ${look} ${className}`}>
       <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${color}`} />
       <div className="min-w-0 flex-1">{children}</div>
     </div>
@@ -111,7 +111,7 @@ export function ListState({
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-edge/60 px-6 py-10 text-center">
           <span
             aria-hidden
-            className="flex size-11 items-center justify-center rounded-full bg-green-soft text-green"
+            className="flex size-11 items-center justify-center rounded-full bg-ink text-card"
           >
             <Icon className="size-5" />
           </span>
@@ -126,6 +126,31 @@ export function ListState({
 /** Keeps the place of something that is not there yet. */
 export const Skeleton = ({ className }: { className: string }) => (
   <div className={`rounded-md bg-line/70 motion-safe:animate-pulse ${className}`} />
+);
+
+/** The heading of a part of a page, with its mark. */
+export const SectionTitle = ({
+  id,
+  icon: Icon,
+  className = "",
+  children,
+}: {
+  id?: string;
+  icon: LucideIcon;
+  className?: string;
+  children: ReactNode;
+}) => (
+  <div className={`flex items-center gap-3 ${className}`}>
+    <span
+      aria-hidden
+      className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink text-card"
+    >
+      <Icon className="size-5" />
+    </span>
+    <h2 id={id} className="min-w-0 text-xl">
+      {children}
+    </h2>
+  </div>
 );
 
 /** While a whole page loads. */
@@ -146,7 +171,7 @@ export function PageLoading({ children = "Loading" }: { children?: string }) {
 export const BackLink = ({ href, children }: { href: string; children: ReactNode }) => (
   <Link
     href={href}
-    className="-ml-1 inline-flex min-h-11 items-center gap-1.5 font-semibold text-green underline-offset-4 hover:underline"
+    className="-ml-1 inline-flex min-h-11 items-center gap-1.5 font-semibold text-accent underline-offset-4 hover:underline"
   >
     <ArrowLeft aria-hidden className="size-4.5" />
     {children}
@@ -155,7 +180,7 @@ export const BackLink = ({ href, children }: { href: string; children: ReactNode
 
 /** One of two or three things to choose from, such as "now" and "later". */
 export const choice =
-  "flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-edge bg-card px-3 transition-colors hover:border-ink has-checked:border-green has-checked:bg-green-soft has-checked:font-semibold has-focus-visible:outline-3 has-focus-visible:outline-green";
+  "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-edge bg-card px-4 transition-colors hover:border-ink has-checked:border-accent has-checked:bg-accent-soft has-checked:font-semibold has-focus-visible:outline-3 has-focus-visible:outline-accent";
 
 /** Facts about one thing: names on the left, on a phone above. */
 export const Facts = ({
@@ -199,7 +224,7 @@ export function TimelineStep({
     <li className="relative pb-5 pl-7 before:absolute before:top-3 before:bottom-[-0.375rem] before:left-[5px] before:w-0.5 before:bg-line last:pb-0 last:before:hidden">
       <span
         aria-hidden
-        className="absolute top-1.5 left-0 size-3 rounded-full border-2 border-green bg-card"
+        className="absolute top-1.5 left-0 size-3 rounded-full border-3 border-ink bg-lilac"
       />
       <p>{title}</p>
       {children}
@@ -215,10 +240,7 @@ export function Steps({ at, of }: { at: number; of: number }) {
     <div>
       <div aria-hidden className="flex gap-1.5">
         {Array.from({ length: of }, (_, i) => (
-          <span
-            key={i}
-            className={`h-1.5 flex-1 rounded-full ${i < at ? "bg-green" : "bg-line"}`}
-          />
+          <span key={i} className={`h-1.5 flex-1 rounded-full ${i < at ? "bg-ink" : "bg-line"}`} />
         ))}
       </div>
       <p className="mt-2 text-sm text-muted">
@@ -239,7 +261,7 @@ export function Portrait({
   round?: boolean;
   className: string;
 }) {
-  const shape = round ? "rounded-full" : "rounded-xl";
+  const shape = round ? "rounded-full" : "rounded-lg";
   if (visitor.photo_url) {
     return (
       // The link is signed and short-lived, so an image optimizer could not use it.
@@ -256,7 +278,7 @@ export function Portrait({
   return (
     <span
       aria-hidden
-      className={`flex shrink-0 items-center justify-center bg-green-soft font-semibold text-green-dark ${shape} ${className}`}
+      className={`flex shrink-0 items-center justify-center bg-lilac font-semibold text-ink ${shape} ${className}`}
     >
       {initials}
     </span>

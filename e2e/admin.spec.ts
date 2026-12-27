@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-import { admin, expectAccessible, joinAsAdministrator, signIn, watchConsole } from "./support";
+import {
+  admin,
+  expectAccessible,
+  joinAsAdministrator,
+  signIn,
+  watchConsole,
+  openPage,
+} from "./support";
 
 test("an administrator sets up gates, types of visit and a role, and reads the log", async ({
   page,
@@ -31,11 +38,11 @@ test("an administrator sets up gates, types of visit and a role, and reads the l
   await expect(main.getByText("Only out. Closed")).toBeVisible();
   await expectAccessible(page);
 
-  await menu.getByRole("link", { name: "Devices" }).click();
+  await openPage(page, "Gates", "Devices");
   await expect(page.getByText(/^No devices yet/)).toBeVisible();
   await expectAccessible(page);
 
-  await menu.getByRole("link", { name: "Settings" }).click();
+  await openPage(page, "Setup", "Settings");
   await page.getByRole("button", { name: "Add type of visit" }).click();
   await dialog.getByLabel("Name").fill("Delivery");
   await dialog.getByLabel("Visitors need an identity document").uncheck();
@@ -44,7 +51,7 @@ test("an administrator sets up gates, types of visit and a role, and reads the l
   await expect(main.getByText("No identity document needed")).toBeVisible();
   await expectAccessible(page);
 
-  await menu.getByRole("link", { name: "Roles" }).click();
+  await openPage(page, "People", "Roles");
   await page.getByRole("button", { name: "Add role" }).click();
   await dialog.getByLabel("Name").fill("Facilities");
   await dialog.getByRole("checkbox", { name: "Create and change gates" }).check();
@@ -57,7 +64,7 @@ test("an administrator sets up gates, types of visit and a role, and reads the l
   await expect(role.getByText(/^Create and change gates/)).toBeVisible();
   await expectAccessible(page);
 
-  await menu.getByRole("link", { name: "Audit log" }).click();
+  await openPage(page, "Setup", "Audit log");
   await expect(main.getByText("created a role")).toBeVisible();
   await page.getByLabel("About").selectOption("Gates");
   await expect(main.getByText("deactivated a gate")).toBeVisible();

@@ -250,6 +250,8 @@ Left out on purpose:
 - [x] The visitor pages and the security app in Hindi ([ADR-0017](../decisions/ADR-0017-languages.md))
 - [x] The web apps in a new look after shadcn/ui, ReUI and React Bits
   ([ADR-0018](../decisions/ADR-0018-look-of-the-web-apps.md))
+- [x] The theme that the product owner chose: warm page, pastel tiles, tabs along the top
+  ([ADR-0020](../decisions/ADR-0020-pastel-look.md))
 - [x] Sign-in with a company account from Microsoft or Google
   ([ADR-0019](../decisions/ADR-0019-company-accounts.md))
 - [ ] The same tried with a real directory. Needs a registration at Microsoft or Google (product owner)

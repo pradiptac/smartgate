@@ -49,6 +49,10 @@ pnpm e2e:safari && pnpm e2e:firefox   # the same screens in the other browsers
 
 ## Find your way
 
+- [FEATURES.md](FEATURES.md): what the product does, for everybody
+- [API.md](API.md): every operation of the API and its errors
+- [CLAUDE.md](CLAUDE.md): the project rules
+
 | Folder                                 | Holds                                                                                          |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | [backend](backend)                     | API, worker, migrations, and the API contract in `backend/api/openapi.yaml`                    |

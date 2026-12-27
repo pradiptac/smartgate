@@ -42,7 +42,7 @@ export function PassScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.concrete },
+  screen: { flex: 1, backgroundColor: colors.page },
   content: { padding: 16, paddingTop: 0, maxWidth: 480, width: "100%", alignSelf: "center" },
   strap: { width: 36, height: 56, backgroundColor: colors.strap, alignSelf: "center" },
   clip: {
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     borderWidth: 1,
     borderColor: colors.line,
-    backgroundColor: colors.concrete,
+    backgroundColor: colors.page,
     alignSelf: "center",
   },
 });

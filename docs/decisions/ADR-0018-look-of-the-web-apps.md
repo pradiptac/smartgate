@@ -1,6 +1,6 @@
 # ADR-0018: The look of the web apps
 
-Status: accepted.
+Status: accepted. Colours, typeface and navigation are now those of [ADR-0020](ADR-0020-pastel-look.md).
 
 The product owner asked for a user interface after ReUI, shadcn and React Bits. The three web apps share one set of parts
 in `packages/web-ui`, so the new look is there and not in the pages.

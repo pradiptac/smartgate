@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { DoorOpen, CalendarClock, Hourglass, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, CalendarClock, DoorOpen, Hourglass, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
@@ -16,8 +16,8 @@ import {
   useCan,
   useMe,
   ListState,
-  Badge,
   CountUp,
+  SectionTitle,
 } from "../index";
 
 import { InsideRow, LetOut } from "./inside";
@@ -92,6 +92,8 @@ export function Today({ scan = false, children }: { scan?: boolean; children?: R
         <ul className="mt-2 grid gap-4 sm:grid-cols-3">
           <Count
             icon={CalendarClock}
+            tile="sand"
+            title="Expected"
             value={n.expected}
             text={n.expected === 1 ? "person can still come" : "people can still come"}
             href="/visits?status=approved"
@@ -99,6 +101,8 @@ export function Today({ scan = false, children }: { scan?: boolean; children?: R
           />
           <Count
             icon={Hourglass}
+            tile="sky"
+            title="Waiting"
             value={n.unanswered}
             text={
               n.unanswered === 1 ? "request waits for an answer" : "requests wait for an answer"
@@ -107,6 +111,8 @@ export function Today({ scan = false, children }: { scan?: boolean; children?: R
           />
           <Count
             icon={DoorOpen}
+            tile="lilac"
+            title="Inside"
             value={n.inside}
             text={n.inside === 1 ? "visitor is inside" : "visitors are inside"}
             href="#inside"
@@ -117,9 +123,9 @@ export function Today({ scan = false, children }: { scan?: boolean; children?: R
       {children}
       {can("gate.event.read") && (
         <section aria-labelledby="inside" className="mt-10">
-          <h2 id="inside" className="text-xl">
+          <SectionTitle id="inside" icon={DoorOpen}>
             Inside now
-          </h2>
+          </SectionTitle>
           <ListState
             icon={DoorOpen}
             className="mt-3"
@@ -143,32 +149,49 @@ export function Today({ scan = false, children }: { scan?: boolean; children?: R
   );
 }
 
+const tiles = { sand: "bg-sand", sky: "bg-sky", lilac: "bg-lilac" };
+
 function Count({
   icon: Icon,
+  tile,
+  title,
   value,
   text,
   href,
   note,
 }: {
   icon: LucideIcon;
+  tile: keyof typeof tiles;
+  title: string;
   value: number;
   text: string;
   href: string;
   note?: string;
 }) {
   return (
-    <li className="panel relative flex flex-col gap-3 transition-colors hover:border-green has-focus-visible:outline-3 has-focus-visible:outline-green">
-      <Icon aria-hidden className="absolute top-5 right-5 size-6 text-green sm:top-6 sm:right-6" />
-      <Link
-        href={href}
-        className="outline-none after:absolute after:inset-0 max-sm:flex max-sm:items-baseline max-sm:gap-3 sm:block"
-      >
-        <span className="text-4xl font-semibold sm:block sm:text-5xl">
+    <li
+      className={`group relative flex flex-col rounded-3xl p-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent sm:min-h-44 ${tiles[tile]}`}
+    >
+      <div aria-hidden className="flex items-center gap-3">
+        <span className={circle}>
+          <Icon className="size-5" />
+        </span>
+        <span className="flex-1 text-lg">{title}</span>
+        <span className={`${circle} transition-transform motion-safe:group-hover:scale-110`}>
+          <ArrowUpRight className="size-5" />
+        </span>
+      </div>
+      <Link href={href} className="mt-auto px-1 pt-5 outline-none after:absolute after:inset-0">
+        <span className="block text-4xl font-medium">
           <CountUp value={value} />
         </span>{" "}
-        <span className="sm:mt-1 sm:block">{text}</span>
+        <span>{text}</span>
       </Link>
-      {note && <Badge tone="wait">{note}</Badge>}
+      {note && (
+        <p className="mt-2 w-fit rounded-full bg-card px-3 py-0.5 text-sm font-medium">{note}</p>
+      )}
     </li>
   );
 }
+
+const circle = "flex size-10 shrink-0 items-center justify-center rounded-full bg-card/50";

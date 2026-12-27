@@ -125,7 +125,7 @@ export function StartVisit({ visitorId }: { visitorId: string }) {
                 <input
                   type="radio"
                   name="when"
-                  className="size-4 accent-green"
+                  className="size-4 accent-accent"
                   checked={when === option}
                   onChange={() => setWhen(option)}
                 />

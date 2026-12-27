@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LogIn } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
@@ -16,6 +17,7 @@ import {
   PageLoading,
   Saved,
   BackLink,
+  SectionTitle,
 } from "@gatepass/web-ui";
 
 import { EmployeeForm } from "./employee-form";
@@ -128,9 +130,9 @@ function Access({
   const waiting = !person.account || person.account.status === "invited";
   return (
     <section aria-labelledby="access" className="panel">
-      <h2 id="access" className="text-xl">
+      <SectionTitle id="access" icon={LogIn}>
         Access
-      </h2>
+      </SectionTitle>
       <p className="mt-2">{standing(person) || "Active, with an account"}</p>
       <div className="mt-3 grid gap-3">
         <Problem error={invite.error ?? (leaving ? null : setStatus.error)} />

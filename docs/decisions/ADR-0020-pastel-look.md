@@ -1,0 +1,31 @@
+# ADR-0020: Warm page, pastel tiles, tabs along the top
+
+Status: accepted. Replaces the colours, the typeface and the navigation at the side of
+[ADR-0018](ADR-0018-look-of-the-web-apps.md). Its other decisions stay.
+
+The product owner sent a picture of a dashboard and said that this is the theme. We took its colours, shapes and
+arrangement into our own parts. Nothing of the picture itself is in the product.
+
+## What we took
+
+- A cream page that turns golden towards its end, inside a peach frame on wide screens.
+- Large round corners, buttons in the shape of a pill, round buttons for icons, and a black disc with an icon beside the
+  heading of each part (`SectionTitle`).
+- Six pastels for tiles and states, always with black text on them.
+- Black for the main button. Violet for links and for what is chosen.
+- Tabs along the top. The open one grows out of the page.
+- Outfit as the typeface (SIL Open Font License). The one in the picture is not known to us.
+
+## Where we differ, and why
+
+- **A second row of pages below the tabs.** Administration has more than twenty pages. A tab stands for a group, and its
+  pages are in the row. A group with one page shows that page.
+- **Green and red stay for "go" and "stop"** at the gate and for what went well or wrong. A guard has to see the answer
+  from a distance, and pastels do not say it.
+- **Outlines of fields are darker** than in the picture, and small grey text is too. Tests check the contrast of every pair of
+  colours, also on the golden end of the page.
+- The numbers on tiles have no comparison with last month. GatePass does not count that, and an invented number would
+  mislead.
+
+Below 1024 pixels the tabs become the menu behind a button. The phone apps take over the colours. Their icons for the home
+screen are still the green ones, and the default colour of printed passes did not change, since customers choose it.

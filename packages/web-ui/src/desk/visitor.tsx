@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, Ban, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -22,6 +22,7 @@ import {
   PageLoading,
   Note,
   Portrait,
+  SectionTitle,
 } from "../index";
 
 import { day } from "./labels";
@@ -128,17 +129,17 @@ export function Visitor({ id }: { id: string }) {
           {can("visitor.document.read") && <Documents visitor={visitor} />}
           {can("visitor.restrict") && (
             <section aria-labelledby="restrictions" className="mt-10">
-              <h2 id="restrictions" className="text-xl">
+              <SectionTitle id="restrictions" icon={Ban}>
                 Restrictions
-              </h2>
+              </SectionTitle>
               <Restrictions visitor={visitor} />
             </section>
           )}
           {can("visitor.delete") && (
             <section aria-labelledby="delete" className="mt-14 max-w-xl">
-              <h2 id="delete" className="text-xl">
+              <SectionTitle id="delete" icon={Trash2}>
                 Delete the details
-              </h2>
+              </SectionTitle>
               <p className="mt-3 text-muted">
                 For somebody who asks you to. Otherwise it happens by itself, some time after the
                 last visit.
@@ -209,7 +210,7 @@ function Contact({
                   <button
                     type="button"
                     onClick={onVerify}
-                    className="ml-3 min-h-11 font-semibold text-green underline"
+                    className="ml-3 min-h-11 font-semibold text-accent underline"
                   >
                     Verify<span className="sr-only"> {names[type].toLowerCase()}</span>
                   </button>

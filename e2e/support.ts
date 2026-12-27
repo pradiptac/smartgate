@@ -384,3 +384,15 @@ export async function browserThatSees(
     ],
   });
 }
+
+/** Goes to a page through the tab along the top that it belongs to. */
+export async function openPage(page: Page, tab: string, name: string) {
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: tab, exact: true })
+    .click();
+  await page
+    .getByRole("navigation", { name: tab, exact: true })
+    .getByRole("link", { name })
+    .click();
+}

@@ -12,6 +12,7 @@ import {
   signIn,
   watchConsole,
   wide,
+  openPage,
 } from "./support";
 
 test("visitors come in and go out", async ({ request, browser }, info) => {
@@ -206,7 +207,7 @@ test("an administrator keeps the restriction list", async ({ page, request }) =>
   test.setTimeout(90_000);
   await joinAsAdministrator(page, request);
   const checkConsole = watchConsole(page, /status of (401|409|422)/);
-  await page.getByRole("link", { name: "Restrictions" }).click();
+  await openPage(page, "Visits", "Restrictions");
   await expect(page.getByText("Nobody is on the list.")).toBeVisible();
   const dialog = page.getByRole("dialog");
   await page.getByRole("button", { name: "Add restriction" }).click();

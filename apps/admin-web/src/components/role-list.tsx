@@ -98,7 +98,7 @@ export function Roles() {
               </div>
               {permissions.data && (
                 <details className="mt-1">
-                  <summary className="w-fit cursor-pointer py-2 text-green underline underline-offset-4">
+                  <summary className="w-fit cursor-pointer py-2 text-accent underline underline-offset-4">
                     What it allows<span className="sr-only">: {role.name}</span>
                   </summary>
                   <dl className="grid gap-x-8 gap-y-4 pt-2 sm:grid-cols-2">
