@@ -259,7 +259,9 @@ Left out on purpose:
 - [ ] Company accounts in the mobile apps, and a way to forbid passwords
 - [ ] The Hindi texts read by somebody who speaks it well (product owner)
 - [ ] External penetration test (product owner)
-- [ ] Hosting for the shared service. Not chosen (product owner)
+- [x] Several customers on one server, with a command to add them and manage their plans
+  ([several-customers.md](../operations/several-customers.md))
+- [ ] The service installed on the server of the product owner. Needs a domain name (product owner)
 - [ ] Both apps on real phones, and in the stores. Needs accounts (product owner)
 - [ ] User acceptance test with a first customer (product owner)
 - [ ] Legal review of notice, periods and identity documents (product owner)

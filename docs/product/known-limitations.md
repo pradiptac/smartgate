@@ -9,7 +9,7 @@ What GatePass does not do, or does not do yet. For whoever sells, installs or ac
 | SMS provider and, in India, DLT registration | **No text messages.** Visitors verify an email address |
 | WhatsApp business account and approved templates | The channel is off |
 | Apple, Google, Firebase and Expo accounts | The mobile apps exist as source code only. **They have never run on a phone** |
-| Hosting for the shared service | Only the installation on a customer's own server is complete |
+| A server and a domain name | The service for several customers is not installed anywhere. It is [ready for one server](../operations/several-customers.md): when that is down, all customers wait |
 | External penetration test | Only our own [review](../testing/security-review.md) |
 | Legal review | Periods for bookings, entries and the audit log have no limit. The privacy notice has no text |
 | Payment provider, limits and prices | Plans are assigned by hand; the numbers are samples |

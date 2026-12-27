@@ -123,7 +123,7 @@ On screen, or as CSV, Excel or PDF for those who may export. Everybody sees only
 
 - Plans with limits on employees, locations, gates and operators, trials, and days of grace after the end. People with a
   pass can still come in and leave. Payments are not built.
-- Many organizations on one shared service, or one organization on its
-  [own server](docs/operations/dedicated.md).
+- Many organizations on [one shared server](docs/operations/several-customers.md), each with its own plan, or one organization on its
+  [own server](docs/operations/dedicated.md). New organizations are added with a command; they cannot sign up by themselves.
 - Encrypted [backups](docs/operations/backup-recovery.md), [monitoring](docs/operations/monitoring.md) with alerts, and a
   paper procedure for [emergencies](docs/operations/emergency.md).

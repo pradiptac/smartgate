@@ -69,6 +69,19 @@ case $address in '' | 203.*) echo "The audit log has the address \"$address\"." 
 echo "Callers from this machine have the address $address."
 
 expect "organizations" "$(sql "SELECT count(*) || deployment_mode FROM tenants GROUP BY deployment_mode")" 1dedicated
+
+# A second customer on the same server, with a plan.
+customer() { "$here/customer.sh" "$folder" "$@"; }
+customer plans "$here/../../backend/cmd/provision/plans.example.json"
+customer add -slug=acme -name="Acme Tools" -admin-name="Asha Menon" -admin-email=asha@acme.example -plan=starter
+if customer add -slug=acme -name="Another" -admin-name="X Y" -admin-email=x@acme.example -plan=starter 2> /dev/null; then echo "Two customers have the same ID." >&2; exit 1; fi
+if customer add -slug=free -name="No plan" -admin-name="X Y" -admin-email=x@free.example 2> /dev/null; then echo "A customer was added without a plan." >&2; exit 1; fi
+customer subscription -slug=acme -until=2099-12-31 -set=max_gates=3
+customer list | tee "$folder/list"
+expect "the second customer" "$(grep '^acme' "$folder/list" | cut -f 2-4 | tr '\t' ' ')" "Starter active 2099-12-31"
+expect "the first customer" "$(grep '^example' "$folder/list" | cut -f 2-3 | tr '\t' ' ')" "- unlimited"
+get visitor /api/v1/public/acme/config | grep -q '"Acme Tools"' || { echo "The booking page does not know the second customer." >&2; exit 1; }
+
 expect "restarts of the worker" "$(docker inspect -f '{{.RestartCount}}' gatepass-dedicated-worker-1)" 0
 docker logs gatepass-dedicated-worker-1 2>&1 | grep -q '"worker started"' || { echo "The worker has not started." >&2; exit 1; }
 tries=0
@@ -119,7 +132,7 @@ docker exec gatepass-dedicated-backup-1 sh -c 'exec 9> /state/lock; flock 9
 docker compose -p gatepass-dedicated --profile backup --profile monitoring down -v 2> /dev/null
 "$here/restore.sh" --yes "$folder"
 authority
-expect "organization after the restore" "$(sql "SELECT name FROM tenants")" "Example Industries"
+expect "organization after the restore" "$(sql "SELECT string_agg(name, ', ' ORDER BY slug) FROM tenants")" "Acme Tools, Example Industries"
 expect "people after the restore" "$(sql "SELECT string_agg(id::text, ' ') FROM users")" "$people"
 expect "file after the restore" "$(signed /gatepass/tenant/probe.pdf -w ' %{content_type}')" "a passport
  application/pdf"
