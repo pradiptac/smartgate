@@ -27,5 +27,7 @@ arrangement into our own parts. Nothing of the picture itself is in the product.
 - The numbers on tiles have no comparison with last month. GatePass does not count that, and an invented number would
   mislead.
 
-Below 1024 pixels the tabs become the menu behind a button. The phone apps take over the colours. Their icons for the home
-screen are still the green ones, and the default colour of printed passes did not change, since customers choose it.
+Below 1024 pixels the tabs become the menu behind a button. The phone apps take over the colours. Their icons are
+the pass on its strap: black with a person on lilac for employees, cream with the frame of the scanner on black for guards, so
+that nobody opens the wrong one. `packages/design-tokens/scripts/app-icons.mjs` draws them. The default colour of printed passes
+did not change, since customers choose it.
