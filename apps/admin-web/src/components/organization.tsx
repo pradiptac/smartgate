@@ -1,8 +1,9 @@
 "use client";
 
+import { Building2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { Button, Problem, useCan, PageLoading } from "@gatepass/web-ui";
+import { Button, Problem, useCan, PageLoading, SectionTitle } from "@gatepass/web-ui";
 
 import { UnitDialog, type Draft } from "./unit-dialog";
 import { useUnits, type Building, type Location, type Units } from "./units";
@@ -35,11 +36,11 @@ export function Organization() {
           <Row
             unit={company}
             onEdit={edit && (() => edit({ kind: "company", unit: company }))}
-            className="border-b-2 border-green pb-3"
+            className="border-b border-line pb-4"
           >
-            <h2 id={company.id} className="text-xl">
+            <SectionTitle id={company.id} icon={Building2}>
               {company.name}
-            </h2>
+            </SectionTitle>
             {company.legal_name && <p className="text-muted">{company.legal_name}</p>}
           </Row>
           <div className="mt-5 grid gap-x-10 gap-y-8 md:grid-cols-[3fr_2fr]">
@@ -132,7 +133,7 @@ function Directory({ units, building, edit }: { units: Units; building: Building
             <span
               aria-label={`Level ${floor.level}`}
               role="img"
-              className="w-9 shrink-0 rounded-sm bg-green py-0.5 text-center font-semibold text-card tabular-nums"
+              className="w-9 shrink-0 rounded-md bg-ink py-0.5 text-center font-semibold text-card tabular-nums"
             >
               {floor.level}
             </span>
@@ -232,7 +233,7 @@ function Quiet({ label, of, onClick }: { label: string; of?: string; onClick: ()
       onClick={onClick}
       // Says which one a repeated button belongs to.
       aria-label={of && `${label}: ${of}`}
-      className="min-h-11 shrink-0 text-green underline underline-offset-4 hover:text-green-dark"
+      className="min-h-11 shrink-0 text-accent underline underline-offset-4 hover:text-ink"
     >
       {label}
     </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { MapPin } from "lucide-react";
 import { useState } from "react";
 
 import { ApiError, unwrap } from "@gatepass/api-client";
@@ -14,6 +15,7 @@ import {
   useCan,
   useForm,
   PageLoading,
+  SectionTitle,
 } from "@gatepass/web-ui";
 
 import { useUnits, type Gate, type Units } from "./units";
@@ -50,9 +52,9 @@ export function Gates() {
         const gates = units.data!.gates.filter((gate) => gate.location_id === location.id);
         return (
           <section key={location.id} aria-labelledby={location.id} className="mt-8">
-            <h2 id={location.id} className="text-xl">
+            <SectionTitle id={location.id} icon={MapPin}>
               {location.name}
-            </h2>
+            </SectionTitle>
             {gates.length === 0 ? (
               <p className="mt-2 text-muted">No gates yet, so no pass can be scanned here.</p>
             ) : (

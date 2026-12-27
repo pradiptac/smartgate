@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { IdCard } from "lucide-react";
 import { useState } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
@@ -18,6 +19,7 @@ import {
   validity,
   Timeline,
   TimelineStep,
+  SectionTitle,
 } from "../index";
 
 import { download } from "./download";
@@ -74,9 +76,9 @@ export function VisitPasses({ id, zone }: { id: string; zone: string }) {
   const close = () => setAsked(undefined);
   return (
     <section aria-labelledby="passes" className="mt-10">
-      <h2 id="passes" className="text-xl">
+      <SectionTitle id="passes" icon={IdCard}>
         Passes
-      </h2>
+      </SectionTitle>
       <div className="mt-3">
         <Problem error={passes.error ?? first.error ?? save.error} />
       </div>
@@ -141,7 +143,7 @@ export function VisitPasses({ id, zone }: { id: string; zone: string }) {
               </div>
               {person.history.length > 0 && (
                 <details className="mt-4">
-                  <summary className="min-h-6 cursor-pointer text-green underline">
+                  <summary className="min-h-6 cursor-pointer text-accent underline">
                     History of the pass<span className="sr-only"> of {name}</span>
                   </summary>
                   <div className="mt-4">

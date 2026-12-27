@@ -90,7 +90,7 @@ function ContactStep({ tenant, onSent }: { tenant: Tenant; onSent: (c: Challenge
             <input
               type="radio"
               name="type"
-              className="size-4 accent-green"
+              className="size-4 accent-accent"
               checked={type === option}
               onChange={() => setType(option)}
             />
@@ -123,7 +123,7 @@ function ContactStep({ tenant, onSent }: { tenant: Tenant; onSent: (c: Challenge
       </Button>
       {tenant.privacy_notice && (
         <details className="text-sm">
-          <summary className="min-h-6 cursor-pointer text-green underline">
+          <summary className="min-h-6 cursor-pointer text-accent underline">
             {t("How {name} uses your details", { name: tenant.name })}
           </summary>
           <p className="mt-2 whitespace-pre-line">{tenant.privacy_notice}</p>

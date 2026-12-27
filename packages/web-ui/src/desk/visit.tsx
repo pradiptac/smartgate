@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { History, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -27,6 +28,7 @@ import {
   Facts,
   Timeline,
   TimelineStep,
+  SectionTitle,
 } from "../index";
 
 import { VisitPasses } from "./visit-passes";
@@ -132,14 +134,14 @@ export function Visit({ id }: { id: string }) {
                 </div>
               )}
               <section aria-labelledby="people" className="mt-10">
-                <h2 id="people" className="text-xl">
+                <SectionTitle id="people" icon={Users}>
                   People
-                </h2>
+                </SectionTitle>
                 <ul className="rows mt-3">
                   {visit.people.map((person) => (
                     <li
                       key={person.visitor_id}
-                      className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 hover:bg-green-soft/60"
+                      className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 hover:bg-accent-soft/60"
                     >
                       <Link
                         href={`/visitors/${person.visitor_id}`}
@@ -171,9 +173,9 @@ export function Visit({ id }: { id: string }) {
               {can("pass.read") && <VisitPasses id={id} zone={zone} />}
             </div>
             <section aria-labelledby="history" className="panel">
-              <h2 id="history" className="text-xl">
+              <SectionTitle id="history" icon={History}>
                 What happened
-              </h2>
+              </SectionTitle>
               <div className="mt-4">
                 <Timeline>
                   {visit.history.map((step, i) => (

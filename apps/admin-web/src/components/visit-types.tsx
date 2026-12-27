@@ -6,7 +6,16 @@ import { useState } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Checkbox, Dialog, Field, Problem, useForm, ListState } from "@gatepass/web-ui";
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  Field,
+  Problem,
+  useForm,
+  ListState,
+  SectionTitle,
+} from "@gatepass/web-ui";
 
 type VisitType = Schemas["VisitorCategory"];
 
@@ -22,9 +31,9 @@ export function VisitTypes() {
   return (
     <section aria-labelledby="visit-types" className="mt-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id="visit-types" className="text-xl">
+        <SectionTitle id="visit-types" icon={Tags}>
           Types of visit
-        </h2>
+        </SectionTitle>
         <Button look="quiet" onClick={() => setOpen({})}>
           Add type of visit
         </Button>

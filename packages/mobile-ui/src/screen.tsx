@@ -11,7 +11,7 @@ export function useRefresh(refresh?: () => Promise<unknown>) {
     setRefreshing(true);
     void refresh().finally(() => setRefreshing(false));
   };
-  return <RefreshControl refreshing={refreshing} onRefresh={run} tintColor={colors.green} />;
+  return <RefreshControl refreshing={refreshing} onRefresh={run} tintColor={colors.accent} />;
 }
 
 /** The scrolling content of a screen under a native header. */
@@ -38,7 +38,7 @@ export function Screen({
 }
 
 export const screen = StyleSheet.create({
-  background: { flex: 1, backgroundColor: colors.concrete },
+  background: { flex: 1, backgroundColor: colors.page },
   content: {
     padding: 16,
     paddingBottom: 40,

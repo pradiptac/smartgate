@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
     backgroundColor: colors.card,
   },
-  checked: { borderColor: colors.green, backgroundColor: colors.green },
+  checked: { borderColor: colors.ink, backgroundColor: colors.ink },
   text: { fontSize: 17, color: colors.ink },
   checkedText: { color: colors.card, fontWeight: "600" },
 });

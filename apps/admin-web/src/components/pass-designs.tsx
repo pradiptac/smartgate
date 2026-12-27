@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Palette } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
@@ -16,6 +17,7 @@ import {
   Select,
   useAction,
   PageLoading,
+  SectionTitle,
 } from "@gatepass/web-ui";
 
 import { optional, showProblems, text, z } from "./form";
@@ -50,9 +52,9 @@ export function PassDesigns() {
   return (
     <section aria-labelledby="designs" className="mt-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id="designs" className="text-xl">
+        <SectionTitle id="designs" icon={Palette}>
           Card designs
-        </h2>
+        </SectionTitle>
         {standard && <Button onClick={() => setEdited("new")}>Add design</Button>}
       </div>
       <Problem error={designs.error} />

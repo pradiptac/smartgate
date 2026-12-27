@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, UserRound, ClipboardList, Users, QrCode } from "lucide-react";
+import { ClipboardList, Clock, IdCard, QrCode, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -21,6 +21,7 @@ import {
   visitTime,
   PageLoading,
   Note,
+  SectionTitle,
 } from "@gatepass/web-ui";
 
 import { api } from "./api";
@@ -241,16 +242,16 @@ function Passes({ passes }: { passes: Booking["passes"] }) {
   }
   return (
     <section aria-labelledby="passes" className="mt-6">
-      <h2 id="passes" className="text-xl">
+      <SectionTitle id="passes" icon={IdCard}>
         {t("Passes")}
-      </h2>
+      </SectionTitle>
       <p className="text-muted">{t("Each person needs their own. Open it and send it to them.")}</p>
       <ul className="rows mt-3">
         {passes.map((pass) => (
           <li key={pass.token}>
             <a
               href={`/p#${pass.token}`}
-              className="flex min-h-12 items-center gap-3 px-4 py-2 font-semibold text-green -outline-offset-3 hover:bg-green-soft"
+              className="flex min-h-12 items-center gap-3 px-4 py-2 font-semibold text-accent -outline-offset-3 hover:bg-accent-soft"
             >
               <QrCode aria-hidden className="size-5 shrink-0" />
               {t("Pass for {name}", { name: pass.full_name })}

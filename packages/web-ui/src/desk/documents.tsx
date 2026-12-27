@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText } from "lucide-react";
+import { FileCheck, FileText } from "lucide-react";
 import { useState } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
@@ -15,6 +15,7 @@ import {
   UploadForm,
   useCan,
   ListState,
+  SectionTitle,
 } from "../index";
 
 import { day } from "./labels";
@@ -51,9 +52,9 @@ export function Documents({ visitor }: { visitor: Schemas["Visitor"] }) {
   return (
     <section aria-labelledby="documents" className="mt-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id="documents" className="text-xl">
+        <SectionTitle id="documents" icon={FileCheck}>
           Identity documents
-        </h2>
+        </SectionTitle>
         {mayUpload && (
           <Button look="quiet" onClick={() => setAdding("new")}>
             Add document
@@ -87,7 +88,7 @@ export function Documents({ visitor }: { visitor: Schemas["Visitor"] }) {
               </div>
               {earlier.length > 0 && (
                 <details className="mt-2">
-                  <summary className="min-h-11 cursor-pointer py-2.5 text-green">
+                  <summary className="min-h-11 cursor-pointer py-2.5 text-accent">
                     Earlier versions ({earlier.length})
                   </summary>
                   <ul className="grid gap-3 border-l-2 border-line pl-4">

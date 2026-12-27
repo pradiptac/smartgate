@@ -7,7 +7,7 @@
     "icon": "./assets/icon.png",
     "scheme": "gatepass-employee",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#f1f5f4",
+    "backgroundColor": "#f5f1ea",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.gatepass360.employee"
@@ -18,7 +18,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "monochromeImage": "./assets/monochrome-icon.png",
-        "backgroundColor": "#f1f5f4"
+        "backgroundColor": "#f5f1ea"
       }
     },
     "plugins": [
@@ -27,7 +27,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#f1f5f4",
+          "backgroundColor": "#f5f1ea",
           "image": "./assets/splash-icon.png",
           "imageWidth": 160
         }
@@ -36,7 +36,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#00604a",
+          "color": "#5b3aa6",
           "defaultChannel": "visits"
         }
       ]

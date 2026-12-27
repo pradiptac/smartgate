@@ -7,7 +7,7 @@ export function Notice({ name, text, problem }: { name: string; text: string; pr
   return (
     <div>
       <details className="text-sm">
-        <summary className="min-h-6 cursor-pointer text-green underline">
+        <summary className="min-h-6 cursor-pointer text-accent underline">
           {t("How {name} uses your details", { name })}
         </summary>
         <p className="mt-2 whitespace-pre-line">{text}</p>

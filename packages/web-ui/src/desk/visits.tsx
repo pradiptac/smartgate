@@ -22,6 +22,7 @@ import {
   visitStates,
   visitTime,
   ListState,
+  SectionTitle,
 } from "../index";
 
 type Booking = Schemas["Booking"];
@@ -164,7 +165,7 @@ function VisitRow({ visit, time, note }: { visit: Booking; time: ReactNode; note
   const open = visit.status === "pending_approval" || visit.status === "approved";
   const inside = visit.people.filter((p) => p.checked_in_at && !p.checked_out_at).length;
   return (
-    <li className="relative flex flex-wrap items-start gap-x-6 gap-y-2 px-4 py-3 hover:bg-green-soft/60">
+    <li className="relative flex flex-wrap items-start gap-x-6 gap-y-2 px-4 py-3 hover:bg-accent-soft/60">
       <div className="shrink-0 tabular-nums max-sm:w-full sm:w-28">{time}</div>
       <div className="min-w-0 flex-1 basis-56">
         <Link
@@ -182,7 +183,7 @@ function VisitRow({ visit, time, note }: { visit: Booking; time: ReactNode; note
       <div className="text-sm max-sm:[&>span]:absolute max-sm:[&>span]:top-2.5 max-sm:[&>span]:right-4 sm:flex sm:flex-col sm:items-end">
         <VisitState status={visit.status} />
         {inside > 0 && (
-          <p className="mt-1 font-semibold text-green">
+          <p className="mt-1 font-semibold text-accent">
             {visit.people.length === 1 ? "Inside" : `${inside} of ${visit.people.length} inside`}
           </p>
         )}
@@ -208,9 +209,9 @@ export function VisitsOf({ visitorId }: { visitorId: string }) {
   const visits = list.data?.items ?? [];
   return (
     <section aria-labelledby="visits" className="mt-10">
-      <h2 id="visits" className="text-xl">
+      <SectionTitle id="visits" icon={CalendarDays}>
         Visits
-      </h2>
+      </SectionTitle>
       <Problem error={list.error} />
       <ListState
         icon={CalendarDays}
@@ -223,7 +224,7 @@ export function VisitsOf({ visitorId }: { visitorId: string }) {
           {visits.map((visit) => (
             <li
               key={visit.id}
-              className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 hover:bg-green-soft/60"
+              className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 hover:bg-accent-soft/60"
             >
               <div>
                 <Link

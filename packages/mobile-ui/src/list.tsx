@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  pressed: { backgroundColor: colors.greenSoft },
+  pressed: { backgroundColor: colors.accentSoft },
   grow: { flex: 1, gap: 3 },
   arrow: {
     width: 9,
@@ -169,11 +169,11 @@ const tones = StyleSheet.create({
   good: { borderColor: colors.green, backgroundColor: colors.greenSoft },
   bad: { borderColor: colors.danger, backgroundColor: colors.dangerSoft },
   waiting: { borderColor: colors.strap, backgroundColor: colors.strapSoft },
-  quiet: { borderColor: colors.line, backgroundColor: colors.concrete },
+  quiet: { borderColor: colors.line, backgroundColor: colors.page },
 });
 
 const texts = StyleSheet.create({
-  good: { color: colors.greenDark },
+  good: { color: colors.green },
   bad: { color: colors.danger },
   waiting: { color: colors.ink },
   quiet: { color: colors.muted },

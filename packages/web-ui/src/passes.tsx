@@ -120,7 +120,7 @@ export function IssuedPasses({
           {passes.map((pass) => (
             <li
               key={pass.id}
-              className={`relative flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 ${name ? "hover:bg-green-soft/60" : ""}`}
+              className={`relative flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 ${name ? "hover:bg-accent-soft/60" : ""}`}
             >
               <p className="w-28 shrink-0 tabular-nums">{pass.number}</p>
               <div className="min-w-0 flex-1 basis-56">

@@ -163,10 +163,10 @@ function Details({
   onItem: () => void;
 }) {
   const changes = details(entry.before, entry.after);
-  const link = "min-h-9 text-green underline underline-offset-4";
+  const link = "min-h-9 text-accent underline underline-offset-4";
   return (
     <details>
-      <summary className="w-fit cursor-pointer py-1 text-sm text-green underline underline-offset-4">
+      <summary className="w-fit cursor-pointer py-1 text-sm text-accent underline underline-offset-4">
         Details
       </summary>
       <div className="grid gap-3 pt-2 pb-1 text-sm">

@@ -60,7 +60,7 @@ function Password({ app, onForgot }: { app: StaffAppName; onForgot: () => void }
         <Button look="quiet" busy={company.busy} onClick={toCompany}>
           Use your company account
         </Button>
-        <button type="button" onClick={onForgot} className="min-h-11 text-green underline">
+        <button type="button" onClick={onForgot} className="min-h-11 text-accent underline">
           Forgot your password?
         </button>
       </form>
@@ -269,7 +269,7 @@ export function SetPassword({ app }: { app: StaffAppName }) {
         {/* A full page load, so that nothing of this page stays in memory. */}
         <a
           href="/"
-          className="mt-6 flex min-h-11 items-center justify-center rounded-lg bg-green font-semibold text-card"
+          className="mt-6 flex min-h-11 items-center justify-center rounded-full bg-ink font-medium text-card"
         >
           Sign in
         </a>

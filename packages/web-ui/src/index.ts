@@ -31,6 +31,7 @@ export {
   PageLoading,
   Portrait,
   Saved,
+  SectionTitle,
   Skeleton,
   Steps,
   Timeline,

@@ -14,7 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/outfit": "^6.0.0",
     "@gatepass/api-client": "workspace:*",
     "@gatepass/design-tokens": "workspace:*",
     "@gatepass/language": "workspace:*",

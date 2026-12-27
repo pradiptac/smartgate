@@ -1,7 +1,7 @@
 "use client";
 
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { Handshake } from "lucide-react";
+import { CalendarDays, Handshake } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
@@ -24,6 +24,7 @@ import {
   VisitState,
   visitTime,
   ListState,
+  SectionTitle,
 } from "@gatepass/web-ui";
 
 type Booking = Schemas["Booking"];
@@ -71,9 +72,9 @@ export function Hosting() {
       )}
       <section aria-labelledby="visits" className="mt-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="visits" className="text-xl">
+          <SectionTitle id="visits" icon={CalendarDays}>
             {all ? "All your visits" : "Coming up"}
-          </h2>
+          </SectionTitle>
           <Button look="quiet" onClick={() => filters.set("show", all ? "" : "all")}>
             {all ? "Show only what is coming up" : "Show past visits too"}
           </Button>
@@ -127,9 +128,9 @@ function Requests({
   if (!empty && !answering && requests.length === 0 && !list.error) return null;
   return (
     <section aria-labelledby={id} className="mt-10">
-      <h2 id={id} className="text-xl">
+      <SectionTitle id={id} icon={Handshake}>
         {title}
-      </h2>
+      </SectionTitle>
       {note && <p className="mt-1 max-w-prose text-muted">{note}</p>}
       <Problem error={list.error} />
       <ListState
@@ -271,7 +272,7 @@ function List({ all }: { all: boolean }) {
           {visits.map((v) => (
             <li
               key={v.id}
-              className="relative flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 hover:bg-green-soft/60"
+              className="relative flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 hover:bg-accent-soft/60"
             >
               <div className="min-w-0 flex-1 basis-56">
                 <button

@@ -29,23 +29,36 @@ function contrast(a: string, b: string) {
   return (light! + 0.05) / (dark! + 0.05);
 }
 
-test.each([
-  [colors.ink, colors.concrete],
-  [colors.muted, colors.concrete],
+const pairs: [string, string][] = [
+  [colors.ink, colors.page],
+  [colors.muted, colors.page],
   [colors.muted, colors.card],
   [colors.card, colors.green],
-  [colors.green, colors.concrete],
+  [colors.card, colors.ink],
+  [colors.card, colors.inkSoft],
+  [colors.accent, colors.page],
+  [colors.accent, colors.accentSoft],
+  [colors.muted, colors.accentSoft],
+  ...[colors.ink, colors.muted, colors.accent, colors.danger].map(
+    (text) => [text, colors.glow] as [string, string],
+  ),
+  ...[colors.sand, colors.sky, colors.lilac, colors.peach, colors.orchid, colors.rose].map(
+    (pastel) => [colors.ink, pastel] as [string, string],
+  ),
+  [colors.green, colors.page],
   [colors.danger, colors.card],
   [colors.ink, colors.dangerSoft],
   [colors.danger, colors.dangerSoft],
   [colors.ink, colors.strapSoft],
-  [colors.greenDark, colors.greenSoft],
-  [colors.card, colors.greenDark],
-])("%s on %s is readable", (text, background) => {
+  [colors.green, colors.greenSoft],
+  [colors.card, colors.danger],
+];
+test.each(pairs)("%s on %s is readable", (text, background) => {
   expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
 });
 
 test("the outline of a field stands out from the field and from the page", () => {
   expect(contrast(colors.edge, colors.card)).toBeGreaterThanOrEqual(3);
-  expect(contrast(colors.edge, colors.concrete)).toBeGreaterThanOrEqual(3);
+  expect(contrast(colors.edge, colors.glow)).toBeGreaterThanOrEqual(3);
+  expect(contrast(colors.edge, colors.page)).toBeGreaterThanOrEqual(3);
 });

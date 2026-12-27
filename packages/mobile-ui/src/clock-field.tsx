@@ -77,7 +77,7 @@ export function ClockField({ label, mode, value, onChange, start, min, problem }
           value={toDate(mode, value || start)}
           minimumDate={min ? toDate("date", min) : undefined}
           display={android ? "default" : mode === "date" ? "inline" : "spinner"}
-          accentColor={colors.green}
+          accentColor={colors.accent}
           onValueChange={(_, date) => {
             if (android) setOpen(false);
             onChange(fromDate(mode, date));

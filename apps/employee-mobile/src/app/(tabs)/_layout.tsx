@@ -9,7 +9,7 @@ export default function TabsLayout() {
   const unread = useNotifications().data?.pages[0]?.unread ?? 0;
   const { Trigger } = NativeTabs;
   return (
-    <NativeTabs tintColor={colors.green} badgeBackgroundColor={colors.danger}>
+    <NativeTabs tintColor={colors.accent} badgeBackgroundColor={colors.danger}>
       <Trigger name="(home)">
         <Trigger.Icon sf="house.fill" md="home" />
         <Trigger.Label>Home</Trigger.Label>

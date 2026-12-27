@@ -1,10 +1,19 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Archive, ChartColumn } from "lucide-react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, momentAt, Problem, useAction, useCan, PageLoading } from "@gatepass/web-ui";
+import {
+  Button,
+  momentAt,
+  Problem,
+  useAction,
+  useCan,
+  PageLoading,
+  SectionTitle,
+} from "@gatepass/web-ui";
 
 import { useSubscription } from "./plan-notice";
 import { featureNames, monthName, size, standing, usage } from "./plan-words";
@@ -59,7 +68,7 @@ function Overview({ plan }: { plan: Schemas["Subscription"] }) {
                         className="mt-2 block h-2 max-w-64 overflow-hidden rounded-full bg-line"
                       >
                         <span
-                          className={`block h-full ${line.note ? "bg-strap" : "bg-green"}`}
+                          className={`block h-full ${line.note ? "bg-strap" : "bg-accent"}`}
                           style={{ width: `${line.share * 100}%` }}
                         />
                       </span>
@@ -87,9 +96,9 @@ function Overview({ plan }: { plan: Schemas["Subscription"] }) {
       </div>
       {plan.months.length > 0 && (
         <section aria-labelledby="months" className="mt-10">
-          <h2 id="months" className="text-xl">
+          <SectionTitle id="months" icon={ChartColumn}>
             Visitors who came in
-          </h2>
+          </SectionTitle>
           <dl className="panel mt-3 grid max-w-md grid-cols-[1fr_auto] gap-x-6 gap-y-1">
             {plan.months.map(({ month, visitors }) => (
               <div key={month} className="contents">
@@ -136,9 +145,9 @@ function Copies() {
   const items = copies.data?.items ?? [];
   return (
     <section aria-labelledby="copies" className="mt-10">
-      <h2 id="copies" className="text-xl">
+      <SectionTitle id="copies" icon={Archive}>
         Copy of all records
-      </h2>
+      </SectionTitle>
       <p className="mt-2 max-w-prose">
         A ZIP file with a table for each kind of record: visits, visitors with their contact
         details, employees, gates, passes and the audit log. Identity documents and photographs are

@@ -1,14 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Problem, useCan, useMe, PageLoading } from "@gatepass/web-ui";
+import { Problem, useCan, useMe, PageLoading, SectionTitle } from "@gatepass/web-ui";
 import { Today } from "@gatepass/web-ui/desk";
 
 /** The first page: the day at a glance, or their own visitors for those who only host. */
@@ -92,18 +92,18 @@ function Tasks() {
   if (tasks.length === 0) return null;
   return (
     <section aria-labelledby="tasks" className="mt-10">
-      <h2 id="tasks" className="text-xl">
+      <SectionTitle id="tasks" icon={ListChecks}>
         Waits for you
-      </h2>
+      </SectionTitle>
       <ul className="rows mt-3">
         {tasks.map(({ href, text }) => (
           <li key={href}>
             <Link
               href={href}
-              className="flex min-h-13 items-center justify-between gap-4 px-4 py-2 font-semibold -outline-offset-3 hover:bg-green-soft/60"
+              className="flex min-h-13 items-center justify-between gap-4 px-4 py-2 font-semibold -outline-offset-3 hover:bg-accent-soft/60"
             >
               {text}
-              <ChevronRight aria-hidden className="size-5 shrink-0 text-green" />
+              <ChevronRight aria-hidden className="size-5 shrink-0 text-accent" />
             </Link>
           </li>
         ))}

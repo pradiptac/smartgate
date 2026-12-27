@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Siren } from "lucide-react";
 import { useState } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
@@ -18,6 +19,7 @@ import {
   useCan,
   useForm,
   Saved,
+  SectionTitle,
 } from "../index";
 
 type Kind = Schemas["AlertKind"];
@@ -38,9 +40,9 @@ export function Alerts({ places }: { places: { id: string; name: string }[] }) {
   if (!maySend && alerts.length === 0) return null;
   return (
     <section aria-labelledby="alerts" className="mt-8 print:hidden">
-      <h2 id="alerts" className="text-xl">
+      <SectionTitle id="alerts" icon={Siren}>
         Alerts
-      </h2>
+      </SectionTitle>
       {maySend && (
         <div className="mt-3 flex flex-wrap items-center gap-4">
           <Button onClick={() => setOpen(true)}>Send alert</Button>

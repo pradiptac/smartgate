@@ -18,13 +18,13 @@ import { ApiError } from "@gatepass/api-client";
 import { useWords } from "@gatepass/language/react";
 
 const button = {
-  primary: "bg-green text-card hover:bg-green-dark",
-  quiet: "border border-line bg-card text-ink hover:border-edge hover:bg-concrete",
+  primary: "bg-ink text-card hover:bg-ink-soft",
+  quiet: "border border-line bg-card text-ink hover:border-edge hover:bg-page",
   danger: "bg-danger text-card hover:bg-danger/90",
 };
 
 const shape =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors [&>svg]:size-4.5 [&>svg]:shrink-0";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-medium transition-colors [&>svg]:size-4.5 [&>svg]:shrink-0";
 
 /** The look of a button, for links. */
 export const buttonLook = (look: keyof typeof button = "primary") => `${shape} ${button[look]}`;
@@ -125,8 +125,8 @@ export function FileField({
   return (
     <Labelled {...{ label, hint, problem }}>
       {(field) => (
-        <div className="relative flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-edge bg-concrete/60 px-4 py-4 text-center transition-colors hover:border-green hover:bg-green-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-green has-aria-invalid:border-danger">
-          <Upload aria-hidden className="size-5 text-green" />
+        <div className="relative flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-edge bg-page/60 px-4 py-4 text-center transition-colors hover:border-accent hover:bg-accent-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent has-aria-invalid:border-danger">
+          <Upload aria-hidden className="size-5 text-accent" />
           <span aria-hidden className="max-w-full text-sm break-words">
             {name ? (
               <span className="font-semibold">{name}</span>
@@ -238,7 +238,7 @@ export function Checkbox({
         type="checkbox"
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="my-3 size-5 shrink-0 accent-green"
+        className="my-3 size-5 shrink-0 accent-accent"
       />
       <div className="py-2.5">
         <label htmlFor={id}>{label}</label>
@@ -293,7 +293,7 @@ export function Dialog({
         type="button"
         aria-label={t("Close this window")}
         onClick={onClose}
-        className="absolute top-4 right-4 flex size-11 items-center justify-center rounded-lg text-muted hover:bg-concrete hover:text-ink sm:top-6 sm:right-6"
+        className="absolute top-4 right-4 flex size-11 items-center justify-center rounded-full text-muted border border-line hover:bg-page hover:text-ink sm:top-6 sm:right-6"
       >
         <X aria-hidden className="size-5" />
       </button>
@@ -317,7 +317,7 @@ export function CodeField({ label, hint, problem }: Labels) {
                 key={i}
                 className={`flex h-13 w-10 items-center justify-center rounded-lg border border-edge bg-card text-xl font-semibold tabular-nums sm:w-12 ${
                   i === Math.min(digits.length, DIGITS - 1)
-                    ? "group-focus-within:border-green group-focus-within:outline-3 group-focus-within:outline-green"
+                    ? "group-focus-within:border-accent group-focus-within:outline-3 group-focus-within:outline-accent"
                     : ""
                 }`}
               >

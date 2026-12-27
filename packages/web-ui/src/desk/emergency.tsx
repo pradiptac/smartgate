@@ -1,10 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { MapPin } from "lucide-react";
 
 import { unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, cameAt, Problem, PageLoading, Note } from "../index";
+import { Button, cameAt, Problem, PageLoading, Note, SectionTitle } from "../index";
 
 import { Face } from "./inside";
 import { Alerts } from "./send-alert";
@@ -73,9 +74,9 @@ export function EmergencyRegister() {
           <Alerts places={data.locations} />
           {data.locations.map((place) => (
             <section key={place.id} aria-labelledby={place.id} className="mt-10 print:mt-6">
-              <h2 id={place.id} className="text-xl">
+              <SectionTitle id={place.id} icon={MapPin}>
                 {place.name}
-              </h2>
+              </SectionTitle>
               {place.people.length === 0 ? (
                 <p className="mt-2 text-muted">No visitor is inside.</p>
               ) : (

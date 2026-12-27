@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { expectAccessible, joinAsAdministrator, newestMessage, watchConsole } from "./support";
+import {
+  expectAccessible,
+  joinAsAdministrator,
+  newestMessage,
+  watchConsole,
+  openPage,
+} from "./support";
 
 test("an administrator writes messages, sends an alert and sees what went out", async ({
   page,
@@ -10,11 +16,10 @@ test("an administrator writes messages, sends an alert and sees what went out", 
   const slug = await joinAsAdministrator(page, request);
   const email = `admin@${slug}.example`;
   const checkConsole = watchConsole(page);
-  const menu = page.getByRole("navigation", { name: "Main" });
   const dialog = page.getByRole("dialog");
   const main = page.getByRole("main");
 
-  await menu.getByRole("link", { name: "Messages" }).click();
+  await openPage(page, "Setup", "Messages");
   await expect(main.getByText("Password link")).toBeVisible();
   await expect(main.getByText("By email")).toBeVisible();
   await expectAccessible(page);
@@ -41,7 +46,7 @@ test("an administrator writes messages, sends an alert and sees what went out", 
 
   // An alert reaches the inbox, the mail and every page.
   const before = new Date();
-  await menu.getByRole("link", { name: "Emergency register" }).click();
+  await openPage(page, "Gates", "Emergency register");
   await page.getByRole("button", { name: "Send alert" }).click();
   await dialog.getByLabel("What to do").fill("");
   await dialog.getByRole("button", { name: "Send alert" }).click();
@@ -55,14 +60,14 @@ test("an administrator writes messages, sends an alert and sees what went out", 
   expect(await newestMessage(request, email, before)).toContain("Leave by the east stairs.");
   const banner = page.getByRole("alert").filter({ hasText: "Leave by the east stairs." });
   await expect(banner).toBeVisible({ timeout: 45_000 });
-  await expect(menu.getByRole("link", { name: "Notifications 1 new" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Notifications 1 new" })).toBeVisible();
   await expectAccessible(page);
   await banner.getByRole("link", { name: "Open notifications" }).click();
   await expect(main.getByText(/^Emergency at /)).toBeVisible();
   await expect(banner).toBeHidden();
   await expectAccessible(page);
 
-  await menu.getByRole("link", { name: "Audit log" }).click();
+  await openPage(page, "Setup", "Audit log");
   await expect(main.getByText("sent an emergency alert")).toBeVisible();
   await expect(main.getByText("changed what a message says").first()).toBeVisible();
   checkConsole();

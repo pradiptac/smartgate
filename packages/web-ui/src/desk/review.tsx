@@ -146,7 +146,7 @@ function Preview({ id, name }: { id: string; name: string }) {
         <img
           src={link.data.url}
           alt={name}
-          className="max-h-[55vh] min-h-32 w-full rounded-lg bg-concrete object-contain"
+          className="max-h-[55vh] min-h-32 w-full rounded-lg bg-page object-contain"
         />
       )}
       {expired ? (
@@ -212,7 +212,7 @@ export function ReviewQueue() {
                   )}
                 </p>
                 <p className="text-sm text-muted">
-                  <Link href={`/visitors/${document.visitor_id}`} className="text-green underline">
+                  <Link href={`/visitors/${document.visitor_id}`} className="text-accent underline">
                     {document.visitor_name}
                   </Link>
                   {document.location_name && `, ${document.location_name}`}

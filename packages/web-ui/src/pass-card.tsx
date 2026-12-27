@@ -27,7 +27,7 @@ export function PassCard({
   children: ReactNode;
 }) {
   return (
-    <main className="flex min-h-dvh justify-center overflow-x-clip bg-[radial-gradient(var(--color-line)_1.25px,transparent_1.25px)] bg-size-[1.5rem_1.5rem] bg-top px-4 pb-12">
+    <main className="flex min-h-dvh justify-center glowing overflow-x-clip px-4 pb-12">
       <div className="hang w-full max-w-md">
         <div aria-hidden className="relative z-10 mx-auto h-28 w-10">
           <div
@@ -40,12 +40,9 @@ export function PassCard({
         </div>
         <div
           onPointerMove={light}
-          className="laminated rounded-3xl border border-line bg-card px-6 pt-5 pb-8 shadow-[0_24px_48px_-24px_rgb(22_38_43/0.35)] sm:px-9"
+          className="laminated rounded-3xl border border-line bg-card px-6 pt-5 pb-8 shadow-[0_24px_48px_-24px_rgb(23_20_18/0.35)] sm:px-9"
         >
-          <div
-            aria-hidden
-            className="mx-auto h-3 w-20 rounded-full border border-line bg-concrete"
-          />
+          <div aria-hidden className="mx-auto h-3 w-20 rounded-full border border-line bg-page" />
           <p className="mt-7 font-semibold text-muted">{issuer}</p>
           <h1 className="mt-1 text-3xl leading-tight">{title}</h1>
           {steps && <div className="mt-4">{steps}</div>}

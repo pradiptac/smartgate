@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LogOut, Menu, X } from "lucide-react";
+import { LogOut, Menu, MonitorSmartphone, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -10,7 +10,7 @@ import { unwrap } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
 
 import { Button, Problem } from "./controls";
-import { ListState, PageLoading, Portrait } from "./ui";
+import { ListState, SectionTitle, PageLoading, Portrait } from "./ui";
 import { useAction } from "./use-action";
 
 export function useMe() {
@@ -40,6 +40,8 @@ export interface Destination {
   group?: string;
   /** Not in the navigation. The permission still counts. */
   unlisted?: boolean;
+  /** Stands as a round button in the corner. On a phone it is in the menu like the others. */
+  corner?: boolean;
   /** Shows how many notifications are new. */
   counts?: boolean;
 }
@@ -67,6 +69,9 @@ export const pageAt = (pages: Destination[], pathname: string) =>
     .filter(({ href }) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)))
     .sort((a, b) => b.href.length - a.href.length)[0];
 
+const round =
+  "flex size-11 items-center justify-center rounded-full border border-line hover:border-edge hover:bg-page aria-[current=page]:border-ink aria-disabled:opacity-60 [&>svg]:size-5";
+
 /** The frame around every page, and the page itself. */
 export function StaffPage({
   app,
@@ -90,100 +95,146 @@ export function StaffPage({
   const listed = pages.filter((page) => !page.unlisted && mayOpen(page));
   const page = pageAt(pages, pathname);
   const here = pageAt(listed, pathname);
-  const groups = [...new Set(listed.map(({ group }) => group))];
-  const links = (group?: string) =>
-    listed
-      .filter((one) => one.group === group)
-      .map(({ href, label, icon, counts }) => (
-        <li key={href}>
-          <Link
-            href={href}
-            onClick={() => setMenu(false)}
-            aria-current={href === here?.href ? "page" : undefined}
-            className="relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-card/85 hover:bg-card/10 hover:text-card focus-visible:outline-strap aria-[current=page]:bg-card aria-[current=page]:font-semibold aria-[current=page]:text-green-dark aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2 aria-[current=page]:before:-left-3 aria-[current=page]:before:w-1.5 aria-[current=page]:before:rounded-r-sm aria-[current=page]:before:bg-strap lg:min-h-9 [&>svg]:size-4.5 [&>svg]:shrink-0"
-          >
-            {icon}
-            {label}
-            {counts && unread > 0 && (
-              <span className="ml-auto rounded-full bg-strap px-2 text-sm font-semibold text-ink tabular-nums">
-                {unread}
-                <span className="sr-only"> new</span>
-              </span>
-            )}
-          </Link>
-        </li>
-      ));
+  // The tabs along the top: one for each page on its own, and one for each group of pages.
+  const tabs = listed
+    .filter(({ corner }) => !corner)
+    .map((one) => (one.group ? listed.filter(({ group }) => group === one.group) : [one]))
+    .filter(([first], i, all) => all.findIndex(([other]) => other === first) === i)
+    .map((pages) => ({
+      href: pages[0]!.href,
+      label: pages.length > 1 ? pages[0]!.group : pages[0]!.label,
+      pages,
+      open: Boolean(here && pages.includes(here)),
+    }));
+  const beside = tabs.find(({ open }) => open)?.pages ?? [];
+  const news = unread > 0 && (
+    <span className="rounded-full bg-danger px-1.5 text-xs font-semibold text-card tabular-nums">
+      {unread}
+      <span className="sr-only"> new</span>
+    </span>
+  );
+  const link = ({ href, label, icon, counts }: Destination) => (
+    <Link
+      href={href}
+      onClick={() => setMenu(false)}
+      aria-current={href === here?.href ? "page" : undefined}
+      className="flex min-h-11 items-center gap-2.5 rounded-full px-4 hover:bg-accent-soft aria-[current=page]:bg-ink aria-[current=page]:font-medium aria-[current=page]:text-card lg:min-h-10 lg:border lg:border-line lg:bg-card lg:hover:border-edge [&>svg]:size-4.5 [&>svg]:shrink-0"
+    >
+      {icon}
+      {label}
+      {counts && news}
+    </Link>
+  );
   return (
-    // On a wide screen the name of the organization stands above the navigation, and the person
-    // above the page. On a narrow one they share a bar, and the navigation opens below it.
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] print:block">
-      <header className="flex items-center justify-between gap-3 bg-green-dark px-4 py-2.5 lg:contents print:hidden">
-        <div className="flex min-w-0 items-center gap-3 text-card lg:bg-green-dark lg:px-6 lg:pt-6 lg:pb-4">
-          <span aria-hidden className="h-9 w-2.5 shrink-0 rounded-sm bg-strap" />
-          <p className="min-w-0 leading-tight">
-            <span className="block truncate font-semibold">
-              {me.data ? me.data.tenant.name : "GatePass"}
-            </span>
-            <span className="block text-sm text-card/80">{app}</span>
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 lg:justify-end lg:gap-4 lg:border-b lg:border-line lg:bg-card lg:px-8 lg:py-2.5">
-          {me.data && (
-            <div className="hidden items-center gap-3 lg:flex">
-              <Portrait
-                visitor={{ full_name: me.data.display_name }}
-                round
-                className="size-9 text-sm"
-              />
-              <p className="max-w-60 truncate font-semibold">{me.data.display_name}</p>
+    <div className="min-h-dvh bg-peach lg:p-2.5 print:bg-transparent print:p-0">
+      <div className="glowing flex min-h-dvh flex-col overflow-clip lg:min-h-[calc(100dvh-1.25rem)] lg:rounded-3xl print:block print:bg-none">
+        <header className="bg-card print:hidden">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 lg:items-stretch lg:px-8 lg:py-0">
+            <div className="flex min-w-0 items-center gap-3 lg:max-w-56 lg:py-4">
+              <span
+                aria-hidden
+                className="flex size-10 shrink-0 items-start justify-center rounded-xl bg-ink"
+              >
+                <span className="h-5 w-2 rounded-b-sm bg-strap" />
+              </span>
+              <p className="min-w-0 leading-tight">
+                <span className="block truncate font-medium">
+                  {me.data ? me.data.tenant.name : "GatePass"}
+                </span>
+                <span className="block text-sm text-muted">{app}</span>
+              </p>
             </div>
-          )}
-          <Button
-            look="quiet"
-            busy={signOut.busy}
-            onClick={() => void signOut.run()}
-            className="max-lg:px-3"
-          >
-            <LogOut aria-hidden className="max-sm:hidden" />
-            Sign out
-          </Button>
-          {listed.length > 0 && (
-            <Button
-              look="quiet"
-              className="max-lg:px-3 lg:hidden"
-              aria-expanded={menu}
-              aria-controls="main-navigation"
-              onClick={() => setMenu(!menu)}
-            >
-              {menu ? <X aria-hidden /> : <Menu aria-hidden />}
-              Menu
-            </Button>
-          )}
-        </div>
-      </header>
-      <nav
-        id="main-navigation"
-        aria-label="Main"
-        className={`${menu ? "block" : "hidden"} bg-green-dark lg:block print:hidden`}
-      >
-        <div className="px-3 pt-1 pb-6 lg:sticky lg:top-0 lg:max-h-dvh lg:overflow-y-auto">
-          {groups.map((group) => (
-            <div key={group ?? ""} className="mb-4">
-              {group && (
-                <p id={`group-${group}`} className="px-3 pt-1 pb-1 text-sm text-card/75">
-                  {group}
-                </p>
-              )}
-              <ul aria-labelledby={group && `group-${group}`} className="grid gap-0.5">
-                {links(group)}
+            <nav aria-label="Main" className="hidden min-w-0 lg:block">
+              <ul className="flex h-full items-end">
+                {tabs.map(({ href, label, open, pages }) => (
+                  <li key={href} className="h-full pt-2.5">
+                    <Link
+                      href={href}
+                      aria-current={open ? (pages.length > 1 ? "true" : "page") : undefined}
+                      className={`flex h-full items-center rounded-t-3xl px-3.5 whitespace-nowrap xl:px-6 ${open ? "tab-open font-medium" : "text-muted hover:text-ink"}`}
+                    >
+                      {label}
+                    </Link>
+                  </li>
+                ))}
               </ul>
+            </nav>
+            <div className="flex shrink-0 items-center gap-2">
+              {listed
+                .filter(({ corner }) => corner)
+                .map(({ href, label, icon, counts }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    title={label}
+                    aria-current={href === here?.href ? "page" : undefined}
+                    className={`${round} relative max-lg:hidden`}
+                  >
+                    {counts || !me.data ? (
+                      icon
+                    ) : (
+                      <Portrait
+                        visitor={{ full_name: me.data.display_name }}
+                        round
+                        className="size-full text-sm"
+                      />
+                    )}
+                    <span className="sr-only">{label}</span>
+                    {counts && <span className="absolute -top-1 -right-1 flex">{news}</span>}
+                  </Link>
+                ))}
+              <button
+                type="button"
+                title="Sign out"
+                aria-disabled={signOut.busy || undefined}
+                onClick={() => void (signOut.busy || signOut.run())}
+                className={round}
+              >
+                <LogOut aria-hidden />
+                <span className="sr-only">Sign out</span>
+              </button>
+              {listed.length > 0 && (
+                <Button
+                  look="quiet"
+                  className="px-4 lg:hidden"
+                  aria-expanded={menu}
+                  aria-controls="main-navigation"
+                  onClick={() => setMenu(!menu)}
+                >
+                  {menu ? <X aria-hidden /> : <Menu aria-hidden />}
+                  Menu
+                </Button>
+              )}
             </div>
-          ))}
-        </div>
-      </nav>
-      <div className="min-w-0">
+          </div>
+          <nav
+            id="main-navigation"
+            aria-label="Main"
+            className={`${menu ? "block" : "hidden"} border-t border-line px-3 pt-3 pb-5 lg:hidden`}
+          >
+            {[...new Set(listed.map(({ group }) => group))].map((group) => (
+              <div key={group ?? ""} className="mb-3">
+                {group && (
+                  <p id={`group-${group}`} className="px-4 pt-1 pb-1 text-sm text-muted">
+                    {group}
+                  </p>
+                )}
+                <ul aria-labelledby={group && `group-${group}`} className="grid gap-0.5">
+                  {listed
+                    .filter((one) => one.group === group)
+                    .map((one) => (
+                      <li key={one.href}>{link(one)}</li>
+                    ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </header>
         {inbox && alarm && pathname !== inbox.href && (
-          <div role="alert" className="bg-danger px-4 py-3 text-card sm:px-8 print:hidden">
+          <div
+            role="alert"
+            className="mx-4 mt-4 rounded-2xl bg-danger px-5 py-3 text-card sm:mx-8 lg:mt-6 print:hidden"
+          >
             <p>
               <strong>{alarm.title}.</strong> {alarm.body}{" "}
               <Link
@@ -195,7 +246,16 @@ export function StaffPage({
             </p>
           </div>
         )}
-        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10 print:p-0">
+        {beside.length > 1 && (
+          <nav aria-label={here?.group} className="hidden pt-6 lg:block print:hidden">
+            <ul className="mx-auto flex max-w-6xl flex-wrap gap-2 px-8">
+              {beside.map((one) => (
+                <li key={one.href}>{link(one)}</li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 print:p-0 lg:px-8">
           {!page?.permission || (me.data && mayOpen(page)) ? (
             children
           ) : me.data ? (
@@ -257,9 +317,9 @@ function SignedInDevices() {
   });
   return (
     <section aria-labelledby="devices" className="mt-10">
-      <h2 id="devices" className="text-xl">
+      <SectionTitle id="devices" icon={MonitorSmartphone}>
         Where you&apos;re signed in
-      </h2>
+      </SectionTitle>
       <p className="mt-1 text-muted">
         Sign out anything you don&apos;t recognize, then change your password.
       </p>

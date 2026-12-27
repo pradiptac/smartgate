@@ -9,7 +9,7 @@ export default function TabsLayout() {
   const can = useCan();
   const { Trigger } = NativeTabs;
   return (
-    <NativeTabs tintColor={colors.green}>
+    <NativeTabs tintColor={colors.accent}>
       <Trigger name="(gate)">
         <Trigger.Icon sf="qrcode.viewfinder" md="qr_code_scanner" />
         <Trigger.Label>{t("Gate")}</Trigger.Label>

@@ -1,12 +1,13 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { History } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { ApiError, unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Field, Problem, Select, useForm, useMe, BackLink } from "../index";
+import { Button, Field, Problem, Select, useForm, useMe, BackLink, SectionTitle } from "../index";
 
 import { VisitorRow } from "./visitors";
 
@@ -166,9 +167,9 @@ function Matches({ draft }: { draft?: Details }) {
   const reasons = { mobile: "mobile number", email: "email", full_name: "name" };
   return (
     <section aria-labelledby="matches">
-      <h2 id="matches" className="text-xl">
+      <SectionTitle id="matches" icon={History}>
         Been here before?
-      </h2>
+      </SectionTitle>
       <p role="status" className="mt-2 text-muted">
         {found.length > 0
           ? "Compare before you register somebody twice. People can share a name or a phone."

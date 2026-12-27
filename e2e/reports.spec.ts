@@ -9,14 +9,14 @@ import {
   reception,
   signIn,
   watchConsole,
+  openPage,
 } from "./support";
 
 test("an administrator reads reports and takes one out", async ({ page, request }) => {
   test.setTimeout(60_000);
   await joinAsAdministrator(page, request);
   const checkConsole = watchConsole(page, /status of (401|422)/);
-  const menu = page.getByRole("navigation", { name: "Main" });
-  await menu.getByRole("link", { name: "Reports" }).click();
+  await openPage(page, "Visits", "Reports");
   await expect(page.getByText("Nothing to report in this period.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Download PDF" })).toBeHidden();
   await page.getByLabel("Report").selectOption("Audit log");

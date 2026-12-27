@@ -24,7 +24,7 @@ export function LanguageSwitch() {
         document.cookie = `language=${other}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
         start(() => router.refresh());
       }}
-      className={`${buttonLook("quiet")} text-green aria-disabled:opacity-60`}
+      className={`${buttonLook("quiet")} text-accent aria-disabled:opacity-60`}
     >
       <Languages aria-hidden />
       {languages[other]}

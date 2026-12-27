@@ -1,11 +1,20 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { KeyRound } from "lucide-react";
 import { useState } from "react";
 
 import { unwrap, type Schemas } from "@gatepass/api-client";
 import { useSession } from "@gatepass/api-client/react";
-import { Button, Checkbox, Problem, Select, useAction, useMe } from "@gatepass/web-ui";
+import {
+  Button,
+  Checkbox,
+  Problem,
+  Select,
+  useAction,
+  useMe,
+  SectionTitle,
+} from "@gatepass/web-ui";
 
 import type { Units } from "./units";
 
@@ -31,9 +40,9 @@ export function Roles({ userId, units }: { userId: string; units: Units }) {
   });
   return (
     <section aria-labelledby="roles" className="panel">
-      <h2 id="roles" className="text-xl">
+      <SectionTitle id="roles" icon={KeyRound}>
         Roles
-      </h2>
+      </SectionTitle>
       <div className="mt-3">
         <Problem error={user.error ?? roles.error} />
         {me.data?.id === userId ? (

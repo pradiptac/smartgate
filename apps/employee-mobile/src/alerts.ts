@@ -38,7 +38,7 @@ export async function switchAlertsOn(session: Session): Promise<Alerts> {
   await Notifications.setNotificationChannelAsync("visits", {
     name: "Visits",
     importance: AndroidImportance.HIGH,
-    lightColor: colors.green,
+    lightColor: colors.accent,
   });
   const { granted, canAskAgain } = await Notifications.requestPermissionsAsync();
   if (!granted) return canAskAgain ? "off" : "blocked";
