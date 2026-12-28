@@ -1,8 +1,8 @@
 # Performance
 
 `make load` measures the API over HTTP, with real PostgreSQL and Redis, and the data of a large customer: 100,000
-visits of 40,000 people in a year, 1,500 visitors on one day and 40 gates. It takes less than a minute. CI runs it on
-every CI run and fails if 95% are not within the target.
+visits of 40,000 people in a year, 1,500 visitors on one day and 40 gates. It takes less than a minute. CI does it in
+every run and fails if 95% are not within the target.
 
 Measured on 26 December 2026 on a cloud machine with 4 processors, shared by the API, the database on its disk, and the
 test:
