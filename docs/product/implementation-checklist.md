@@ -17,7 +17,7 @@ Phase 13 (notifications) can run beside 4 and later.
 - [x] Three web apps with shared API client, controls and theme
 - [x] Two mobile apps with shared screens. Tested in Jest and bundled, **not run on a device**
 - [x] Compose environment, `.env.example`, Makefile
-- [x] CI for every pull request into `main`, every week, and by hand: lint, types, tests, generated code, end to end, image build
+- [x] CI, started by hand only when the product owner says so: lint, types, tests, generated code, end to end, image build
 - [x] Schema: 75 tables, reversible migrations
 - [x] Tenant isolation on every tenant table
 - [x] Sign-in, refresh, sign-out, password links, two-step verification, session list
@@ -240,13 +240,13 @@ Left out on purpose:
 - [x] Encrypted backups to another place. CI deletes everything and restores it
 - [x] Outdated apps are turned away. Failures of the apps are reported without personal data
 - [x] Known faults in modules, packages and images, and secrets in all commits, checked every week
-- [x] [Speed](../testing/performance.md) with a year of visits, checked for every pull request
+- [x] [Speed](../testing/performance.md) with a year of visits, checked in each CI run
 - [x] Runbooks: [deployment](../operations/deployment.md), [dedicated](../operations/dedicated.md),
   [backup](../operations/backup-recovery.md), [monitoring](../operations/monitoring.md),
   [incidents](../operations/incident-response.md), [emergency](../operations/emergency.md)
 - [x] [UAT checklist](../testing/uat-checklist.md), [release checklist](../operations/release.md),
   [known limitations](known-limitations.md)
-- [x] The tests of the web portals in Firefox and the engine of Safari, for every pull request
+- [x] The tests of the web portals in Firefox and the engine of Safari, in each CI run
 - [x] The visitor pages and the security app in Hindi ([ADR-0017](../decisions/ADR-0017-languages.md))
 - [x] The web apps in a new look after shadcn/ui, ReUI and React Bits
   ([ADR-0018](../decisions/ADR-0018-look-of-the-web-apps.md))

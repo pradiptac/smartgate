@@ -6,7 +6,7 @@
 | Shared service | The database provider's continuous backup, and copies of the bucket. **Not set up: no hosting has been chosen** | Target 5 minutes | Target 1 hour |
 
 The dedicated times are targets for our operation, not promises to a customer. A contract names its own, for
-each plan. CI restores a small installation for every pull request; a full one takes longer because of its files.
+each plan. CI restores a small installation in each run; a full one takes longer because of its files.
 
 ## What is needed to come back
 
