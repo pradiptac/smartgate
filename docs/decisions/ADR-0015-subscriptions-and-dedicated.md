@@ -60,7 +60,7 @@ request.
 `deploy/dedicated` installs GatePass for one customer on one server, from the same images and with
 the same migrations as the shared service. There is no other branch and no other build. The tenant has
 the mode `dedicated`, and tenant isolation stays on. CI installs it from nothing, updates it, and
-checks it from outside for every pull request.
+checks it from outside in each run.
 
 The same installation can hold several customers of ours: `customer.sh` adds them with the mode `saas` and a plan. So
 the service can begin on one server, and the programs do not change when it moves to more.

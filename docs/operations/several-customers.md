@@ -4,7 +4,7 @@ GatePass as a service for many customers, on one virtual machine with Ubuntu tha
 [dedicated installation](dedicated.md) with more than one organization on it. Each customer has other people, visitors,
 settings and a plan, and the database keeps them apart ([ADR-0002](../decisions/ADR-0002-tenant-isolation.md)).
 
-**CI installs this, adds a second customer, and brings both back from a backup, for every pull request. No real customer
+**CI installs this, adds a second customer, and brings both back from a backup, in each run. No real customer
 uses it yet.**
 
 ## Is this server enough?

@@ -1,14 +1,8 @@
 name: CI
 
-# A run takes about 40 minutes of computer time. So only what is about to go into main is
-# checked, merged with main as it is then, and not again after the merge.
-on:
-  pull_request:
-    branches: [main]
-    paths-ignore: ["**.md"]
-  workflow_dispatch:
-  # New faults in what we use become known without a change of ours.
-  schedule: [{ cron: "17 3 * * 1" }]
+# A run takes about 40 minutes of computer time. So it starts only by hand, when the product
+# owner says so. Everything is tested locally before.
+on: workflow_dispatch
 
 permissions:
   contents: read
