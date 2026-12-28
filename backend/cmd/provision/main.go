@@ -123,13 +123,16 @@ const defaultGrace = 14
 
 func plans(ctx context.Context, d *database.DB, actor string, args []string) error {
 	if len(args) != 1 {
-		return errors.New("usage: provision plans FILE")
+		return errors.New("usage: provision plans FILE, or - to read what is sent to it")
 	}
-	file, err := os.Open(args[0]) //nolint:gosec // Operators name their own file.
-	if err != nil {
-		return err
+	file := os.Stdin
+	if args[0] != "-" {
+		var err error
+		if file, err = os.Open(args[0]); err != nil { //nolint:gosec // Operators name their own file.
+			return err
+		}
+		defer file.Close() //nolint:errcheck // Only read from.
 	}
-	defer file.Close() //nolint:errcheck // Only read from.
 	definitions, err := entitlement.ReadPlans(file)
 	if err != nil {
 		return err

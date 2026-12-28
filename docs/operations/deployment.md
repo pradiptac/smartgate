@@ -1,8 +1,9 @@
 # Deployment
 
 The backend image is built and starts, and the development setup has been run from an
-empty database. **No production environment exists yet.** A server for one customer is complete:
-[dedicated.md](dedicated.md). This page is for the shared service, whose hosting is not chosen.
+empty database. **No production environment exists yet.** There are two ways on one server: for
+[one customer](dedicated.md) and for [several](several-customers.md), where the service begins. This page is for
+later, when one server is not enough.
 
 ## What the shared service needs
 

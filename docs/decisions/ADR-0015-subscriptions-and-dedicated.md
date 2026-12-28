@@ -62,6 +62,9 @@ the same migrations as the shared service. There is no other branch and no other
 the mode `dedicated`, and tenant isolation stays on. CI installs it from nothing, updates it, and
 checks it from outside for every pull request.
 
+The same installation can hold several customers of ours: `customer.sh` adds them with the mode `saas` and a plan. So
+the service can begin on one server, and the programs do not change when it moves to more.
+
 ## Later
 
 - Payments, invoices and self-service for plans. The tables exist. A provider has to be chosen first.
